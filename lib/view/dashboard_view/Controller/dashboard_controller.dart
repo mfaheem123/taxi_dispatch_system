@@ -1689,7 +1689,19 @@ class DashboardController extends GetxController {
     polylines.clear();
     polylinePointsCoordinate.clear();
 
-    // Sequential coordinates lists banayi hain taake path sahi chain me bne
+    debugPrint("========== [_fetchRouteFromOSRM] START ==========");
+    debugPrint("polyLineMarkerInfo count: ${polyLineMarkerInfo.length}");
+    for (int i = 0; i < polyLineMarkerInfo.length; i++) {
+      final m = polyLineMarkerInfo[i];
+      debugPrint("  MarkerInfo[$i]: type=${m.markerType}, lat=${m.lat}, lng=${m.lng}");
+    }
+
+    debugPrint("viaPoints count: ${viaPoints.length}");
+    for (int i = 0; i < viaPoints.length; i++) {
+      final v = viaPoints[i];
+      debugPrint("  ViaPoint[$i]: returnType=${v.withReturnWay}, lat=${v.lat}, lng=${v.lng}, addr=${v.address}");
+    }
+
     List<LatLng> outboundSequence = [];
     List<LatLng> returnSequence = [];
     List<LatLng> totalMapLayoutFocusPoints = [];
@@ -1699,7 +1711,7 @@ class DashboardController extends GetxController {
     LatLng? returnPickup;
     LatLng? returnDropOff;
 
-    // 1. Map Layers se coordinates extract aur markers set karein
+    // 1. Extract coordinates & create markers
     if (polyLineMarkerInfo.isNotEmpty) {
       for (var item in polyLineMarkerInfo) {
         final p = LatLng(item.lat, item.lng);
@@ -1736,7 +1748,7 @@ class DashboardController extends GetxController {
             type: "dropOff",
             point: p,
             child: Tooltip(
-              message: dropOffController.text, // 👈 Hover par Dropoff TextField ka text dikhega
+              message: dropOffController.text,
               waitDuration: Duration.zero,
               child: Stack(
                 alignment: Alignment.center,
@@ -1811,7 +1823,7 @@ class DashboardController extends GetxController {
       }
     }
 
-    ///  (A -> VIA -> B)
+    // Outbound sequence: A -> Via -> B
     if (outboundPickup != null) {
       outboundSequence.add(outboundPickup);
     }
@@ -1822,33 +1834,36 @@ class DashboardController extends GetxController {
         outboundSequence.add(p);
         totalMapLayoutFocusPoints.add(p);
         markers.add(CustomMarker(
-            withReturnType: "via",
-            child: Tooltip(
-              message: item.address ?? "Via Point",
-              waitDuration: Duration.zero,
-
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Icon(Icons.location_pin, color: DynamicColors.primaryClr, size: 30),
-                  Positioned(
-                    top: 5,
-                    child: Container(
-                      padding: const EdgeInsets.all(1),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        "V$outboundViaCount",
-                        style: TextStyle(color: DynamicColors.primaryClr, fontSize: 9, fontWeight: FontWeight.bold,),
-                      ),
+          withReturnType: "via",
+          child: Tooltip(
+            message: item.address ?? "Via Point",
+            waitDuration: Duration.zero,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(Icons.location_pin, color: DynamicColors.primaryClr, size: 30),
+                Positioned(
+                  top: 5,
+                  child: Container(
+                    padding: const EdgeInsets.all(1),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      "V$outboundViaCount",
+                      style: TextStyle(color: DynamicColors.primaryClr, fontSize: 9, fontWeight: FontWeight.bold),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            type: "via", point: p, width: 30, height: 30));
+          ),
+          type: "via",
+          point: p,
+          width: 30,
+          height: 30,
+        ));
         outboundViaCount++;
       }
     }
@@ -1856,7 +1871,7 @@ class DashboardController extends GetxController {
       outboundSequence.add(outboundDropOff);
     }
 
-    ///  (C -> VIA -> D)
+    // Return sequence: C -> Via -> D
     if (returnPickup != null) {
       returnSequence.add(returnPickup);
     }
@@ -1866,186 +1881,168 @@ class DashboardController extends GetxController {
         final p = LatLng(item.lat, item.lng);
         returnSequence.add(p);
         totalMapLayoutFocusPoints.add(p);
-        markers.add(CustomMarker(withReturnType: "via with return", child:
-        Tooltip(
-          message: item.address ?? "Return Via Point",
-          waitDuration: Duration.zero,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(Icons.location_pin, color: DynamicColors.primaryClr, size: 30),
-              Positioned(
-                top: 5,
-                child: Container(
-                  padding: const EdgeInsets.all(1),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    "R$viaNumber",
-                    style: TextStyle(color: DynamicColors.primaryClr, fontSize: 9, fontWeight: FontWeight.bold,),
+        markers.add(CustomMarker(
+          withReturnType: "via with return",
+          child: Tooltip(
+            message: item.address ?? "Return Via Point",
+            waitDuration: Duration.zero,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(Icons.location_pin, color: DynamicColors.primaryClr, size: 30),
+                Positioned(
+                  top: 5,
+                  child: Container(
+                    padding: const EdgeInsets.all(1),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      "R$viaNumber",
+                      style: TextStyle(color: DynamicColors.primaryClr, fontSize: 9, fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-            type: "via", point: p, width: 30, height: 30));
-        viaNumber++ ;
+          type: "via",
+          point: p,
+          width: 30,
+          height: 30,
+        ));
+        viaNumber++;
       }
     }
     if (returnDropOff != null) {
       returnSequence.add(returnDropOff);
     }
 
-    // Frame the journey the moment its points are known, NOT at the end of
-    // this method: everything below is behind an OSRM round-trip and a fare
-    // call, so a single entered address returned right here without even
-    // centring the map, and any throw further down (an unset return vehicle in
-    // getFares, an OSRM timeout) skipped the fit for a full journey too.
+    debugPrint("outboundSequence (${outboundSequence.length}): $outboundSequence");
+    debugPrint("returnSequence (${returnSequence.length}): $returnSequence");
+    debugPrint("totalMapLayoutFocusPoints (${totalMapLayoutFocusPoints.length}): $totalMapLayoutFocusPoints");
+
     mapFocusPoints = List<LatLng>.of(totalMapLayoutFocusPoints);
     focusMapOnJourney();
     update();
 
     if (totalMapLayoutFocusPoints.length == 1) {
+      debugPrint("Only 1 focus point found -> returning early.");
       return;
     }
+
+    // 2. Build ONE strict forward chain: [A -> Via -> B -> C -> Via -> D]
+    final List<LatLng> fullChain = [];
+    for (final pt in [...outboundSequence, ...returnSequence]) {
+      if (fullChain.isEmpty ||
+          fullChain.last.latitude != pt.latitude ||
+          fullChain.last.longitude != pt.longitude) {
+        fullChain.add(pt);
+      } else {
+        debugPrint("Skipped consecutive duplicate point: $pt");
+      }
+    }
+
+    debugPrint("fullChain (${fullChain.length}): $fullChain");
 
     double totalComputedMiles = 0.0;
     double computedOutboundMiles = 0.0;
     double computedReturnMiles = 0.0;
     double totalDurationMinutes = 0.0;
-    double outboundDurationMinutes = 0.0;
-    double returnDurationMinutes = 0.0;
 
+    if (fullChain.length >= 2) {
+      final coordsChain = fullChain.map((p) => "${p.longitude},${p.latitude}").join(";");
+      final urlChain = Uri.parse(
+        'https://router.project-osrm.org/route/v1/driving/$coordsChain?overview=full&geometries=polyline',
+      );
+      debugPrint("OSRM Request URL: $urlChain");
 
-    /// (A -> Vias -> B)
-    if (outboundSequence.length >= 2) {
-      final coordsOut = outboundSequence.map((p) => "${p.longitude},${p.latitude}").join(";");
-      final urlOut = Uri.parse('https://router.project-osrm.org/route/v1/driving/$coordsOut?overview=full');
       try {
-        final resOut = await Dio().getUri(urlOut);
-        if (resOut.statusCode == 200 && resOut.data['routes'] != null && resOut.data['routes'].isNotEmpty) {
-          final dataOut = resOut.data['routes'][0];
-          computedOutboundMiles = dataOut['distance'] * 0.000621371;
-          totalComputedMiles += computedOutboundMiles;
+        final res = await Dio().getUri(urlChain);
+        debugPrint("OSRM Response Status: ${res.statusCode}");
 
-          // ADDED: Time duration added for Outbound
-          outboundDurationMinutes = (dataOut['duration'] ?? 0).toDouble() / 60;
-          totalDurationMinutes += outboundDurationMinutes;
+        if (res.statusCode == 200 &&
+            res.data['routes'] != null &&
+            (res.data['routes'] as List).isNotEmpty) {
+          final routeData = res.data['routes'][0];
 
-          String encodedPoly = dataOut['geometry'];
-          List<PointLatLng> result = PolylinePoints.decodePolyline(encodedPoly);
-          List<LatLng> decodedSegmentPoints = result.map((p) => LatLng(p.latitude, p.longitude)).toList();
-          polylinePointsCoordinate.addAll(decodedSegmentPoints);
+          final double totalMeters = (routeData['distance'] ?? 0).toDouble();
+          final double totalSeconds = (routeData['duration'] ?? 0).toDouble();
 
-          polylines.add(Polyline(
-            points: decodedSegmentPoints,
-            color: DynamicColors.primaryClr,
-            strokeWidth: 2.5,
-          ));
-        }
-      } catch (e) {
-        print("Outbound Route Generation Error: $e");
-      }
-    }
+          totalComputedMiles = totalMeters * 0.000621371;
+          totalDurationMinutes = totalSeconds / 60.0;
 
+          debugPrint("OSRM Distance (meters): $totalMeters -> Miles: ${totalComputedMiles.toStringAsFixed(2)}");
+          debugPrint("OSRM Duration (seconds): $totalSeconds -> Minutes: ${totalDurationMinutes.toStringAsFixed(2)}");
 
-    //  CONNECTING ROUTE (Bridge: Outbound ka last point -> Return ka first point)
-    if (outboundSequence.isNotEmpty && returnSequence.isNotEmpty) {
-
-      final LatLng connectFrom = outboundSequence.last;
-      final LatLng connectTo = returnSequence.first;
-
-      if (connectFrom != connectTo) {
-        final coordsConnect = "${connectFrom.longitude},${connectFrom.latitude};${connectTo.longitude},${connectTo.latitude}";
-        final urlConnect = Uri.parse('https://router.project-osrm.org/route/v1/driving/$coordsConnect?overview=full');
-
-        try {
-          final resConnect = await Dio().getUri(urlConnect);
-          if (resConnect.statusCode == 200 && resConnect.data['routes'] != null && resConnect.data['routes'].isNotEmpty) {
-            final dataConnect = resConnect.data['routes'][0];
-
-            // ADDED: Bridge/Connecting path time calculation added
-            double connectDurationMinutes = (dataConnect['duration'] ?? 0).toDouble() / 60;
-            totalDurationMinutes += connectDurationMinutes;
-
-            String encodedPoly = dataConnect['geometry'];
-            List<PointLatLng> result = PolylinePoints.decodePolyline(encodedPoly);
-            List<LatLng> decodedSegmentPoints = result.map((p) => LatLng(p.latitude, p.longitude)).toList();
-            polylinePointsCoordinate.addAll(decodedSegmentPoints);
-
-            polylines.add(Polyline(
-              points: decodedSegmentPoints,
-              color: Colors.grey.withOpacity(0.8), // Transition line
-              strokeWidth: 2.5,
-            ));
+          if (outboundSequence.length >= 2 && returnSequence.length >= 2) {
+            computedOutboundMiles = totalComputedMiles * 0.5;
+            computedReturnMiles = totalComputedMiles * 0.5;
+          } else if (outboundSequence.length >= 2) {
+            computedOutboundMiles = totalComputedMiles;
+          } else if (returnSequence.length >= 2) {
+            computedReturnMiles = totalComputedMiles;
           }
-        } catch (e) {
-          print("Connecting Route Generation Error: $e");
+
+          final String encodedPoly = routeData['geometry'] ?? '';
+          debugPrint("Encoded Polyline length: ${encodedPoly.length}");
+
+          if (encodedPoly.isNotEmpty) {
+            final List<PointLatLng> decoded = PolylinePoints.decodePolyline(encodedPoly);
+            final List<LatLng> chainPoints =
+            decoded.map((p) => LatLng(p.latitude, p.longitude)).toList();
+
+            // Ensure strictly ONE clean polyline without any reverse/extra line
+            polylines.clear();
+            polylinePointsCoordinate.clear();
+
+            polylinePointsCoordinate.addAll(chainPoints);
+            polylines.add(
+              Polyline(
+                points: List<LatLng>.from(chainPoints),
+                color: DynamicColors.primaryClr,
+                strokeWidth: 3.0,
+              ),
+            );
+
+            debugPrint("Decoded polylinePointsCoordinate count: ${polylinePointsCoordinate.length}");
+            debugPrint("polylines count: ${polylines.length}");
+            debugPrint("Polyline first point: ${chainPoints.first}, last point: ${chainPoints.last}");
+          }
+        } else {
+          debugPrint("OSRM routes empty or non-200 response: ${res.data}");
         }
+      } catch (e, stackTrace) {
+        debugPrint("OSRM Route Generation Error: $e");
+        debugPrint("StackTrace: $stackTrace");
       }
+    } else {
+      debugPrint("fullChain has less than 2 points -> skipping OSRM route call.");
     }
 
-    ///  RETURN (C -> Vias -> D)
-    if (returnSequence.length >= 2) {
-      final coordsRet = returnSequence.map((p) => "${p.longitude},${p.latitude}").join(";");
-      final urlRet = Uri.parse('https://router.project-osrm.org/route/v1/driving/$coordsRet?overview=full');
-      try {
-        final resRet = await Dio().getUri(urlRet);
-        if (resRet.statusCode == 200 && resRet.data['routes'] != null && resRet.data['routes'].isNotEmpty) {
-          final dataRet = resRet.data['routes'][0];
-          computedReturnMiles = dataRet['distance'] * 0.000621371;
-          totalComputedMiles += computedReturnMiles;
-
-          // ADDED: Time duration added for Return Route
-          returnDurationMinutes = (dataRet['duration'] ?? 0).toDouble() / 60;
-          totalDurationMinutes += returnDurationMinutes;
-
-          String encodedPoly = dataRet['geometry'];
-          List<PointLatLng> result = PolylinePoints.decodePolyline(encodedPoly);
-          List<LatLng> decodedSegmentPoints = result.map((p) => LatLng(p.latitude, p.longitude)).toList();
-          polylinePointsCoordinate.addAll(decodedSegmentPoints);
-
-          polylines.add(Polyline(
-            points: decodedSegmentPoints,
-            color: DynamicColors.pink,
-            strokeWidth: 2.5,
-          ));
-        }
-      } catch (e) {
-        print("Return Route Generation Error: $e");
-      }
-    }
-
-    if(jourValue == "W/R"){
+    if (jourValue == "W/R") {
       totalDistance.value = (totalComputedMiles * 2).toStringAsFixed(2);
-    }else{
+    } else {
       totalDistance.value = totalComputedMiles.toStringAsFixed(2);
     }
-
 
     tempStoreTotalDistance.value = totalComputedMiles.toStringAsFixed(2);
     tempStoreMils = computedOutboundMiles.toStringAsFixed(2);
     tempStoreReturnMils = computedReturnMiles.toStringAsFixed(2);
     totalTimeDuration.value = formatDuration(totalDurationMinutes);
 
-    // Calculate
     if (viaPoints.any((element) => element.withReturnWay == "via")) {
       tempStoreViaMils = computedOutboundMiles.toStringAsFixed(2);
     } else {
       tempStoreViaMils = "0.00";
     }
-    String postMils = (computedOutboundMiles).toStringAsFixed(2);
+    String postMils = computedOutboundMiles.toStringAsFixed(2);
 
-    // if (pickupTwoWayController.text.isNotEmpty && dropOffTwoWayController.text.isEmpty) {
-    //   print("Waiting for final return segment dropoff checkpoint.");
-    //   return;
-    // }
+    debugPrint("totalDistance: ${totalDistance.value}, totalTimeDuration: ${totalTimeDuration.value}");
+    debugPrint("postMils: $postMils, tempStoreReturnMils: $tempStoreReturnMils");
 
     final storedTemFare = await getFares(
-      // Silent while a screen is showing its own loader for this same wait.
       silent: suppressFareLoader,
       journeyTypeId: selectJourneyTypeValue!.id,
       multiReservationList: multiReservationList,
@@ -2054,38 +2051,37 @@ class DashboardController extends GetxController {
       miles: postMils,
       pickUpPlotId: dashboardDZoneValue != null ? dashboardZoneValue!.id : null,
       dropoffPlotId: dashboardZoneValue != null ? dashboardDZoneValue!.id : null,
-
       pickupDate: "${pickUpDate!.year}-${pickUpDate!.month}-${pickUpDate!.day}",
       pickupTime: pickUpTimeController.text,
-      // Null-safe, as in getFaresCalculation(): refreshPostAllFields() (F7)
-      // sets selectVehicleValueReturn back to null, and a `!` here threw right
-      // through the rest of this method — no fare, no update(), and (before
-      // the fit moved above) no map focus either.
       vehicleTypeId: selectVehicleValue?.id,
-      returnVehicleTypeId : dropOffTwoWayController.text.isNotEmpty || pickupTwoWayController.text.isNotEmpty && selectVehicleValueReturn !=  null?selectVehicleValueReturn!.id:selectVehicleValue!.id,
-
+      returnVehicleTypeId: dropOffTwoWayController.text.isNotEmpty ||
+          pickupTwoWayController.text.isNotEmpty && selectVehicleValueReturn != null
+          ? selectVehicleValueReturn!.id
+          : selectVehicleValue!.id,
       withReturnPickUp: pickupTwoWayController.text.isEmpty ? null : pickupTwoWayController.text,
       withReturnDropOff: dropOffTwoWayController.text.isEmpty ? null : dropOffTwoWayController.text,
-      returnMiles: dropOffTwoWayController.text.isNotEmpty || pickupTwoWayController.text.isNotEmpty ?tempStoreReturnMils: null,
+      returnMiles: dropOffTwoWayController.text.isNotEmpty || pickupTwoWayController.text.isNotEmpty
+          ? tempStoreReturnMils
+          : null,
       isOneWay: isOneWayJourney,
       isWaitAndReturn: jourValue == 'W/R',
-
     );
+
     var fareValue = jsonDecode(storedTemFare);
     fixedFare.value = fareValue['total_fare']?.toString() ?? "0";
     slugController.text = fareValue['fare']?.toString() ?? "0";
     returnFareValue = fareValue['return_fare']?.toString() ?? "0";
     slugControllerReturn.text = fareValue['return_fare']?.toString() ?? "0";
 
-    // Refit now that the real road geometry is in: a route can bulge well
-    // outside the straight-line box of its endpoints. Markers stay in the list
-    // so nothing that was framed a moment ago drops off the edge.
+    debugPrint("Fare -> total: ${fixedFare.value}, fare: ${slugController.text}, return: $returnFareValue");
+
     if (polylinePointsCoordinate.isNotEmpty) {
       focusMapOnJourney(
         points: [...polylinePointsCoordinate, ...totalMapLayoutFocusPoints],
       );
     }
     update();
+    debugPrint("========== [_fetchRouteFromOSRM] END ==========");
   }
 
 
@@ -2319,26 +2315,7 @@ class DashboardController extends GetxController {
 
       dropOffController.text = "$suggestion $postCode".toUpperCase();
       fetchRouteFromOSRM();
-    } else if (selectedTextFieldsValue.value == "DROP LOCATION") {
-      int index = polyLineMarkerInfo
-          .indexWhere((test) => test.markerType == "DROP LOCATION");
 
-      if (index != -1) {
-        polyLineMarkerInfo.remove(polyLineMarkerInfo[index]);
-      }
-
-      polylinePoints.add(
-        LatLng(selected.lat!, selected.lon!),
-      );
-      polyLineMarkerInfo.add(ViaPoint(
-        lat: selected.lat!,
-        lng: selected.lon!,
-        markerType: "DROP LOCATION",
-        address: '',
-      ));
-
-      dropOffTwoWayController.text = "$suggestion $postCode".toUpperCase();
-      fetchRouteFromOSRM();
     } else if (selectedTextFieldsValue.value == "DROP TWO WAY LOCATION") {
       int index = polyLineMarkerInfo
           .indexWhere((test) => test.markerType == "DROP TWO WAY LOCATION");
