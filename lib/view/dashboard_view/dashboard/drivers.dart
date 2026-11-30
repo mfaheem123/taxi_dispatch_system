@@ -545,62 +545,6 @@ class _DriversViewState extends State<DriversView> {
                             ),
                           ),
                         ),
-                        // Expanded(
-                        //   child: InkWell(
-                        //     onTap: () {
-                        //     print("AVAILABLE (5)");
-                        //
-                        //     },
-                        //     child: Container(
-                        //       padding: const EdgeInsets.symmetric(vertical: 8),
-                        //       color:  DynamicColors.secondaryClr,
-                        //       child: Row(
-                        //         mainAxisAlignment: MainAxisAlignment.center,
-                        //         children: [
-                        //           CircleAvatar(
-                        //               radius: 6,
-                        //               backgroundColor: DynamicColors.redClr),
-                        //           const SizedBox(width: 6),
-                        //           Text(
-                        //             "AVAILABLE (5)",
-                        //             style: mozillaTextRegularText(
-                        //               fontSize: 10,
-                        //               color:
-                        //                   DynamicColors.black,
-                        //             ),
-                        //           ),
-                        //         ],
-                        //       ),
-                        //     ),
-                        //   ),
-                        // ),
-                        // Expanded(
-                        //   child: InkWell(
-                        //     onTap: () {
-                        //       print("BUSY (0)");
-                        //     },
-                        //     child: Container(
-                        //       padding: const EdgeInsets.symmetric(vertical: 8),
-                        //       color:   DynamicColors.secondaryClr,
-                        //       child: Row(
-                        //         mainAxisAlignment: MainAxisAlignment.center,
-                        //         children: [
-                        //           CircleAvatar(
-                        //               radius: 6,
-                        //               backgroundColor: DynamicColors.redClr),
-                        //           const SizedBox(width: 6),
-                        //           Text(
-                        //             "BUSY (0)",
-                        //             style: mozillaTextRegularText(
-                        //               fontSize: 10,
-                        //               color:  DynamicColors.black,
-                        //             ),
-                        //           ),
-                        //         ],
-                        //       ),
-                        //     ),
-                        //   ),
-                        // ),
                       ],
                     ),
                   ),
@@ -675,13 +619,13 @@ class _DriversViewState extends State<DriversView> {
                                         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                                         decoration: BoxDecoration(
                                           color:
-                                          driver.bookingStatus == "Accepted"?Colors.orange:
-                                          driver.bookingStatus == "Arrived"?Colors.purple:
-                                          driver.bookingStatus == "POB"? Color(0xFF564F1F):
-                                          driver.bookingStatus == "On Route"?Colors.red:
-                                          driver.bookingStatus == "STC"?Colors.blue:
-                                          driver.driverStatus == "On Break"? Colors.amber:
-                                          driver.driverStatus == "SinBin"? Colors.black54:
+                                          driver.bookingStatus == "Accepted" ? const Color(0xFFFF7900) : // Orange
+                                          driver.bookingStatus == "Arrived" ? const Color(0xFFBF40BF) : // Purple
+                                          driver.bookingStatus == "POB" ? const Color(0xFFFFDE21) : // Yellow
+                                          driver.bookingStatus == "On Route" ? const Color(0xFFFF0000) : // Red
+                                          driver.bookingStatus == "STC" ? const Color(0xFF0000FF) : // Blue
+                                          driver.driverStatus == "On Break" ? const Color(0xFFB38600) : // Amber
+                                          driver.driverStatus == "SinBin" ? const Color(0xFF252525) : // Black
                                           Colors.green,
                                           border: isDriverSelected
                                               ? Border.all(
