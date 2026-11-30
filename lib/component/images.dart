@@ -10,21 +10,21 @@ class Images {
   static String getDriverStatusAsset(String? status) {
     switch (status) {
       case "Accepted":
-        return "assets/orange.svg";
+        return "assets/Orange-svg.svg";
       case "Arrived":
-        return "assets/bg-secondary.svg";
+        return "assets/Purple-svg.svg";
       case "On Route":
-        return "assets/bg-danger.svg";
+        return "assets/Red-svg.svg";
       case "STC":
-        return "assets/stc_icon.svg";
+        return "assets/Blue-svg.svg";
       case "POB":
-        return "assets/yellow.svg";
+        return "assets/Yellow-svg.svg";
       case "On Break":
-        return "assets/amber.svg";
+        return "assets/Amber-svg.svg";
       case "SinBin":
-        return "assets/bg-dark.svg";
+        return "assets/Black-svg.svg";
       default:
-        return "assets/bg-green.svg";
+        return "assets/Green-svg.svg";
     }
   }
 
