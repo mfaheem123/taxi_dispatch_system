@@ -10,6 +10,7 @@ import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../component/color.dart';
+import '../../../component/images.dart';
 import '../../../component/marker_class.dart';
 import '../../../component/networks/api.dart';
 import '../../../component/textStyle.dart';
@@ -497,7 +498,8 @@ class _ViewDriversMapState extends State<ViewDriversMap>
       final track = _tracks[d.id.toString()];
       if (track == null) continue;
       final point = track.shown;
-      final asset = _statusImage(d.bookingStatus ?? "");
+      
+      final asset = Images.getDriverStatusAsset(d.bookingStatus ?? "");
       final angle = track.heading == null
           ? 0.0
           : (track.heading! - _frontBearing(asset)) * math.pi / 180;

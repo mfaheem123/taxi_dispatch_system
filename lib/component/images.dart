@@ -8,7 +8,8 @@ class Images {
   static get logo => 'assets/logo.jpeg';
 
   static String getDriverStatusAsset(String? status) {
-    switch (status) {
+    print("status of all driver$status");
+    switch (status?.trim()) {
       case "Accepted":
         return "assets/Orange-svg.svg";
       case "Arrived":
@@ -28,13 +29,22 @@ class Images {
     }
   }
 
-  static Widget renderAssetImage(String path, {double? width, double? height, BoxFit fit = BoxFit.contain}) {
+  static Widget renderAssetImage(
+      String path, {
+        double? width,
+        double? height,
+        BoxFit fit = BoxFit.contain,
+      }) {
     if (path.toLowerCase().endsWith('.svg')) {
       return SvgPicture.asset(
         path,
         width: width,
         height: height,
         fit: fit,
+        placeholderBuilder: (context) => SizedBox(
+          width: width,
+          height: height,
+        ),
       );
     } else {
       return Image.asset(
@@ -42,11 +52,21 @@ class Images {
         width: width,
         height: height,
         fit: fit,
+        errorBuilder: (context, error, stackTrace) {
+          return SizedBox(
+            width: width,
+            height: height,
+          );
+        },
       );
     }
   }
 
-  static Widget buildDriverCarIcon(String? status, {double width = 40, double height = 40}) {
+  static Widget buildDriverCarIcon(
+      String? status, {
+        double width = 40,
+        double height = 40,
+      }) {
     final asset = getDriverStatusAsset(status);
     return renderAssetImage(asset, width: width, height: height);
   }

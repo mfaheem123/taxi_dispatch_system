@@ -577,6 +577,8 @@ class DashboardController extends GetxController {
         (message) {
           final data = jsonDecode(message);
           print("DRIVER BUSY EVENT => ${data['event']}");
+          final driverDataaaaa = Map<String, dynamic>.from(data['data']);
+          print("DRIVER BUSY EVENT45454 => ${driverDataaaaa['driver_status']}");
 
           if (data['event'] == "DRIVER_BOOKING_STATUS_WEB_UPDATE" ||
               data['event'] == "BUSY_DRIVER_UPDATE") {
@@ -766,6 +768,9 @@ class DashboardController extends GetxController {
             alignment: Alignment.center,
             children: [
               Images.buildDriverCarIcon(
+                driverSelectionTab.value ==
+                    "activeDriver" ?
+                driver.driverStatus ??  driver.bookingStatus:
                 driver.bookingStatus ?? driver.driverStatus,
                 width: 70,
                 height: 70,
