@@ -689,9 +689,11 @@ class InvoiceController extends GetxController {
                   : null);
         }
       }
+
     } catch (e, st) {
       print("Error in getAccountInvoice: $e\n$st");
     } finally {
+
       isLoadingUpdate = false;
       update();
     }

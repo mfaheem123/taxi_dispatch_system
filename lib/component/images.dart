@@ -8,7 +8,7 @@ class Images {
   static get logo => 'assets/logo.jpeg';
 
   static String getDriverStatusAsset(String? status) {
-    print("status of all driver$status");
+    print("status of all driver: $status");
     switch (status?.trim()) {
       case "Accepted":
         return "assets/Orange-svg.svg";

@@ -460,6 +460,8 @@ class DashboardController extends GetxController {
   /// Before this every reconnect stacked another live socket on top, and one
   /// CLI_OPEN then opened the call dialog once per socket.
   WebSocketChannel? _cliChannel;
+  WebSocketChannel? _driverLoginChannel;
+  WebSocketChannel? _busyDriverChannel;
 
   /// True while the CLI call dialog is on screen, so a second CLI_OPEN does
   /// not stack another dialog over it.
@@ -516,10 +518,17 @@ class DashboardController extends GetxController {
 
   // 2. Connect To Driver Login
   void connectToDriverLogin({bool sendCompanyId = false}) {
+    final previous = _driverLoginChannel;
+    if (previous != null) {
+      _openSockets.remove(previous);
+      _closeQuietly(previous.sink);
+    }
+
     final url = Uri.parse(_buildSocketUrl("/driver-login", sendCompanyId: sendCompanyId));
     final generation = _socketGeneration;
     try {
       final channel = WebSocketChannel.connect(url);
+      _driverLoginChannel = channel;
       _channel = channel;
       _trackSocket(channel, "Driver login", url);
 
@@ -566,10 +575,17 @@ class DashboardController extends GetxController {
 
   // 3. Connect To Busy Driver
   void connectToBusyDriver({bool sendCompanyId = false}) {
+    final previous = _busyDriverChannel;
+    if (previous != null) {
+      _openSockets.remove(previous);
+      _closeQuietly(previous.sink);
+    }
+
     final url = Uri.parse(_buildSocketUrl("/driver-busy", sendCompanyId: sendCompanyId));
     final generation = _socketGeneration;
     try {
       final channel = WebSocketChannel.connect(url);
+      _busyDriverChannel = channel;
       _channel = channel;
       _trackSocket(channel, "Driver busy", url);
 
@@ -2472,7 +2488,7 @@ class DashboardController extends GetxController {
   void startBookingCountTimer() {
     _bookingCountTimer?.cancel();
     _bookingCountTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
-      await getBookingCounts();
+      // await getBookingCounts();
     });
   }
 
@@ -2645,7 +2661,7 @@ class DashboardController extends GetxController {
       _checkBookingsTimeAndPlaySound(dashboardTableModelData?.data ?? []);
       _timer?.cancel();
       _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
-        getDashboardTableData(tableId: selectedTabId);
+        // getDashboardTableData(tableId: selectedTabId);
       });
     }
 
@@ -4647,6 +4663,8 @@ class DashboardController extends GetxController {
     _openSockets.clear();
     _channel = null;
     _cliChannel = null;
+    _driverLoginChannel = null;
+    _busyDriverChannel = null;
     isConnected = false;
 
     // The periodic pollers. _timer is the one that matters most: it is
