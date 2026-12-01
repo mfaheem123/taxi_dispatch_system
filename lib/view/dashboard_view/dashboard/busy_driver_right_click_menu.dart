@@ -82,8 +82,13 @@ void showContextMenuOnBusyDriver(
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Images.buildDriverCarIcon(
-                  driver?.bookingStatus ?? driver?.driverStatus,
+            Images.buildDriverCarIcon(
+              controller.driverSelectionTab.value ==
+            "activeDriver" ?
+            driver?.driverStatus ??  driver?.bookingStatus:
+              driver?.bookingStatus ?? driver?.driverStatus,
+
+
                   width: 70,
                   height: 70,
                 ),

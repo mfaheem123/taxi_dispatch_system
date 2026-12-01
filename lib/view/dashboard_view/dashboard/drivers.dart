@@ -889,6 +889,9 @@ class _DriversViewState extends State<DriversView> {
               alignment: Alignment.center,
               children: [
                 Images.buildDriverCarIcon(
+                  _controller.driverSelectionTab.value ==
+                      "activeDriver" ?
+                  driver?.driverStatus ??  driver?.bookingStatus:
                   driver?.bookingStatus ?? driver?.driverStatus,
                   width: 70,
                   height: 70,

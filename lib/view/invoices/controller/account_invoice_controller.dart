@@ -642,9 +642,12 @@ class InvoiceController extends GetxController {
       invoiceDueDateController =
           "${data?.invoiceDueDate?.year}-${data?.invoiceDueDate?.month}-${data?.invoiceDueDate?.day}";
       if (data != null) {
-        subsidiaries = subsDiaryModel?.subsidiaries?.firstWhere(
-                (s) => "${s.id}" == "${data.subsidiaryId}");
-        await getAccountData(subsidiariesId: data.subsidiaryId);
+        subsidiaries = subsDiaryModel?.subsidiaries?.firstWhereOrNull(
+              (s) => "${s.id}" == "${data.subsidiaryId}",
+        );
+        if (data.subsidiaryId != null) {
+          await getAccountData(subsidiariesId: data.subsidiaryId);
+        }
         selectAccountValue = dashboardAccountData?.accounts
             ?.firstWhereOrNull((a) => "${a.id}" == "${data.accountId}");
         selectDepartmentData = selectAccountValue?.departments
