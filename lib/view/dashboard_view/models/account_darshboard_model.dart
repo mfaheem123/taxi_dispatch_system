@@ -24,13 +24,15 @@ class DashboardAccountModel {
   factory DashboardAccountModel.fromJson(Map<String, dynamic> json) => DashboardAccountModel(
     status: json["status"],
     count: json["count"],
-    accounts: List<DashboardAccountObject>.from(json["accounts"].map((x) => DashboardAccountObject.fromJson(x))),
+    accounts: json["accounts"] == null
+        ? []
+        : List<DashboardAccountObject>.from(json["accounts"].map((x) => DashboardAccountObject.fromJson(x))),
   );
 
   Map<String, dynamic> toJson() => {
     "status": status,
     "count": count,
-    "accounts": List<dynamic>.from(accounts!.map((x) => x.toJson())),
+    "accounts": accounts == null ? [] : List<dynamic>.from(accounts!.map((x) => x.toJson())),
   };
 }
 

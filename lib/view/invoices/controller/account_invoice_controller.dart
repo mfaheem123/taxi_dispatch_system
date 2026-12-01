@@ -53,9 +53,14 @@ class InvoiceController extends GetxController {
 
   getSubsidiary() async {
     isSubsidiary = true;
-    var response = await Api().get("subsidiaries/get", sendCompanyId: true);
-    if (response.statusCode == 200) {
-      subsDiaryModel = SubsDiaryModel.fromJson(response.data);
+    try {
+      var response = await Api().get("subsidiaries/get", sendCompanyId: true);
+      if (response != null && response.statusCode == 200) {
+        subsDiaryModel = SubsDiaryModel.fromJson(response.data);
+      }
+    } catch (e) {
+      print("Error in getSubsidiary: $e");
+    } finally {
       isSubsidiary = false;
       update();
     }
@@ -68,12 +73,23 @@ class InvoiceController extends GetxController {
   String? selectOrderNumber;
 
   getAccountData({subsidiariesId}) async {
-    var response = await Api().get("accounts/subsidiary/$subsidiariesId", sendCompanyId: true,);
-    if (response.statusCode == 200) {
+    if (subsidiariesId == null) {
       selectDepartmentData = null;
       selectAccountValue = null;
-      dashboardAccountData = DashboardAccountModel.fromJson(response.data);
+      dashboardAccountData = null;
       update();
+      return;
+    }
+    try {
+      var response = await Api().get("accounts/subsidiary/$subsidiariesId", sendCompanyId: true,);
+      if (response != null && response.statusCode == 200) {
+        selectDepartmentData = null;
+        selectAccountValue = null;
+        dashboardAccountData = DashboardAccountModel.fromJson(response.data);
+        update();
+      }
+    } catch (e) {
+      print("Error in getAccountData: $e");
     }
   }
 
@@ -620,36 +636,62 @@ class InvoiceController extends GetxController {
     isLoadingUpdate = true;
     update();
 
-    // if (subsDiaryModel?.subsidiaries == null ||
-    //     subsDiaryModel!.subsidiaries!.isEmpty) {
-    //   await getSubsidiary();
-    // }
+    try {
+      await getSubsidiary();
 
-    await getSubsidiary();
-
-
-    var response = await Api().get("account_invoice/getid/$selectedInvoiceId",sendCompanyId: true);
-    if (response.statusCode == 200) {
-      updateInvoiceByIdModel = UpdateInvoiceByIdModel.fromJson(response.data);
-      var data = updateInvoiceByIdModel?.accountInvoice?.accountInvoice;
-      if (data?.accountInvoiceLineitems != null) {
-        for (var item in data!.accountInvoiceLineitems!) {
-          recalculateRowTotal(item);
+      var response = await Api().get("account_invoice/getid/$selectedInvoiceId", sendCompanyId: true);
+      if (response != null && response.statusCode == 200) {
+        updateInvoiceByIdModel = UpdateInvoiceByIdModel.fromJson(response.data);
+        var data = updateInvoiceByIdModel?.accountInvoice?.accountInvoice;
+        totalFare = 0;
+        totalPC = 0;
+        totalWC = 0;
+        totalEDC = 0;
+        totalMG = 0;
+        totalCC = 0;
+        subTotal = 0;
+        adminFees = 0.0;
+        if (data?.accountInvoiceLineitems != null) {
+          for (var item in data!.accountInvoiceLineitems!) {
+            recalculateRowTotal(item);
+          }
+        }
+        orderNumber.text = data?.orderNumber ?? "";
+        invoiceDateController = _formatDateYmd(data?.invoiceDate);
+        invoiceDueDateController = _formatDateYmd(data?.invoiceDueDate);
+        if (data != null) {
+          subsidiaries = subsDiaryModel?.subsidiaries?.firstWhereOrNull(
+                  (s) => "${s.id}" == "${data.subsidiaryId}") ??
+              (data.account?.subsidiary != null
+                  ? Subsidiaries(
+                      id: data.account?.subsidiary?.id,
+                      name: data.account?.subsidiary?.name,
+                    )
+                  : null);
+          if (data.subsidiaryId != null) {
+            await getAccountData(subsidiariesId: data.subsidiaryId);
+          }
+          selectAccountValue = dashboardAccountData?.accounts
+                  ?.firstWhereOrNull((a) => "${a.id}" == "${data.accountId}") ??
+              (data.account != null
+                  ? DashboardAccountObject(
+                      id: data.account?.id,
+                      name: data.account?.name,
+                    )
+                  : null);
+          selectDepartmentData = selectAccountValue?.departments
+                  ?.firstWhereOrNull((d) => "${d.id}" == "${data.departmentId}") ??
+              (data.accountDepartment != null
+                  ? DepartmentObject(
+                      id: data.accountDepartment?.id,
+                      name: data.accountDepartment?.name,
+                    )
+                  : null);
         }
       }
-      orderNumber.text = data?.orderNumber ?? "";
-      invoiceDateController = "${data?.invoiceDate?.year}-${data?.invoiceDate?.month}-${data?.invoiceDate?.day}";
-      invoiceDueDateController =
-          "${data?.invoiceDueDate?.year}-${data?.invoiceDueDate?.month}-${data?.invoiceDueDate?.day}";
-      if (data != null) {
-        subsidiaries = subsDiaryModel?.subsidiaries?.firstWhere(
-                (s) => "${s.id}" == "${data.subsidiaryId}");
-        await getAccountData(subsidiariesId: data.subsidiaryId);
-        selectAccountValue = dashboardAccountData?.accounts
-            ?.firstWhereOrNull((a) => "${a.id}" == "${data.accountId}");
-        selectDepartmentData = selectAccountValue?.departments
-            ?.firstWhereOrNull((d) => "${d.id}" == "${data.departmentId}");
-      }
+    } catch (e, st) {
+      print("Error in getAccountInvoice: $e\n$st");
+    } finally {
       isLoadingUpdate = false;
       update();
     }
@@ -956,12 +998,8 @@ CC: CONGESTION CHARGES
   double adminFees = 0.0;
 
   void recalculateRowTotal(dynamic input) {
-    dynamic booking;
-    if (input.runtimeType.toString().contains('Lineitem') || (input.runtimeType.toString().contains('Item'))) {
-      booking = input.booking;
-    } else {
-      booking = input;
-    }
+    // Avoid runtimeType.toString() checks, which break in minified release web builds.
+    final dynamic booking = input is AccountInvoiceLineitem ? input.booking : input;
 
     if (booking != null) {
       double pV(dynamic v) => double.tryParse(v?.toString().trim() ?? '') ?? 0.0;
@@ -1008,6 +1046,8 @@ CC: CONGESTION CHARGES
         adminFees = rawAdminFees;
       } else if (accountData?.adminFeesType == "PERCENTAGE") {
         adminFees = double.parse(((subTotal * rawAdminFees) / 100).toStringAsFixed(2));
+      } else {
+        adminFees = 0.0;
       }
 
       double finalGrandTotal = subTotal + adminFees;

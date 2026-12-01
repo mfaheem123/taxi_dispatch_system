@@ -12,6 +12,38 @@ String updateInvoiceByIdModelToJson(UpdateInvoiceByIdModel data) => json.encode(
 
 String? _ymd(DateTime? d) => d == null ? null : DateFormat('yyyy-MM-dd').format(d);
 
+DateTime? _parseDate(dynamic value) {
+  if (value == null) return null;
+  final raw = value.toString().trim();
+  if (raw.isEmpty) return null;
+  final iso = DateTime.tryParse(raw);
+  if (iso != null) return iso;
+  try {
+    return DateFormat("yyyy-M-d").parse(raw);
+  } catch (_) {
+    return null;
+  }
+}
+
+int? _toInt(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value.toString().trim());
+}
+
+num? _toNum(dynamic value) {
+  if (value == null) return null;
+  if (value is num) return value;
+  return num.tryParse(value.toString().trim());
+}
+
+double? _toDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  return double.tryParse(value.toString().trim());
+}
+
 class UpdateInvoiceByIdModel {
   UpdateInvoiceByIdModelAccountInvoice? accountInvoice;
 
@@ -94,29 +126,21 @@ class AccountInvoiceAccountInvoice {
   });
 
   factory AccountInvoiceAccountInvoice.fromJson(Map<String, dynamic> json) => AccountInvoiceAccountInvoice(
-    id: json["id"],
-    subsidiaryId: json["subsidiary_id"],
-    accountId: json["account_id"],
-    invoiceNumber: json["invoice_number"],
-    invoiceDate: json["invoice_date"] != null
-        ? DateFormat("yyyy-M-d").parse(json["invoice_date"])
-        : null,
-    invoiceDueDate: json["invoice_due_date"] != null
-        ? DateFormat("yyyy-M-d").parse(json["invoice_due_date"])
-        : null,
-    fromDate: json["from_date"] != null
-        ? DateFormat("yyyy-M-d").parse(json["from_date"])
-        : null,
-    toDate: json["to_date"] != null
-        ? DateFormat("yyyy-M-d").parse(json["to_date"])
-        : null,
-    invoiceType: json["invoice_type"],
-    departmentId: json["department_id"],
-    orderNumber: json["order_number"],
-    amount: json["amount"],
-    status: json["status"],
-    createdAt: json["created_at"],
-    updatedAt: json["updated_at"],
+    id: _toInt(json["id"]),
+    subsidiaryId: _toInt(json["subsidiary_id"]),
+    accountId: _toInt(json["account_id"]),
+    invoiceNumber: json["invoice_number"]?.toString(),
+    invoiceDate: _parseDate(json["invoice_date"]),
+    invoiceDueDate: _parseDate(json["invoice_due_date"]),
+    fromDate: _parseDate(json["from_date"]),
+    toDate: _parseDate(json["to_date"]),
+    invoiceType: json["invoice_type"]?.toString(),
+    departmentId: _toInt(json["department_id"]),
+    orderNumber: json["order_number"]?.toString(),
+    amount: json["amount"]?.toString(),
+    status: json["status"]?.toString(),
+    createdAt: json["created_at"]?.toString(),
+    updatedAt: json["updated_at"]?.toString(),
     stripeCustomerId: json["stripe_customer_id"],
     stripePaymentId: json["stripe_payment_id"],
     account: json["account"] == null ? null : Account.fromJson(json["account"]),
@@ -174,11 +198,11 @@ class Account {
   String? backgroundColor;
   String? foregroundColor;
   String? agentCommissionType;
-  int? agentCommission;
+  num? agentCommission;
   String? adminFeesType;
-  int? adminFees;
+  num? adminFees;
   String? accountFeesType;
-  int? accountFees;
+  num? accountFees;
   bool? hasBookedBy;
   bool? fareController;
   bool? hasEscort;
@@ -237,33 +261,33 @@ class Account {
   });
 
   factory Account.fromJson(Map<String, dynamic> json) => Account(
-    id: json["id"],
-    subsidiaryId: json["subsidiary_id"],
+    id: _toInt(json["id"]),
+    subsidiaryId: _toInt(json["subsidiary_id"]),
     subsidiaryBankAccountId: json["subsidiary_bank_account_id"],
-    accountType: json["account_type"],
+    accountType: json["account_type"]?.toString(),
     closed: json["closed"],
-    name: json["name"],
-    code: json["code"],
-    email: json["email"],
-    password: json["password"],
-    mobile: json["mobile"],
-    telephone: json["telephone"],
-    fax: json["fax"],
-    website: json["website"],
-    accountNumber: json["account_number"],
-    creditCard: json["credit_card"],
-    address: json["address"],
-    paymentTypes: json["payment_types"],
-    information: json["information"],
-    contactName: json["contact_name"],
-    backgroundColor: json["background_color"],
-    foregroundColor: json["foreground_color"],
-    agentCommissionType: json["agent_commission_type"],
-    agentCommission: json["agent_commission"],
-    adminFeesType: json["admin_fees_type"],
-    adminFees: json["admin_fees"],
-    accountFeesType: json["account_fees_type"],
-    accountFees: json["account_fees"],
+    name: json["name"]?.toString(),
+    code: json["code"]?.toString(),
+    email: json["email"]?.toString(),
+    password: json["password"]?.toString(),
+    mobile: json["mobile"]?.toString(),
+    telephone: json["telephone"]?.toString(),
+    fax: json["fax"]?.toString(),
+    website: json["website"]?.toString(),
+    accountNumber: json["account_number"]?.toString(),
+    creditCard: json["credit_card"]?.toString(),
+    address: json["address"]?.toString(),
+    paymentTypes: json["payment_types"]?.toString(),
+    information: json["information"]?.toString(),
+    contactName: json["contact_name"]?.toString(),
+    backgroundColor: json["background_color"]?.toString(),
+    foregroundColor: json["foreground_color"]?.toString(),
+    agentCommissionType: json["agent_commission_type"]?.toString(),
+    agentCommission: _toNum(json["agent_commission"]),
+    adminFeesType: json["admin_fees_type"]?.toString(),
+    adminFees: _toNum(json["admin_fees"]),
+    accountFeesType: json["account_fees_type"]?.toString(),
+    accountFees: _toNum(json["account_fees"]),
     hasBookedBy: json["has_booked_by"],
     fareController: json["fare_controller"],
     hasEscort: json["has_escort"],
@@ -342,7 +366,7 @@ class Subsidiary {
   String? companyNumber;
   String? vatNumber;
   String? iban;
-  int? balance;
+  String? balance;
   String? currency;
   String? webAccessToken;
   String? mobileAccessToken;
@@ -381,32 +405,32 @@ class Subsidiary {
   });
 
   factory Subsidiary.fromJson(Map<String, dynamic> json) => Subsidiary(
-    id: json["id"],
-    name: json["name"],
-    logo: json["logo"],
-    backgroundColor: json["background_color"],
-    foregroundColor: json["foreground_color"],
-    telephoneNumber: json["telephone_number"],
-    emergencyContactNumber: json["emergency_contact_number"],
-    email: json["email"],
-    fax: json["fax"],
-    website: json["website"],
-    address: json["address"],
-    sortCode: json["sort_code"],
-    accountNumber: json["account_number"],
-    accountTitle: json["account_title"],
-    bank: json["bank"],
-    companyNumber: json["company_number"],
-    vatNumber: json["vat_number"],
-    iban: json["iban"],
-    balance: json["balance"],
-    currency: json["currency"],
-    webAccessToken: json["web_access_token"],
-    mobileAccessToken: json["mobile_access_token"],
-    maximumDrivers: json["maximum_drivers"],
-    activeDrivers: json["active_drivers"],
-    addressLatitude: json["address_latitude"]?.toDouble(),
-    addressLongitude: json["address_longitude"]?.toDouble(),
+    id: _toInt(json["id"]),
+    name: json["name"]?.toString(),
+    logo: json["logo"]?.toString(),
+    backgroundColor: json["background_color"]?.toString(),
+    foregroundColor: json["foreground_color"]?.toString(),
+    telephoneNumber: json["telephone_number"]?.toString(),
+    emergencyContactNumber: json["emergency_contact_number"]?.toString(),
+    email: json["email"]?.toString(),
+    fax: json["fax"]?.toString(),
+    website: json["website"]?.toString(),
+    address: json["address"]?.toString(),
+    sortCode: json["sort_code"]?.toString(),
+    accountNumber: json["account_number"]?.toString(),
+    accountTitle: json["account_title"]?.toString(),
+    bank: json["bank"]?.toString(),
+    companyNumber: json["company_number"]?.toString(),
+    vatNumber: json["vat_number"]?.toString(),
+    iban: json["iban"]?.toString(),
+    balance: json["balance"]?.toString(),
+    currency: json["currency"]?.toString(),
+    webAccessToken: json["web_access_token"]?.toString(),
+    mobileAccessToken: json["mobile_access_token"]?.toString(),
+    maximumDrivers: _toInt(json["maximum_drivers"]),
+    activeDrivers: _toInt(json["active_drivers"]),
+    addressLatitude: _toDouble(json["address_latitude"]),
+    addressLongitude: _toDouble(json["address_longitude"]),
   );
 
   Map<String, dynamic> toJson() => {
@@ -535,27 +559,27 @@ class Booking {
   });
 
   factory Booking.fromJson(Map<String, dynamic> json) => Booking(
-    id: json["id"],
-    name: json["name"],
-    fares: (json["fares"] as num?)?.toDouble(),
-    pickup: json["pickup"],
-    dropoff: json["dropoff"],
-    viapoints: json["viapoints"],
-    department: json["department"],
-    pickupDate: json["pickup_date"],
-    pickupTime: json["pickup_time"],
+    id: _toInt(json["id"]),
+    name: json["name"]?.toString(),
+    fares: _toDouble(json["fares"]),
+    pickup: json["pickup"]?.toString(),
+    dropoff: json["dropoff"]?.toString(),
+    viapoints: json["viapoints"]?.toString(),
+    department: json["department"] is Map ? json["department"]["name"]?.toString() : json["department"]?.toString(),
+    pickupDate: json["pickup_date"]?.toString(),
+    pickupTime: json["pickup_time"]?.toString(),
     journeyType: json["journey_type"] == null ? null : JourneyType.fromJson(json["journey_type"]),
     orderNumber: json["order_number"],
     paymentType: json["payment_type"] == null ? null : AccountDepartment.fromJson(json["payment_type"]),
     vehicleType: json["vehicle_type"] == null ? null : VehicleType.fromJson(json["vehicle_type"]),
-    companyPrice: (json["company_price"] as num?)?.toDouble(),
-    totalCharges: (json["total_charges"] as num?)?.toDouble(),
-    meetAndGreet: (json["meet_and_greet"] as num?)?.toDouble(),
-    parkingCharges: (json["parking_charges"] as num?)?.toDouble(),
-    waitingCharges: (json["waiting_charges"] as num?)?.toDouble(),
-    referenceNumber: json["reference_number"],
-    congestionCharges: (json["congestion_charges"] as num?)?.toDouble(),
-    extraDropCharges: (json["extra_drop_charges"] as num?)?.toDouble(),
+    companyPrice: _toDouble(json["company_price"]),
+    totalCharges: _toDouble(json["total_charges"]),
+    meetAndGreet: _toDouble(json["meet_and_greet"]),
+    parkingCharges: _toDouble(json["parking_charges"]),
+    waitingCharges: _toDouble(json["waiting_charges"]),
+    referenceNumber: json["reference_number"]?.toString(),
+    congestionCharges: _toDouble(json["congestion_charges"]),
+    extraDropCharges: _toDouble(json["extra_drop_charges"]),
   );
 
   Map<String, dynamic> toJson() => {
