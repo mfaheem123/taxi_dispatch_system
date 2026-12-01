@@ -257,6 +257,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.2"
+  dispatch_map_view:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: main
+      resolved-ref: "47caa0878d16115a99e2a70478cc79f1d5e82917"
+      url: "https://github.com/hubaib33/dispatch_osrm_map_view.git"
+    source: git
+    version: "0.1.0"
   dropdown_button2:
     dependency: "direct main"
     description:
