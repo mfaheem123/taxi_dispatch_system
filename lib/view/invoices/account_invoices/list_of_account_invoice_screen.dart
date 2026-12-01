@@ -151,6 +151,7 @@ class _ListOfAccountInvoiceScreenState extends State<ListOfAccountInvoiceScreen>
                       child: SizedBox(
                         height: 30,
                         child: KeyboardDatePicker(
+                          key: ValueKey("list_from_date_${controller.listDatePickerKey}"),
                           initialDate: controller.invoiceListFromDate ?? DateTime.now(),
                           onChanged: (fromDate) {
                             controller.invoiceListFromDate = fromDate;
@@ -167,6 +168,7 @@ class _ListOfAccountInvoiceScreenState extends State<ListOfAccountInvoiceScreen>
                       child: SizedBox(
                         height: 30,
                         child: KeyboardDatePicker(
+                          key: ValueKey("list_to_date_${controller.listDatePickerKey}"),
                           initialDate: controller.invoiceListToDate ?? DateTime.now(),
                           onChanged: (toDate) {
                             controller.invoiceListToDate = toDate;
@@ -207,12 +209,8 @@ class _ListOfAccountInvoiceScreenState extends State<ListOfAccountInvoiceScreen>
                       children: [
                         CustomButton(
                           onTap: () {
-                            controller.invoiceNumber.value = "";
-                            controller.searchAccount.value = "";
-                            controller.status = "ALL";
-                            controller.invoiceListFromDate = DateTime.now();
-                            controller.invoiceListToDate = DateTime.now();
-                            controller.listAccountInvoice(invoiceType: "POST");
+                            controller.clearData();
+                            controller.listAccountInvoice(isFirstTime: true, invoiceType: "POST");
                           },
                           verticalPadding: 0.0,
                           width: 70,
@@ -224,7 +222,7 @@ class _ListOfAccountInvoiceScreenState extends State<ListOfAccountInvoiceScreen>
                         const SizedBox(width: 15),
                         CustomButton(
                           onTap: () {
-                            controller.listAccountInvoice(isFirstTime: true, invoiceType: "POST");
+                            controller.searchAccountInvoiceByDateRange(invoiceType: "POST");
                           },
                           verticalPadding: 0.0,
                           width: 70,

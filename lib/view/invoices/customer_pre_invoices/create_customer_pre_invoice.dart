@@ -84,6 +84,17 @@ class _CreateCustomerPreInvoiceState extends State<CreateCustomerPreInvoice> {
               ? maxWidth / 2
               : maxWidth / 4;
 
+          final preInvoice = controller.documentNumberModel?.documentNumbers?.firstWhere(
+                (doc) => doc.documentTable == 'customer_pre_invoice',
+            orElse: () => DocumentNumber(),
+          );
+          final String invoiceNo =
+          "${preInvoice?.prefix ?? ''}${preInvoice?.endNumber ?? ''}".trim().toUpperCase();
+          final bool hasInvoiceNo =
+              preInvoice?.endNumber != null && preInvoice!.endNumber.toString().trim().isNotEmpty;
+          final bool isInvoiceBlocked = !controller.isDocumentNumber && !hasInvoiceNo;
+
+
           return SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +106,53 @@ class _CreateCustomerPreInvoiceState extends State<CreateCustomerPreInvoice> {
                       color: DynamicColors.gryClr.withOpacity(0.5),
                       child: Text(AppText.customerPreInvoice, style: titleDesign()),
                     ),
-                  SizedBox(height: 8),
+                  if (isInvoiceBlocked)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          border: Border.all(color: Colors.red.shade300),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "INVOICE NUMBER NOT AVAILABLE, PLEASE CHECK THE DOCUMENT NUMBER",
+                                style: mozillaTextSemiBoldText(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: DynamicColors.redClr,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            CustomButton(
+                              verticalPadding: 0.0,
+                              width: 75,
+                              height: 28,
+                              borderRadius: 4,
+                              btnText: "RETRY",
+                              style: mozillaTextRegularText(fontSize: 10, color: DynamicColors.whiteClr),
+                              onTap: () => controller.getInvoiceNumber(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  IgnorePointer(
+                    ignoring: controller.isDocumentNumber || isInvoiceBlocked,
+                    child: Opacity(
+                      opacity: isInvoiceBlocked ? 0.5 : 1.0,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                  const SizedBox(height: 8),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
                     child: Wrap(
@@ -166,13 +223,9 @@ class _CreateCustomerPreInvoiceState extends State<CreateCustomerPreInvoice> {
                                     style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold),
                                     children: [
                                       TextSpan(
-                                        text: () {
-                                          final preInvoice = controller.documentNumberModel?.documentNumbers?.firstWhere(
-                                                (doc) => doc.documentTable == 'customer_pre_invoice',
-                                            orElse: () => DocumentNumber(),
-                                          );
-                                          return " ${preInvoice?.prefix ?? ''}${preInvoice?.endNumber ?? ''}".toUpperCase();
-                                        }(),
+                                        text: controller.isDocumentNumber
+                                            ? " LOADING..."
+                                            : (hasInvoiceNo ? " $invoiceNo" : " NOT FOUND"),
                                         style: mozillaTextSemiBoldText(color: DynamicColors.redClr, fontWeight: FontWeight.bold),
                                       ),
                                     ]
@@ -810,6 +863,10 @@ class _CreateCustomerPreInvoiceState extends State<CreateCustomerPreInvoice> {
                         ];
                       }),
               )],
+                      ),
+                    ),
+                  ),
+                ],
               ));
         });
       }),

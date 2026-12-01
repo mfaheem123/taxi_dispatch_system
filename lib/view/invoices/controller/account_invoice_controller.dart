@@ -415,6 +415,9 @@ class InvoiceController extends GetxController {
   // String? listInvoiceToDate = "2000-01-01";
   DateTime? invoiceListFromDate = DateTime.now();
   DateTime? invoiceListToDate = DateTime.now();
+  bool isListDateFilterApplied = false;
+  int listDatePickerKey = 0;
+  String? activeListInvoiceType;
 
   RxList<AccountInvoice> accountInvoiceListAll = <AccountInvoice>[].obs;
   RxList<AccountInvoice> filteredAccountInvoice = <AccountInvoice>[].obs;
@@ -437,15 +440,56 @@ class InvoiceController extends GetxController {
   RxBool isLoadingListOfAccountInvoice = false.obs;
   AccountInvoice? accountInvoiceData;
 
+  DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
+
+  String? _formatDateYmd(DateTime? date) {
+    if (date == null) return null;
+    return "${date.year.toString().padLeft(4, '0')}-"
+        "${date.month.toString().padLeft(2, '0')}-"
+        "${date.day.toString().padLeft(2, '0')}";
+  }
+
+  /// Filters invoices by `invoiceDate` (inclusive) when date range filter is active.
+  List<AccountInvoice> _filterByInvoiceDateRange(List<AccountInvoice> invoices) {
+    if (!isListDateFilterApplied ||
+        invoiceListFromDate == null ||
+        invoiceListToDate == null) {
+      return invoices;
+    }
+    final from = _dateOnly(invoiceListFromDate!);
+    final to = _dateOnly(invoiceListToDate!);
+    return invoices.where((item) {
+      if (item.invoiceDate == null) return false;
+      final invDate = _dateOnly(item.invoiceDate!);
+      return !invDate.isBefore(from) && !invDate.isAfter(to);
+    }).toList();
+  }
+
+  Future<void> searchAccountInvoiceByDateRange({required String invoiceType}) async {
+    if (invoiceListFromDate != null && invoiceListToDate != null) {
+      final from = _dateOnly(invoiceListFromDate!);
+      final to = _dateOnly(invoiceListToDate!);
+      if (from.isAfter(to)) {
+        BotToast.showText(text: "FROM DATE CANNOT BE AFTER TO DATE!");
+        return;
+      }
+    }
+    isListDateFilterApplied = true;
+    currentPage.value = 1;
+    await listAccountInvoice(isFirstTime: false, invoiceType: invoiceType);
+  }
+
   listAccountInvoice({bool isFirstTime = false, String? activeFilter, String? invoiceType}) async {
     isLoadingListOfAccountInvoice.value = true;
+    if (invoiceType != null) {
+      activeListInvoiceType = invoiceType;
+    }
+    if (isFirstTime) {
+      isListDateFilterApplied = false;
+    }
 
-    String? fromDateStr = isFirstTime
-        ? null
-        : invoiceListFromDate?.toIso8601String().split('T').first;
-    String? toDateStr = isFirstTime
-        ? null
-        : invoiceListToDate?.toIso8601String().split('T').first;
+    String? fromDateStr = isFirstTime ? null : _formatDateYmd(invoiceListFromDate);
+    String? toDateStr = isFirstTime ? null : _formatDateYmd(invoiceListToDate);
 
     // Status payload value process logic
     String? statusParam;
@@ -456,7 +500,7 @@ class InvoiceController extends GetxController {
     var response = await Api().get("account_invoice/get", queryParameters: {
       "page": currentPage.value,
       "limit": limit,
-      "invoice_type": invoiceType,
+      "invoice_type": invoiceType ?? activeListInvoiceType,
       "invoice_number": invoiceNumber.value.toLowerCase(),
       "account_name": searchAccount.value.toLowerCase(),
       "department_name": searchDepartment.value.toLowerCase(),
@@ -474,8 +518,15 @@ class InvoiceController extends GetxController {
       print("RAW API RESPONSE: ${response.data}");
       listOfAccountInvoice = ListOfAccountInvoiceModel.fromJson(response.data);
       totalPages.value = listOfAccountInvoice?.totalPages ?? 1;
-      accountInvoiceListAll.value = listOfAccountInvoice?.accountInvoices ?? [];
-      filteredAccountInvoice = accountInvoiceListAll;
+      final rawInvoices = listOfAccountInvoice?.accountInvoices ?? [];
+      final filtered = _filterByInvoiceDateRange(rawInvoices);
+      if (isListDateFilterApplied &&
+          filtered.length != rawInvoices.length &&
+          totalPages.value <= 1) {
+        listOfAccountInvoice?.count = filtered.length;
+      }
+      accountInvoiceListAll.value = filtered;
+      filteredAccountInvoice.value = filtered;
     }
     isLoadingListOfAccountInvoice.value = false;
     update();
@@ -484,20 +535,29 @@ class InvoiceController extends GetxController {
   // -----------Search changes function
   void onSearchAccountInvoice({String? invoiceType}) {
     currentPage.value = 1;
-    listAccountInvoice(isFirstTime: true, invoiceType: invoiceType);
+    listAccountInvoice(
+      isFirstTime: !isListDateFilterApplied,
+      invoiceType: invoiceType ?? activeListInvoiceType,
+    );
   }
 
   /// ------- pagination function
   void onPageAccountInvoice(int page) {
     currentPage.value = page;
-    listAccountInvoice(isFirstTime: true);
+    listAccountInvoice(
+      isFirstTime: !isListDateFilterApplied,
+      invoiceType: activeListInvoiceType,
+    );
   }
 
   // Delete
   accountInvoiceDelete(int? id, {String? invoiceType}) async {
     var response = await Api().delete("account_invoice/delete/$id");
     if (response.statusCode == 200) {
-      listAccountInvoice(isFirstTime: true, invoiceType: invoiceType);
+      listAccountInvoice(
+        isFirstTime: !isListDateFilterApplied,
+        invoiceType: invoiceType ?? activeListInvoiceType,
+      );
       BotToast.showText(text: "ACCOUNT INVOICE DELETED SUCCESSFULLY!");
     }
   }
@@ -507,11 +567,18 @@ class InvoiceController extends GetxController {
     searchAccount.value = "";
     searchDepartment.value = "";
     searchOrder.value = "";
+    searchStatus.value = "";
     searchAmount.value = "";
     searchSubsidiary.value = "";
+    searchDate.value = "";
+    searchDueDate.value = "";
     status = "ALL";
+    currentPage.value = 1;
+    totalPages.value = 1;
+    isListDateFilterApplied = false;
     invoiceListFromDate = DateTime.now();
     invoiceListToDate = DateTime.now();
+    listDatePickerKey++;
     listOfAccountInvoice = null;
     accountInvoiceListAll.clear();
     filteredAccountInvoice.clear();
@@ -553,10 +620,14 @@ class InvoiceController extends GetxController {
     isLoadingUpdate = true;
     update();
 
-    if (subsDiaryModel?.subsidiaries == null ||
-        subsDiaryModel!.subsidiaries!.isEmpty) {
-      await getSubsidiary();
-    }
+    // if (subsDiaryModel?.subsidiaries == null ||
+    //     subsDiaryModel!.subsidiaries!.isEmpty) {
+    //   await getSubsidiary();
+    // }
+
+    await getSubsidiary();
+
+
     var response = await Api().get("account_invoice/getid/$selectedInvoiceId",sendCompanyId: true);
     if (response.statusCode == 200) {
       updateInvoiceByIdModel = UpdateInvoiceByIdModel.fromJson(response.data);

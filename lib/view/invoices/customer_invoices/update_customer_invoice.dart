@@ -434,7 +434,7 @@ class _UpdateCustomerInvoiceState extends State<UpdateCustomerInvoiceScreen> {
                             final lineItem = item;
                             final booking = lineItem.booking;
                             return [
-                              booking.referenceNumber ?? "",
+                              (booking.referenceNumber ?? "").toUpperCase(),
                               "${booking.pickupDate != null ? DateFormat("yyyy-MM-dd").format(DateFormat("yyyy-M-d").parse(booking.pickupDate.toString())) : "-"} ${booking.pickupTime != null ? booking.pickupTime.toString().split('.')[0].substring(0, 5) : ""}",
                               (booking.pickup ?? "").toUpperCase(),
                               (booking.dropoff ?? "").toUpperCase(),

@@ -83,6 +83,17 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
               ? maxWidth / 2
               : maxWidth / 4;
 
+          final preInvoice = controller.documentNumberModel?.documentNumbers?.firstWhere(
+                (doc) => doc.documentTable == 'customer_invoice',
+            orElse: () => DocumentNumber(),
+          );
+          final String invoiceNo =
+          "${preInvoice?.prefix ?? ''}${preInvoice?.endNumber ?? ''}".trim().toUpperCase();
+          final bool hasInvoiceNo =
+              preInvoice?.endNumber != null && preInvoice!.endNumber.toString().trim().isNotEmpty;
+          final bool isInvoiceBlocked = !controller.isDocumentNumber && !hasInvoiceNo;
+
+
           return SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,482 +107,525 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                       child: Text(AppText.customerInvoice, style: titleDesign()),
                     ),
                   ),
-                  SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-                    child: Wrap(
-                      runSpacing: 10,
-                      spacing: 10,
-                      crossAxisAlignment: WrapCrossAlignment.end,
-                      children: [
-                        labeledField(
-                          context: context,
-                          isMobile: isMobile,
-                          label: AppText.invoiceDate,
-                          column: true,
-                          width: fieldWidth / 1.8,
-                          child: SizedBox(
-                              height: 30,
-                              child: KeyboardDatePicker(
-                                key: ValueKey("invoice_date_${controller.datePickerKey}"),
-                                initialDate: DateTime.now(),
-                                onChanged: (date) {
-                                  setState(() {
-                                    controller.customerInvoiceDateController =
-                                    "${date.year}-${date.month}-${date.day}";
-                                    print(date);
-                                  });
-                                },
-                                onSubmitted: (date) {
-                                  setState(() {
-                                    controller.customerInvoiceDateController =
-                                    "${date.year}-${date.month}-${date.day}";
-                                  });
-                                  print("User pressed enter: $date");
-                                },
-                              )),
+                  if (isInvoiceBlocked)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          border: Border.all(color: Colors.red.shade300),
+                          borderRadius: BorderRadius.circular(4),
                         ),
-                        labeledField(
-                          context: context,
-                          isMobile: isMobile,
-                          label: AppText.invoiceDueDate,
-                          column: true,
-                          width: fieldWidth / 1.8,
-                          child: SizedBox(
-                              height: 30,
-                              child: KeyboardDatePicker(
-                                key: ValueKey("invoice_due_date_${controller.datePickerKey}"),
-                                initialDate: DateTime.now().add(Duration(days: 7)),
-                                onChanged: (date) {
-                                  setState(() {
-                                    controller.customerInvoiceDueDateController =
-                                    "${date.year}-${date.month}-${date.day}";
-                                    print(date);
-                                  });
-                                },
-                                onSubmitted: (date) {
-                                  setState(() {
-                                    controller.customerInvoiceDueDateController =
-                                    "${date.year}-${date.month}-${date.day}";
-                                  });
-                                  print("User pressed enter: $date");
-                                },
-                              )),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "INVOICE NUMBER NOT AVAILABLE, PLEASE CHECK THE DOCUMENT NUMBER",
+                                style: mozillaTextSemiBoldText(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: DynamicColors.redClr,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            CustomButton(
+                              verticalPadding: 0.0,
+                              width: 75,
+                              height: 28,
+                              borderRadius: 4,
+                              btnText: "RETRY",
+                              style: mozillaTextRegularText(fontSize: 10, color: DynamicColors.whiteClr),
+                              onTap: () => controller.getInvoiceNumber(),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 20),
-                        Padding(
-                            padding: EdgeInsets.only(top: 25),
-                            child: RichText(
-                                text: TextSpan(
-                                    text: 'INVOICE #',
-                                    style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold),
-                                    children: [
-                                      TextSpan(
-                                        text: () {
-                                          final preInvoice = controller.documentNumberModel?.documentNumbers?.firstWhere(
-                                                (doc) => doc.documentTable == 'customer_invoice',
-                                            orElse: () => DocumentNumber(),
-                                          );
-                                          return " ${preInvoice?.prefix ?? ''}${preInvoice?.endNumber ?? ''}".toUpperCase();
-                                        }(),
-                                        style: mozillaTextSemiBoldText(color: DynamicColors.redClr, fontWeight: FontWeight.bold),
-                                      ),
-                                    ]
-                                )
-                            )
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 15),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: CustomTextField(
-                            borderRadius: 4,
-                            controller: controller.customerNameController,
-                            width: double.infinity,
-                            hintText: AppText.name,
-                            columnText: true,
-                            height: 30,
-                            inputFormatters: [UpperCaseTextFormatter()],
+                  IgnorePointer(
+                    ignoring: controller.isDocumentNumber || isInvoiceBlocked,
+                    child: Opacity(
+                      opacity: isInvoiceBlocked ? 0.5 : 1.0,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+                            child: Wrap(
+                              runSpacing: 10,
+                              spacing: 10,
+                              crossAxisAlignment: WrapCrossAlignment.end,
+                              children: [
+                                labeledField(
+                                  context: context,
+                                  isMobile: isMobile,
+                                  label: AppText.invoiceDate,
+                                  column: true,
+                                  width: fieldWidth / 1.8,
+                                  child: SizedBox(
+                                      height: 30,
+                                      child: KeyboardDatePicker(
+                                        key: ValueKey("invoice_date_${controller.datePickerKey}"),
+                                        initialDate: DateTime.now(),
+                                        onChanged: (date) {
+                                          setState(() {
+                                            controller.customerInvoiceDateController =
+                                            "${date.year}-${date.month}-${date.day}";
+                                            print(date);
+                                          });
+                                        },
+                                        onSubmitted: (date) {
+                                          setState(() {
+                                            controller.customerInvoiceDateController =
+                                            "${date.year}-${date.month}-${date.day}";
+                                          });
+                                          print("User pressed enter: $date");
+                                        },
+                                      )),
+                                ),
+                                labeledField(
+                                  context: context,
+                                  isMobile: isMobile,
+                                  label: AppText.invoiceDueDate,
+                                  column: true,
+                                  width: fieldWidth / 1.8,
+                                  child: SizedBox(
+                                      height: 30,
+                                      child: KeyboardDatePicker(
+                                        key: ValueKey("invoice_due_date_${controller.datePickerKey}"),
+                                        initialDate: DateTime.now().add(Duration(days: 7)),
+                                        onChanged: (date) {
+                                          setState(() {
+                                            controller.customerInvoiceDueDateController =
+                                            "${date.year}-${date.month}-${date.day}";
+                                            print(date);
+                                          });
+                                        },
+                                        onSubmitted: (date) {
+                                          setState(() {
+                                            controller.customerInvoiceDueDateController =
+                                            "${date.year}-${date.month}-${date.day}";
+                                          });
+                                          print("User pressed enter: $date");
+                                        },
+                                      )),
+                                ),
+                                SizedBox(width: 20),
+                                Padding(
+                                    padding: EdgeInsets.only(top: 25),
+                                    child: RichText(
+                                        text: TextSpan(
+                                            text: 'INVOICE #',
+                                            style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold),
+                                            children: [
+                                              TextSpan(
+                                                text: controller.isDocumentNumber
+                                                    ? " LOADING..."
+                                                    : (hasInvoiceNo ? " $invoiceNo" : " NOT FOUND"),
+                                                style: mozillaTextSemiBoldText(color: DynamicColors.redClr, fontWeight: FontWeight.bold),
+                                              ),
+                                            ]
+                                        )
+                                    )
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: CustomTextField(
-                            borderRadius: 4,
-                            controller: controller.customerEmailController,
-                            width: double.infinity,
-                            hintText: AppText.email,
-                            columnText: true,
-                            height: 30,
-                            inputFormatters: [UpperCaseTextFormatter()],
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: LayoutBuilder(builder: (context, constraints) {
-                            return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(AppText.mobile,
-                                      style: mozillaTextSemiBoldText(
-                                          fontSize: 12, fontWeight: FontWeight.w800, color: Colors.black)),
-                                  const SizedBox(height: 4),
-                                  SizedBox(
+
+                          const SizedBox(height: 15),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: CustomTextField(
+                                    borderRadius: 4,
+                                    controller: controller.customerNameController,
+                                    width: double.infinity,
+                                    hintText: AppText.name,
+                                    columnText: true,
                                     height: 30,
-                                    child: RawAutocomplete<SearchCustomer>(
-                                      focusNode: _mobileFocusNode,
-                                      textEditingController: _mobileTextController,
-                                      optionsBuilder: (TextEditingValue textEditingValue) async {
-                                        if (_suppressAutocompleteOnFocus) {
-                                          return const Iterable<SearchCustomer>.empty();
-                                        }
-                                        if (textEditingValue.text.length < 2) {
-                                          return const Iterable<SearchCustomer>.empty();
-                                        }
-                                        await controller.getCustomer(textEditingValue.text);
-                                        return controller.searchCustomerByMobileModel?.customer ??
-                                            const Iterable<SearchCustomer>.empty();
-                                      },
-                                      displayStringForOption: (SearchCustomer option) => option.mobile ?? '',
+                                    inputFormatters: [UpperCaseTextFormatter()],
+                                  ),
+                                ),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: CustomTextField(
+                                    borderRadius: 4,
+                                    controller: controller.customerEmailController,
+                                    width: double.infinity,
+                                    hintText: AppText.email,
+                                    columnText: true,
+                                    height: 30,
+                                    inputFormatters: [UpperCaseTextFormatter()],
+                                  ),
+                                ),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: LayoutBuilder(builder: (context, constraints) {
+                                    return Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(AppText.mobile,
+                                            style: mozillaTextSemiBoldText(
+                                                fontSize: 12, fontWeight: FontWeight.w800, color: Colors.black)),
+                                        const SizedBox(height: 4),
+                                        SizedBox(
+                                          height: 30,
+                                          child: RawAutocomplete<SearchCustomer>(
+                                            focusNode: _mobileFocusNode,
+                                            textEditingController: _mobileTextController,
+                                            optionsBuilder: (TextEditingValue textEditingValue) async {
+                                              if (_suppressAutocompleteOnFocus) {
+                                                return const Iterable<SearchCustomer>.empty();
+                                              }
+                                              if (textEditingValue.text.length < 2) {
+                                                return const Iterable<SearchCustomer>.empty();
+                                              }
+                                              await controller.getCustomer(textEditingValue.text);
+                                              return controller.searchCustomerByMobileModel?.customer ??
+                                                  const Iterable<SearchCustomer>.empty();
+                                            },
+                                            displayStringForOption: (SearchCustomer option) => option.mobile ?? '',
 
-                                      //  INPUT FIELD VIEW
-                                      fieldViewBuilder: (context,
-                                          textEditingController,
-                                          focusNode,
-                                          onFieldSubmitted) {
-                                        if (controller.customerMobileController.text.isEmpty) {
-                                          _mobileTextController.clear();
-                                        } else if (_mobileTextController.text.isEmpty &&
-                                            controller.customerMobileController.text.isNotEmpty) {
-                                          _mobileTextController.text = controller.customerMobileController.text;
-                                        }
+                                            //  INPUT FIELD VIEW
+                                            fieldViewBuilder: (context,
+                                                textEditingController,
+                                                focusNode,
+                                                onFieldSubmitted) {
+                                              if (controller.customerMobileController.text.isEmpty) {
+                                                _mobileTextController.clear();
+                                              } else if (_mobileTextController.text.isEmpty &&
+                                                  controller.customerMobileController.text.isNotEmpty) {
+                                                _mobileTextController.text = controller.customerMobileController.text;
+                                              }
 
-                                        return TextField(
-                                          controller: _mobileTextController,
-                                          focusNode: _mobileFocusNode,
-                                          onSubmitted: (value) => onFieldSubmitted(),
-                                          keyboardType: TextInputType.number,
-                                          inputFormatters: [
-                                            FilteringTextInputFormatter.digitsOnly,
-                                          ],
-                                          decoration: InputDecoration(
-                                            // isDense: true,
-                                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                            hintText: AppText.mobile,
-                                            hintStyle: mozillaTextSemiBoldText(
-                                                fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black),
-                                            border: OutlineInputBorder(
-                                                borderRadius: BorderRadius.circular(4)),
-                                            enabledBorder: OutlineInputBorder(
-                                              borderRadius: BorderRadius.circular(4),
-                                              borderSide: BorderSide(color: DynamicColors.primaryClr),
-                                            ),
-                                            focusedBorder: OutlineInputBorder(
-                                              borderRadius: BorderRadius.circular(4),
-                                              borderSide: BorderSide(color: DynamicColors.primaryClr),
-                                            ),
-                                            suffixIcon: controller.isSearchingCustomer
-                                                ? const Padding(
-                                              padding: EdgeInsets.all(6.0),
-                                              child: SizedBox(
-                                                  width: 12, height: 12,
-                                                  child: CircularProgressIndicator(strokeWidth: 1.5)),
-                                            )
-                                                : null,
-                                          ),
-                                          style: mozillaTextSemiBoldText(
-                                              fontSize: 10, fontWeight: FontWeight.w800),
-                                          onChanged: (val) {
-                                            _suppressAutocompleteOnFocus = false;
-                                            controller.customerMobileController.text = val;
-                                          },
-                                        );
-                                      },
-
-                                      optionsViewBuilder: (context, onSelected, options) {
-                                        if (_suppressAutocompleteOnFocus) {
-                                          return const SizedBox.shrink();
-                                        }
-                                        return Align(
-                                          alignment: Alignment.topLeft,
-                                          child: Material(
-                                            elevation: 4.0,
-                                            borderRadius: BorderRadius.circular(8),
-                                            color: Colors.white,
-                                            child: Container(
-                                              width: constraints.maxWidth,
-                                              height: 250,
-                                              decoration: BoxDecoration(
-                                                color: Colors.white,
-                                                borderRadius: BorderRadius.circular(8),
-                                                border: Border.all(color: Colors.grey.shade200),
-                                              ),
-                                              child: Builder(
-                                                builder: (context) {
-                                                  final int highlightedIndex = AutocompleteHighlightedOption.of(context);
-                                                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                                                    if (_autocompleteScrollController.hasClients && highlightedIndex >= 0) {
-                                                      final double itemHeight = 35.0;
-                                                      final double targetOffset = highlightedIndex * itemHeight;
-
-                                                      final double currentScroll = _autocompleteScrollController.position.pixels;
-                                                      final double viewportHeight = 250.0;
-                                                      if (targetOffset + itemHeight > currentScroll + viewportHeight) {
-                                                        _autocompleteScrollController.animateTo(
-                                                          (targetOffset + itemHeight - viewportHeight).clamp(0.0, _autocompleteScrollController.position.maxScrollExtent),
-                                                          duration: const Duration(milliseconds: 80),
-                                                          curve: Curves.easeOut,
-                                                        );
-                                                      }
-                                                      else if (targetOffset < currentScroll) {
-                                                        _autocompleteScrollController.animateTo(
-                                                          targetOffset.clamp(0.0, _autocompleteScrollController.position.maxScrollExtent),
-                                                          duration: const Duration(milliseconds: 80),
-                                                          curve: Curves.easeOut,
-                                                        );
-                                                      }
-                                                    }
-                                                  });
-
-                                                  return ListView.builder(
-                                                    controller: _autocompleteScrollController,
-                                                    padding: EdgeInsets.zero,
-                                                    shrinkWrap: true,
-                                                    itemCount: options.length,
-                                                    itemBuilder: (BuildContext context, int index) {
-                                                      final SearchCustomer option = options.elementAt(index);
-                                                      final bool highlight = highlightedIndex == index;
-
-                                                      return InkWell(
-                                                        onTap: () => onSelected(option),
-                                                        child: Container(
-                                                          color: highlight ? const Color(0xFFE1F2FE) : null,
-                                                          padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
-                                                          child: Row(
-                                                            mainAxisSize: MainAxisSize.min,
-                                                            children: [
-                                                              Text(
-                                                                (option.name ?? '').toUpperCase(),
-                                                                style: const TextStyle(
-                                                                    fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black),
-                                                              ),
-                                                              const SizedBox(width: 10),
-                                                              Text(
-                                                                "${option.mobile ?? ''}",
-                                                                style: const TextStyle(color: Colors.black, fontSize: 13),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                      );
-                                                    },
-                                                  );
+                                              return TextField(
+                                                controller: _mobileTextController,
+                                                focusNode: _mobileFocusNode,
+                                                onSubmitted: (value) => onFieldSubmitted(),
+                                                keyboardType: TextInputType.number,
+                                                inputFormatters: [
+                                                  FilteringTextInputFormatter.digitsOnly,
+                                                ],
+                                                decoration: InputDecoration(
+                                                  // isDense: true,
+                                                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                                  hintText: AppText.mobile,
+                                                  hintStyle: mozillaTextSemiBoldText(
+                                                      fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black),
+                                                  border: OutlineInputBorder(
+                                                      borderRadius: BorderRadius.circular(4)),
+                                                  enabledBorder: OutlineInputBorder(
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    borderSide: BorderSide(color: DynamicColors.primaryClr),
+                                                  ),
+                                                  focusedBorder: OutlineInputBorder(
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    borderSide: BorderSide(color: DynamicColors.primaryClr),
+                                                  ),
+                                                  suffixIcon: controller.isSearchingCustomer
+                                                      ? const Padding(
+                                                    padding: EdgeInsets.all(6.0),
+                                                    child: SizedBox(
+                                                        width: 12, height: 12,
+                                                        child: CircularProgressIndicator(strokeWidth: 1.5)),
+                                                  )
+                                                      : null,
+                                                ),
+                                                style: mozillaTextSemiBoldText(
+                                                    fontSize: 10, fontWeight: FontWeight.w800),
+                                                onChanged: (val) {
+                                                  _suppressAutocompleteOnFocus = false;
+                                                  controller.customerMobileController.text = val;
                                                 },
-                                              ),
-                                            ),
+                                              );
+                                            },
+
+                                            optionsViewBuilder: (context, onSelected, options) {
+                                              if (_suppressAutocompleteOnFocus) {
+                                                return const SizedBox.shrink();
+                                              }
+                                              return Align(
+                                                alignment: Alignment.topLeft,
+                                                child: Material(
+                                                  elevation: 4.0,
+                                                  borderRadius: BorderRadius.circular(8),
+                                                  color: Colors.white,
+                                                  child: Container(
+                                                    width: constraints.maxWidth,
+                                                    height: 250,
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.white,
+                                                      borderRadius: BorderRadius.circular(8),
+                                                      border: Border.all(color: Colors.grey.shade200),
+                                                    ),
+                                                    child: Builder(
+                                                      builder: (context) {
+                                                        final int highlightedIndex = AutocompleteHighlightedOption.of(context);
+                                                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                                                          if (_autocompleteScrollController.hasClients && highlightedIndex >= 0) {
+                                                            final double itemHeight = 35.0;
+                                                            final double targetOffset = highlightedIndex * itemHeight;
+
+                                                            final double currentScroll = _autocompleteScrollController.position.pixels;
+                                                            final double viewportHeight = 250.0;
+                                                            if (targetOffset + itemHeight > currentScroll + viewportHeight) {
+                                                              _autocompleteScrollController.animateTo(
+                                                                (targetOffset + itemHeight - viewportHeight).clamp(0.0, _autocompleteScrollController.position.maxScrollExtent),
+                                                                duration: const Duration(milliseconds: 80),
+                                                                curve: Curves.easeOut,
+                                                              );
+                                                            }
+                                                            else if (targetOffset < currentScroll) {
+                                                              _autocompleteScrollController.animateTo(
+                                                                targetOffset.clamp(0.0, _autocompleteScrollController.position.maxScrollExtent),
+                                                                duration: const Duration(milliseconds: 80),
+                                                                curve: Curves.easeOut,
+                                                              );
+                                                            }
+                                                          }
+                                                        });
+
+                                                        return ListView.builder(
+                                                          controller: _autocompleteScrollController,
+                                                          padding: EdgeInsets.zero,
+                                                          shrinkWrap: true,
+                                                          itemCount: options.length,
+                                                          itemBuilder: (BuildContext context, int index) {
+                                                            final SearchCustomer option = options.elementAt(index);
+                                                            final bool highlight = highlightedIndex == index;
+
+                                                            return InkWell(
+                                                              onTap: () => onSelected(option),
+                                                              child: Container(
+                                                                color: highlight ? const Color(0xFFE1F2FE) : null,
+                                                                padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
+                                                                child: Row(
+                                                                  mainAxisSize: MainAxisSize.min,
+                                                                  children: [
+                                                                    Text(
+                                                                      (option.name ?? '').toUpperCase(),
+                                                                      style: const TextStyle(
+                                                                          fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black),
+                                                                    ),
+                                                                    const SizedBox(width: 10),
+                                                                    Text(
+                                                                      "${option.mobile ?? ''}",
+                                                                      style: const TextStyle(color: Colors.black, fontSize: 13),
+                                                                    ),
+                                                                  ],
+                                                                ),
+                                                              ),
+                                                            );
+                                                          },
+                                                        );
+                                                      },
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            },
+
+                                            // ACTION ON SELECTION
+                                            onSelected: (SearchCustomer selection) {
+                                              _suppressAutocompleteOnFocus = true;
+                                              controller.selectedCustomerId = selection.id;
+                                              controller.customerMobileController.text =
+                                                  selection.mobile ?? '';
+                                              controller.customerNameController.text =
+                                                  (selection.name ?? '').toUpperCase();
+                                              controller.customerEmailController.text =
+                                                  (selection.email ?? '').toUpperCase();
+                                              controller.customerTelephoneController.text =
+                                                  selection.telephone ?? '';
+                                              controller.update();
+
+                                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                                if (mounted) {
+                                                  _mobileFocusNode.requestFocus();
+                                                }
+                                              });
+                                            },
                                           ),
-                                        );
-                                      },
-
-                                      // ACTION ON SELECTION
-                                      onSelected: (SearchCustomer selection) {
-                                        _suppressAutocompleteOnFocus = true;
-                                        controller.selectedCustomerId = selection.id;
-                                        controller.customerMobileController.text =
-                                            selection.mobile ?? '';
-                                        controller.customerNameController.text =
-                                        (selection.name ?? '').toUpperCase();
-                                        controller.customerEmailController.text =
-                                        (selection.email ?? '').toUpperCase();
-                                        controller.customerTelephoneController.text =
-                                            selection.telephone ?? '';
+                                        ),
+                                      ],
+                                    );
+                                  }),
+                                ),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: CustomTextField(
+                                    borderRadius: 4,
+                                    controller: controller.customerTelephoneController,
+                                    width: double.infinity,
+                                    hintText: AppText.tel,
+                                    columnText: true,
+                                    height: 30,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+                            child: Wrap(
+                              runSpacing: 10,
+                              spacing: maxWidth < 1366 ? 6 : 10,
+                              children: [
+                                labeledField(
+                                  context: context,
+                                  isMobile: isMobile,
+                                  label: AppText.from,
+                                  width: maxWidth < 1366 ? fieldWidth / 2.2 : fieldWidth / 1.8,
+                                  child: SizedBox(
+                                    height: 30,
+                                    child: KeyboardDatePicker(
+                                      key: ValueKey("from_date_${controller.datePickerKey}"),
+                                      initialDate: controller.filterFromDate.isNotEmpty
+                                          ? DateTime.parse(controller.filterFromDate)
+                                          : DateTime.now().subtract(Duration(days: 7)),
+                                      allowFutureDates: false,
+                                      onChanged: (date) {
+                                        controller.filterFromDate = date.toIso8601String().split("T").first;
                                         controller.update();
-
-                                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                                          if (mounted) {
-                                            _mobileFocusNode.requestFocus();
-                                          }
-                                        });
+                                      },
+                                      onSubmitted: (date) {
+                                        controller.filterFromDate = date.toIso8601String().split("T").first;
+                                        controller.update();
                                       },
                                     ),
                                   ),
-                                ],
-                            );
-                          }),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: CustomTextField(
-                            borderRadius: 4,
-                            controller: controller.customerTelephoneController,
-                            width: double.infinity,
-                            hintText: AppText.tel,
-                            columnText: true,
-                            height: 30,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-                    child: Wrap(
-                      runSpacing: 10,
-                      spacing: maxWidth < 1366 ? 6 : 10,
-                      children: [
-                        labeledField(
-                          context: context,
-                          isMobile: isMobile,
-                          label: AppText.from,
-                          width: maxWidth < 1366 ? fieldWidth / 2.2 : fieldWidth / 1.8,
-                          child: SizedBox(
-                            height: 30,
-                            child: KeyboardDatePicker(
-                              key: ValueKey("from_date_${controller.datePickerKey}"),
-                              initialDate: controller.filterFromDate.isNotEmpty
-                                  ? DateTime.parse(controller.filterFromDate)
-                                  : DateTime.now().subtract(Duration(days: 7)),
-                              allowFutureDates: false,
-                              onChanged: (date) {
-                                controller.filterFromDate = date.toIso8601String().split("T").first;
-                                controller.update();
-                              },
-                              onSubmitted: (date) {
-                                controller.filterFromDate = date.toIso8601String().split("T").first;
-                                controller.update();
-                              },
-                            ),
-                          ),
-                        ),
-                        labeledField(
-                          context: context,
-                          isMobile: isMobile,
-                          label: AppText.to,
-                          width: maxWidth < 1366 ? fieldWidth / 2.2 : fieldWidth / 1.8,
-                          child: SizedBox(
-                            height: 30,
-                            child: KeyboardDatePicker(
-                              key: ValueKey("to_date_${controller.datePickerKey}"),
-                              initialDate: controller.filterToDate.isNotEmpty
-                                  ? DateTime.parse(controller.filterToDate)
-                                  : DateTime.now(),
-                              onChanged: (date) {
-                                controller.filterToDate = date.toIso8601String().split("T").first;
-                                controller.update();
-                              },
-                              onSubmitted: (date) {
-                                controller.filterToDate = date.toIso8601String().split("T").first;
-                                controller.update();
-                              },
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: maxWidth < 1366 ? 4 : 10),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: maxWidth < 1366 ? 4.0 : 10.0),
-                          child: Transform.translate(
-                              offset: const Offset(0, 6),
-                              child: Text(AppText.pt,
-                                  style: mozillaTextSemiBoldText(
-                                      context: context,
-                                      fontSize: 15, fontWeight: FontWeight.bold, color: DynamicColors.primaryClr)
-                              )
-                          ),
-                        ),
-                        if (controller.isLoadingPayments)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 20),
-                            child: SizedBox(
-                                width: 20, height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2)),
-                          )
-                        else
-                          ...?controller.paymentTypeModel?.paymentTypes
-                              ?.map((payment) {
-                            return InkWell(
-                              canRequestFocus: false,
-                              onTap: () {
-                                if (controller.selectedPaymentTypeIds.contains(payment.id)) {
-                                  controller.selectedPaymentTypeIds.remove(payment.id);
-                                } else {
-                                  controller.selectedPaymentTypeIds.add(payment.id!);
-                                }
-                                controller.update();
-                              },
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: maxWidth < 1366 ? 6 : 16),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Checkbox(
-                                      visualDensity: VisualDensity.compact,
-                                      value: controller.selectedPaymentTypeIds.contains(payment.id),
-                                      onChanged: (v) {
-                                        if (v == true) {
-                                          controller.selectedPaymentTypeIds.add(payment.id!);
-                                        } else {
-                                          controller.selectedPaymentTypeIds.remove(payment.id);
-                                        }
+                                ),
+                                labeledField(
+                                  context: context,
+                                  isMobile: isMobile,
+                                  label: AppText.to,
+                                  width: maxWidth < 1366 ? fieldWidth / 2.2 : fieldWidth / 1.8,
+                                  child: SizedBox(
+                                    height: 30,
+                                    child: KeyboardDatePicker(
+                                      key: ValueKey("to_date_${controller.datePickerKey}"),
+                                      initialDate: controller.filterToDate.isNotEmpty
+                                          ? DateTime.parse(controller.filterToDate)
+                                          : DateTime.now(),
+                                      onChanged: (date) {
+                                        controller.filterToDate = date.toIso8601String().split("T").first;
+                                        controller.update();
+                                      },
+                                      onSubmitted: (date) {
+                                        controller.filterToDate = date.toIso8601String().split("T").first;
                                         controller.update();
                                       },
                                     ),
-                                    Padding(
-                                      padding: const EdgeInsets.only(left: 5.0),
-                                      child: Text(
-                                        payment.name?.toUpperCase() ?? "",
-                                        style: mozillaTextSemiBoldText(
-                                          context: context,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: DynamicColors.primaryClr,
+                                  ),
+                                ),
+                                SizedBox(width: maxWidth < 1366 ? 4 : 10),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: maxWidth < 1366 ? 4.0 : 10.0),
+                                  child: Transform.translate(
+                                      offset: const Offset(0, 6),
+                                      child: Text(AppText.pt,
+                                          style: mozillaTextSemiBoldText(
+                                              context: context,
+                                              fontSize: 15, fontWeight: FontWeight.bold, color: DynamicColors.primaryClr)
+                                      )
+                                  ),
+                                ),
+                                if (controller.isLoadingPayments)
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 20),
+                                    child: SizedBox(
+                                        width: 20, height: 20,
+                                        child: CircularProgressIndicator(strokeWidth: 2)),
+                                  )
+                                else
+                                  ...?controller.paymentTypeModel?.paymentTypes
+                                      ?.map((payment) {
+                                    return InkWell(
+                                      canRequestFocus: false,
+                                      onTap: () {
+                                        if (controller.selectedPaymentTypeIds.contains(payment.id)) {
+                                          controller.selectedPaymentTypeIds.remove(payment.id);
+                                        } else {
+                                          controller.selectedPaymentTypeIds.add(payment.id!);
+                                        }
+                                        controller.update();
+                                      },
+                                      child: Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: maxWidth < 1366 ? 6 : 16),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Checkbox(
+                                              visualDensity: VisualDensity.compact,
+                                              value: controller.selectedPaymentTypeIds.contains(payment.id),
+                                              onChanged: (v) {
+                                                if (v == true) {
+                                                  controller.selectedPaymentTypeIds.add(payment.id!);
+                                                } else {
+                                                  controller.selectedPaymentTypeIds.remove(payment.id);
+                                                }
+                                                controller.update();
+                                              },
+                                            ),
+                                            Padding(
+                                              padding: const EdgeInsets.only(left: 5.0),
+                                              child: Text(
+                                                payment.name?.toUpperCase() ?? "",
+                                                style: mozillaTextSemiBoldText(
+                                                  context: context,
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: DynamicColors.primaryClr,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    );
+                                  }).toList(),
+                                SizedBox(width: maxWidth < 1366 ? 10 : 40),
+                                CustomButton(
+                                  verticalPadding: 0.0,
+                                  width: 70,
+                                  height: 30,
+                                  borderRadius: 4,
+                                  btnText: AppText.filter,
+                                  style: mozillaTextRegularText(
+                                      fontSize: 10, color: DynamicColors.whiteClr),
+                                  onTap: () {
+                                    controller.getInvoiceNumber();
+                                    controller.getCustomerInvoiceByFilter();
+                                  },
                                 ),
-                              ),
-                            );
-                          }).toList(),
-                        SizedBox(width: maxWidth < 1366 ? 10 : 40),
-                        CustomButton(
-                          verticalPadding: 0.0,
-                          width: 70,
-                          height: 30,
-                          borderRadius: 4,
-                          btnText: AppText.filter,
-                          style: mozillaTextRegularText(
-                              fontSize: 10, color: DynamicColors.whiteClr),
-                          onTap: () {
-                            controller.getInvoiceNumber();
-                            controller.getCustomerInvoiceByFilter();
-                          },
-                        ),
-                        CustomButton(
-                          verticalPadding: 0.0,
-                          width: 70,
-                          height: 30,
-                          borderRadius: 4,
-                          btnText: AppText.save,
-                          style: mozillaTextRegularText(
-                              fontSize: 10, color: DynamicColors.whiteClr),
-                          onTap: () {
-                            controller.saveCustomerInvoice(documentTableType: 'customer_invoice');
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 8),
+                                CustomButton(
+                                  verticalPadding: 0.0,
+                                  width: 70,
+                                  height: 30,
+                                  borderRadius: 4,
+                                  btnText: AppText.save,
+                                  style: mozillaTextRegularText(
+                                      fontSize: 10, color: DynamicColors.whiteClr),
+                                  onTap: () {
+                                    controller.saveCustomerInvoice(documentTableType: 'customer_invoice');
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: 8),
 
                   controller.isFilteredLoading
                       ? const Center(child: CircularProgressIndicator())
@@ -683,19 +737,19 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                               child: Text("TOTAL", style: mozillaTextSemiBoldText(fontWeight: FontWeight.w900, fontSize: 12)),
                             ),
                             Center(child: Text("£ ${controller.getInvoiceTableColumnTotal('fare').toStringAsFixed(2)}",
-                                    style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
+                                style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
                             Center(child: Text("£ ${controller.getInvoiceTableColumnTotal('pc').toStringAsFixed(2)}",
-                                    style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
+                                style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
                             Center(child: Text("£ ${controller.getInvoiceTableColumnTotal('wc').toStringAsFixed(2)}",
-                                    style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
+                                style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
                             Center(child: Text("£ ${controller.getInvoiceTableColumnTotal('edc').toStringAsFixed(2)}",
-                                    style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
+                                style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
                             Center(child: Text("£ ${controller.getInvoiceTableColumnTotal('mg').toStringAsFixed(2)}",
-                                    style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
+                                style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
                             Center(child: Text("£ ${controller.getInvoiceTableColumnTotal('cc').toStringAsFixed(2)}",
-                                    style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
+                                style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
                             Center(child: Text("£ ${controller.getInvoiceTableColumnTotal('total').toStringAsFixed(2)}",
-                                    style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
+                                style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold, fontSize: 12))),
                             "",
                           ];
                         }
@@ -717,7 +771,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                               },
                             ),
                           ),
-                          booking.referenceNumber ?? "",
+                          (booking.referenceNumber ?? "").toUpperCase(),
                           "${(booking.pickupDate ?? "").toString().split(' ')[0]} ${(booking.pickupTime ?? "").toString().split('.')[0].substring(0, 5)}",
                           (booking.pickup ?? "").toUpperCase(),
                           (booking.dropoff ?? "").toUpperCase(),
@@ -787,6 +841,10 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                           ),
                         ];
                       }),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ));
         });

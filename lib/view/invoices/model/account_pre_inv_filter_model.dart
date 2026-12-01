@@ -48,7 +48,7 @@ class PreBooking {
   int? employeeId;
   String? pickup;
   String? dropoff;
-  DateTime? pickupDate;
+  String? pickupDate;
   String? pickupTime;
   dynamic dropoffDate;
   dynamic dropoffTime;
@@ -273,7 +273,7 @@ class PreBooking {
     employeeId: json["employee_id"],
     pickup: json["pickup"],
     dropoff: json["dropoff"],
-    pickupDate: json["pickup_date"] == null ? null : DateTime.parse(json["pickup_date"]),
+    pickupDate: json["pickup_date"],
     pickupTime: json["pickup_time"],
     dropoffDate: json["dropoff_date"],
     dropoffTime: json["dropoff_time"],
@@ -386,7 +386,7 @@ class PreBooking {
     "employee_id": employeeId,
     "pickup": pickup,
     "dropoff": dropoff,
-    "pickup_date": pickupDate == null ? null : "${pickupDate!.year.toString().padLeft(4, '0')}-${pickupDate!.month.toString().padLeft(2, '0')}-${pickupDate!.day.toString().padLeft(2, '0')}",
+    "pickup_date": pickupDate,
     "pickup_time": pickupTime,
     "dropoff_date": dropoffDate,
     "dropoff_time": dropoffTime,

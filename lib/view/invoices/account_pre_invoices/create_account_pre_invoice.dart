@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../component/color.dart';
 import '../../../../component/textStyle.dart';
-import '../../../../component/text_field.dart';
 import '../../../../component/text_widget.dart';
 import '../../../component/editable_cell_widget.dart';
 import '../../../component/responsive_datatable_widget.dart';
@@ -78,6 +77,16 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                   ? maxWidth / 2
                   : maxWidth / 4;
 
+          final preInvoice = controller.documentNumberModel?.documentNumbers?.firstWhere(
+                (doc) => doc.documentTable == 'account_pre_invoice',
+            orElse: () => DocumentNumber(),
+          );
+          final String invoiceNo =
+          "${preInvoice?.prefix ?? ''}${preInvoice?.endNumber ?? ''}".trim().toUpperCase();
+          final bool hasInvoiceNo =
+              preInvoice?.endNumber != null && preInvoice!.endNumber.toString().trim().isNotEmpty;
+          final bool isInvoiceBlocked = !controller.isDocumentNumber && !hasInvoiceNo;
+
           return controller.isSubsidiary == true
               ? Center(child: CircularProgressIndicator())
               : Wrap(
@@ -90,7 +99,58 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                       color: DynamicColors.gryClr.withOpacity(0.5),
                       child: Text(AppText.accountPreInvoice, style: titleDesign()),
                     ),
-                    SizedBox(height: 8),
+                    if (isInvoiceBlocked)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16.0, vertical: 4.0),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            border: Border.all(color: Colors.red.shade300),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.warning_amber_rounded,
+                                  color: Colors.red, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  "INVOICE NUMBER NOT AVAILABLE, PLEASE CHECK THE DOCUMENT NUMBER",
+                                  style: mozillaTextSemiBoldText(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: DynamicColors.redClr,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              CustomButton(
+                                verticalPadding: 0.0,
+                                width: 75,
+                                height: 28,
+                                borderRadius: 4,
+                                btnText: "RETRY",
+                                style: mozillaTextRegularText(
+                                    fontSize: 10, color: DynamicColors.whiteClr),
+                                onTap: () => controller.getAccInvoiceNumber(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    IgnorePointer(
+                      ignoring: controller.isDocumentNumber || isInvoiceBlocked,
+                      child: Opacity(
+                        opacity: isInvoiceBlocked ? 0.5 : 1.0,
+                        child: Wrap(
+                          runSpacing: 10,
+                          spacing: 10,
+                          children: [
+                    const SizedBox(height: 8),
                     labeledField(
                       context: context,
                       isMobile: isMobile,
@@ -149,13 +209,9 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                                 style: mozillaTextSemiBoldText(fontWeight: FontWeight.bold),
                                 children: [
                                   TextSpan(
-                                    text: () {
-                                      final preInvoice = controller.documentNumberModel?.documentNumbers?.firstWhere(
-                                            (doc) => doc.documentTable == 'account_pre_invoice',
-                                        orElse: () => DocumentNumber(),
-                                      );
-                                      return " ${preInvoice?.prefix ?? ''}${preInvoice?.endNumber ?? ''}".toUpperCase();
-                                    }(),
+                                    text: controller.isDocumentNumber
+                                        ? " LOADING..."
+                                        : (hasInvoiceNo ? " $invoiceNo" : " NOT FOUND"),
                                     style: mozillaTextSemiBoldText(color: DynamicColors.redClr, fontWeight: FontWeight.bold),
                                   ),
                                 ]
@@ -486,11 +542,11 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                                 },
                               ),
                             ),
-                            Center(child: Text(modelItem.referenceNumber ?? "")),
+                            Center(child: Text((modelItem.referenceNumber ?? "").toUpperCase())),
                             Center(child: Text("${(modelItem.pickupDate ?? "").toString().split(' ')[0]} ${(modelItem.pickupTime ?? "").toString().split('.')[0].substring(0, 5)}")),
                             Text(modelItem.pickup ?? ""),
                             Text(modelItem.dropoff ?? ""),
-                            Center(child: Text(modelItem.customer?.address1 ?? "")),
+                            Center(child: Text(modelItem.name ?? "")),
                             Center(child: Text(modelItem.vehicleType?.name ?? "")),
                             Center(child: Text((modelItem.journeyType?.journeyType ?? "").toUpperCase())),
                             Center(child: Text((modelItem.paymentType?.name ?? "").toUpperCase())),
@@ -564,6 +620,10 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                             ),
                           ];
                         })
+                    ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 );

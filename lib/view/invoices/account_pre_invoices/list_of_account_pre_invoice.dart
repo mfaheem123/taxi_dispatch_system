@@ -148,6 +148,7 @@ class _ListOfAccountPreInvoiceScreenState extends State<ListOfAccountPreInvoiceS
                     child: SizedBox(
                       height: 30,
                       child: KeyboardDatePicker(
+                        key: ValueKey("list_pre_from_date_${controller.listDatePickerKey}"),
                         initialDate: controller.invoiceListFromDate ?? DateTime.now(),
                         onChanged: (fromDate) {
                           controller.invoiceListFromDate = fromDate;
@@ -164,6 +165,7 @@ class _ListOfAccountPreInvoiceScreenState extends State<ListOfAccountPreInvoiceS
                     child: SizedBox(
                       height: 30,
                       child: KeyboardDatePicker(
+                        key: ValueKey("list_pre_to_date_${controller.listDatePickerKey}"),
                         initialDate: controller.invoiceListToDate ?? DateTime.now(),
                         onChanged: (toDate) {
                           controller.invoiceListToDate = toDate;
@@ -203,11 +205,7 @@ class _ListOfAccountPreInvoiceScreenState extends State<ListOfAccountPreInvoiceS
                     children: [
                       CustomButton(
                         onTap: () {
-                          controller.invoiceNumber.value = "";
-                          controller.searchAccount.value = "";
-                          controller.status = "ALL";
-                          controller.invoiceListFromDate = DateTime.now();
-                          controller.invoiceListToDate = DateTime.now();
+                          controller.clearData();
                           controller.listAccountInvoice(isFirstTime: true, invoiceType: "PRE");
                         },
                         verticalPadding: 0.0,
@@ -220,7 +218,7 @@ class _ListOfAccountPreInvoiceScreenState extends State<ListOfAccountPreInvoiceS
                       const SizedBox(width: 15),
                       CustomButton(
                         onTap: () {
-                          controller.listAccountInvoice(isFirstTime: true, invoiceType: "PRE");
+                          controller.searchAccountInvoiceByDateRange(invoiceType: "PRE");
                         },
                         verticalPadding: 0.0,
                         width: 70,

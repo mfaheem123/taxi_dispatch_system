@@ -52,7 +52,7 @@ class _UpdateAccountInvoiceScreenState
     return PageScrollWrapper(
       child: GetBuilder<InvoiceController>(
           initState: (state) {
-            // controller.getSubsidiary();
+            controller.getSubsidiary();
           },
 
           builder: (controller) {
@@ -449,15 +449,15 @@ class _UpdateAccountInvoiceScreenState
                     final booking = lineItem.booking;
 
                     return [
-                      booking?.referenceNumber ?? "-",
+                      (booking?.referenceNumber ?? "").toUpperCase(),
                       // "${booking?.pickupDate ?? ""} ${booking?.pickupTime ?? ""}",
                       "${(booking?.pickupDate ?? '').split('-').map((e) => e.padLeft(2, '0')).join('-')} ${booking?.pickupTime ?? ""}",
-                      (booking?.pickup ?? "-").toUpperCase(),
-                      (booking?.dropoff ?? "-").toUpperCase(),
-                      (booking?.name ?? "-").toUpperCase(),
-                      (booking?.vehicleType?.name ?? "-").toUpperCase(),
-                      (booking?.journeyType?.journeyType ?? "-").toUpperCase(),
-                      (booking?.paymentType?.name ?? "-").toUpperCase(),
+                      (booking?.pickup ?? "").toUpperCase(),
+                      (booking?.dropoff ?? "").toUpperCase(),
+                      (booking?.name ?? "").toUpperCase(),
+                      (booking?.vehicleType?.name ?? "").toUpperCase(),
+                      (booking?.journeyType?.journeyType ?? "").toUpperCase(),
+                      (booking?.paymentType?.name ?? "").toUpperCase(),
 
                       EditableCellWidget(
                         initialValue: booking.fares?.toString() ?? "0.0",

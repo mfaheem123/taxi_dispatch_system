@@ -755,7 +755,7 @@ class _BookingTableState extends State<BookingTable> {
                                     },
                                     child: Tooltip(
                                       message: "REFERENCE: ${item.referenceNumber ?? "-"}",
-                                      child: Text(item.referenceNumber ?? "-",
+                                      child: Text((item.referenceNumber ?? "-").toUpperCase(),
                                         style: TextStyle(
                                           fontSize: widthss/140,
                                         ),
