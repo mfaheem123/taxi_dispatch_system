@@ -103,9 +103,9 @@ class _DriversViewState extends State<DriversView> {
         );
         break;
       case 5: // share  -> subsidiary filter ON/OFF
-        showSubsidairy.value = !showSubsidairy.value;
-        // ON: selected subsidiary ke drivers, OFF: sab login drivers
-        _driverController.setDriverSubsidiaryFilter(showSubsidairy.value);
+        // showSubsidairy.value = !showSubsidairy.value;
+        // // ON: selected subsidiary ke drivers, OFF: sab login drivers
+        // _driverController.setDriverSubsidiaryFilter(showSubsidairy.value);
         debugPrint("Header action: SHARE (subsidiary filter: ${showSubsidairy.value})");
         break;
 

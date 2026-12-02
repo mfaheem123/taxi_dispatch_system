@@ -6,7 +6,6 @@ import 'package:dashboard_new1/component/color.dart';
 import 'package:dashboard_new1/component/images.dart';
 import 'package:dashboard_new1/component/networks/api.dart';
 import 'package:dashboard_new1/view/dashboard_view/models/dashboard_model.dart';
-import 'package:dashboard_new1/view/dashboard_view/models/getMobileNumberWithNameModel.dart';
 import 'package:dashboard_new1/view/dashboard_view/models/seeZoneOnMap.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -18,19 +17,14 @@ import 'package:latlong2/latlong.dart';
 import '../../../Model/via_point.dart';
 import '../../accounts/model/list_escort_model.dart' show EscortModel, Escorts;
 import '../../../alert/child_seats_alert.dart';
-import '../../../alert/restrict_drivers_alert.dart';
 import '../../../component/marker_class.dart';
 import '../../../component/networks/Url.dart';
-import '../../../component/suggestion_widget/suggestion_controller.dart';
 import '../../../component/time_duration_method.dart';
 import '../../../tabbarview.dart';
-import '../../../utils/open_edit_booking_tab.dart';
-import '../../cli_Screen.dart';
 import '../../cli_new_designing.dart';
 import '../../locations_view/Model/location_types_zoneModel.dart';
 import '../../locations_view/controller/locations_controller.dart';
 import '../../setting/company_configuration_view/alert_createbooking.dart';
-import '../dashboard/defult_dashboard_view.dart';
 import '../models/account_darshboard_model.dart';
 import '../models/all_addresses_model.dart';
 import 'package:dashboard_new1/view/customer/model/restricDriver.dart';
@@ -41,15 +35,10 @@ import '../models/dashboard_table_model.dart' hide Employee, DriverAttribute;
 import '../models/jobs_details_model.dart';
 import '../models/tracking_drivers_model.dart';
 import '../models/users_phone_numbers_model.dart';
-import '../widgets/fare_configuration.dart';
 import '../widgets/via_location.dart';
-import 'package:socket_io_client/socket_io_client.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
-import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../administration/model/user_model.dart';
 import '../models/sms_email_search_model.dart';
-import 'driver_activity_model.dart';
 
 RxString shortCutKeyValue = 'shortCutKey'.obs;
 
@@ -1877,6 +1866,22 @@ class DashboardController extends GetxController {
 
 
   Future<void> _fetchRouteFromOSRM() async {
+
+    if (pickupController.text.isEmpty && dropOffController.text.isEmpty) {
+      fixedFare.value = "0.0";
+      slugController.text = "0.0";
+      // slugControllerReturn.text = "0.0";
+      // returnFareValue = "0.0";
+      totalDistance.value = "0.0";
+      totalTimeDuration.value = "0";
+      markers.clear();
+      polylines.clear();
+      polylinePointsCoordinate.clear();
+      update();
+      debugPrint("========== [_fetchRouteFromOSRM] END (Empty pickup & dropoff) ==========");
+      return;
+    }
+
     markers.clear();
     polylines.clear();
     polylinePointsCoordinate.clear();
@@ -2293,10 +2298,29 @@ class DashboardController extends GetxController {
     );
 
     var fareValue = jsonDecode(storedTemFare);
-    fixedFare.value = fareValue['total_fare']?.toString() ?? "0";
-    slugController.text = fareValue['fare']?.toString() ?? "0";
-    returnFareValue = fareValue['return_fare']?.toString() ?? "0";
-    slugControllerReturn.text = fareValue['return_fare']?.toString() ?? "0";
+
+    if(pickupController.text.isEmpty && dropOffController.text.isEmpty){
+      fixedFare.value = "0.0";
+      slugController.text = "0.0";
+    } else  {
+      fixedFare.value = fareValue['total_fare']?.toString() ?? '0';
+      slugController.text = fareValue['fare']?.toString() ?? '0';
+    }
+    if (pickupTwoWayController.text.isEmpty &&
+        dropOffTwoWayController.text.isEmpty) {
+      returnFareValue = '0.0';
+      slugControllerReturn.text = '0.0';
+    } else {
+      returnFareValue = fareValue['return_fare']?.toString() ?? '0';
+      slugControllerReturn.text = fareValue['return_fare']?.toString() ?? '0';
+    }
+
+
+
+    // fixedFare.value = fareValue['total_fare']?.toString() ?? "0";
+    // slugController.text = fareValue['fare']?.toString() ?? "0";
+    // returnFareValue = fareValue['return_fare']?.toString() ?? "0";
+    // slugControllerReturn.text = fareValue['return_fare']?.toString() ?? "0";
 
     debugPrint("Fare -> total: ${fixedFare.value}, fare: ${slugController.text}, return: $returnFareValue");
 
@@ -5183,8 +5207,8 @@ checkCompleteActiveBooking(dynamic driverId) async {
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>todo send email / sms search & config
   fetchSendEmailCompanyConfiguration() async {
     try {
-      var subsidiaryId = Employee.selectedEmployee?.subsidiaryId 
-          ?? Api().sp.read('userData')?['subsidiary_id'] 
+      var subsidiaryId = Employee.selectedEmployee?.subsidiaryId
+          ?? Api().sp.read('userData')?['subsidiary_id']
           ?? Api.singleton.globalCompanyId;
 
       var response = await Api().get("company-configuration/subsidiary_id/$subsidiaryId");
@@ -5288,8 +5312,8 @@ checkCompleteActiveBooking(dynamic driverId) async {
       return;
     }
 
-    var subsidiaryId = Employee.selectedEmployee?.subsidiaryId 
-        ?? Api().sp.read('userData')?['subsidiary_id'] 
+    var subsidiaryId = Employee.selectedEmployee?.subsidiaryId
+        ?? Api().sp.read('userData')?['subsidiary_id']
         ?? 3;
 
     var formData = {
@@ -5337,8 +5361,8 @@ checkCompleteActiveBooking(dynamic driverId) async {
       return;
     }
 
-    var subsidiaryId = Employee.selectedEmployee?.subsidiaryId 
-        ?? Api().sp.read('userData')?['subsidiary_id'] 
+    var subsidiaryId = Employee.selectedEmployee?.subsidiaryId
+        ?? Api().sp.read('userData')?['subsidiary_id']
         ?? 3;
 
     dynamic port = 1;
