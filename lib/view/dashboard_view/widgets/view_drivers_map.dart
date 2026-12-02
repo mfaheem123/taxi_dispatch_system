@@ -528,13 +528,6 @@ class _ViewDriversMapState extends State<ViewDriversMap>
               child: Text(d.username ?? "",
                   style: const TextStyle(fontSize: 9, color: Colors.white)),
             ),
-            // Status under the car, outside the pin's own box so the car
-            // stays exactly on the driver's position.
-            if (_statusLabel(d) != "Available") // Available cars carry no tag
-              Positioned(
-                bottom: -14,
-                child: _statusPill(_statusLabel(d), _isMoving(d)),
-              ),
           ],
         ),
       ));
@@ -664,39 +657,6 @@ class _ViewDriversMapState extends State<ViewDriversMap>
       list[i].bookingStatus = payload['booking_status'].toString();
     }
     _listChanged();
-  }
-
-  /// "On Route - Moving" style tag shown under a car on the map.
-  Widget _statusPill(String status, bool moving) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(
-        color: _statusColor(status),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white, width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: moving ? Colors.lightGreenAccent : Colors.white38,
-            ),
-          ),
-          const SizedBox(width: 3),
-          Text(
-            moving ? "$status \u00b7 Moving" : status,
-            maxLines: 1,
-            softWrap: false,
-            style: const TextStyle(
-                fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-    );
   }
 
   Color _statusColor(String? status) {
