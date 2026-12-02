@@ -2,16 +2,20 @@ import 'package:dashboard_new1/component/textStyle.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
 
 import '../component/alert_close_button.dart';
 import '../component/color.dart';
 import '../component/customButton.dart';
 import '../component/text_field.dart';
+import '../view/invoices/controller/customer_invoice_controller.dart';
 
 class EmailCustomerInvoiceAlert {
-  static void show() {
-    final emailCtrl = TextEditingController(text: "ABC@ABC.COM");
+  static void show({int? invoiceId}) {
+    final controller = Get.find<CustomerInvoiceController>();
+    final customerEmail = controller.customerInvoiceByIdModel?.customerInvoice?.customer?.email ?? "";
+    final emailCtrl = TextEditingController(text: customerEmail.isNotEmpty ? customerEmail.toUpperCase() : "ABC@ABC.COM");
 
     Get.dialog(
       Dialog(
@@ -58,24 +62,32 @@ class EmailCustomerInvoiceAlert {
               // Email TextField with Green Border
               Padding(
                   padding: EdgeInsets.symmetric(horizontal: 26),
-                  child: TextField(
+                  child: CustomTextField(
+                    hintText: "NAME OR EMAIL...",
+                    hintStyle: outFitRegular(fontSize: 11),
                     controller: emailCtrl,
+                    borderRadius: 6,
                     inputFormatters: [UpperCaseTextFormatter()],
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: const BorderSide(color: Colors.grey, width: 2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: const BorderSide(color: Colors.green, width: 2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  )),
+                  ),
+                  // TextField(
+                  //   controller: emailCtrl,
+                  //   inputFormatters: [UpperCaseTextFormatter()],
+                  //   decoration: InputDecoration(
+                  //     contentPadding: const EdgeInsets.symmetric(
+                  //         horizontal: 12, vertical: 8),
+                  //     enabledBorder: OutlineInputBorder(
+                  //       borderSide: const BorderSide(color: Colors.grey, width: 2),
+                  //       borderRadius: BorderRadius.circular(8),
+                  //     ),
+                  //     focusedBorder: OutlineInputBorder(
+                  //       borderSide: const BorderSide(color: Colors.green, width: 2),
+                  //       borderRadius: BorderRadius.circular(8),
+                  //     ),
+                  //   ),
+                  // )
+              ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
               const Divider(),
 
               // Action Buttons Row
@@ -111,10 +123,18 @@ class EmailCustomerInvoiceAlert {
                             fontSize: 13,
                             color: Colors.white,
                             fontWeight: FontWeight.bold),
-                        onTap: () {
-                          print("Email sent to: ${emailCtrl.text}");
-                          Get.back();
-                        }),
+                        onTap: () async {
+                          await controller.sendCustomerInvoiceEmail(
+                            recipientEmail: emailCtrl.text,
+                            invoiceId: invoiceId,
+                          );
+                        },
+                        // onTap: () {
+                        //
+                        //   print("Email sent to: ${emailCtrl.text}");
+                        //   Get.back();
+                        // }
+                        ),
                   ],
                 ),
               )
