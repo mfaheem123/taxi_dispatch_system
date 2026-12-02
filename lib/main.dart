@@ -397,7 +397,7 @@ class _NewBookingAlertState extends State<NewBookingAlert> {
       fetchActiveDrivers();
     }
   }
-
+ 
   Future<void> getBookingDetails() async {
     try {
       final String apiUrl = "${Urls.baseUrl}bookings/getbyid/${widget.bookingId}";

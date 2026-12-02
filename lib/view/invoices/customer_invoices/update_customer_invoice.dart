@@ -41,6 +41,7 @@ class _UpdateCustomerInvoiceState extends State<UpdateCustomerInvoiceScreen> {
   void initState() {
     // TODO: implement initState
     super.initState();
+
     shortCutKeyValue.value = "UpdateCustomerInvoiceScreen";
   }
 
