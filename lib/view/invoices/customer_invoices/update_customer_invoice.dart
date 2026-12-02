@@ -483,7 +483,8 @@ class _UpdateCustomerInvoiceState extends State<UpdateCustomerInvoiceScreen> {
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
-                              Center(child: Text("£ ${booking.totalCharges ?? "0"}")),
+                              Center(child: Text(controller.calculateTotalCharges(booking))),
+                              // Center(child: Text("£ ${booking.totalCharges ?? "0"}")),
                               Center(
                                 child: CustomButton(
                                   verticalPadding: 0.0,
