@@ -1863,17 +1863,14 @@ class DashboardController extends GetxController {
   /// Plots the journey, tracking the leg in [_routeFetch] so a screen that
   /// wants one continuous loader can await it. Every existing call site is
   /// unchanged: the fetch itself moved to [_fetchRouteFromOSRM].
-  Future<void> fetchRouteFromOSRM({
-    faresHit = true
-  }) {
+  Future<void> fetchRouteFromOSRM({faresHit = true}) {
     final fetch = _fetchRouteFromOSRM();
     _routeFetch = fetch;
     // Cleared only if this is still the latest leg — an address picked while
     // one is in flight starts another, and the older one finishing must not
     // blank the newer one's future.
     fetch.whenComplete(() {
-      if (identical(_routeFetch,
-          fetch)) _routeFetch = null;
+      if (identical(_routeFetch, fetch)) _routeFetch = null;
     });
     return fetch;
   }
@@ -2025,9 +2022,7 @@ class DashboardController extends GetxController {
     int outboundViaCount = 1;
     for (var item in viaPoints) {
       if (item.withReturnWay == "via") {
-        final p = LatLng(
-            item.lat,
-            item.lng);
+        final p = LatLng(item.lat, item.lng);
         outboundSequence.add(p);
         totalMapLayoutFocusPoints.add(p);
         markers.add(CustomMarker(
@@ -2070,8 +2065,7 @@ class DashboardController extends GetxController {
 
     // Return sequence: C -> Via -> D
     if (returnPickup != null) {
-      returnSequence.add(
-          returnPickup);
+      returnSequence.add(returnPickup);
     }
     int viaNumber = 1;
     for (var item in viaPoints) {
@@ -2132,7 +2126,11 @@ class DashboardController extends GetxController {
 
     // 2. Build ONE strict forward chain: [A -> Via -> B -> C -> Via -> D]
     final List<LatLng> fullChain = [];
-    for (final pt in [...outboundSequence, ...returnSequence]) {
+    // Index (in fullChain) of the last outbound point (B). The leg starting
+    // here goes B -> C: it is drawn on the map but never billed.
+    int bridgeLegIndex = -1;
+
+    void addToChain(LatLng pt) {
       if (fullChain.isEmpty ||
           fullChain.last.latitude != pt.latitude ||
           fullChain.last.longitude != pt.longitude) {
@@ -2142,7 +2140,21 @@ class DashboardController extends GetxController {
       }
     }
 
+    for (final pt in outboundSequence) {
+      addToChain(pt);
+    }
+    final bool hasBridge =
+        outboundSequence.isNotEmpty && returnSequence.isNotEmpty;
+    if (hasBridge) {
+      // leg i = chain[i] -> chain[i+1]
+      bridgeLegIndex = fullChain.length - 1;
+    }
+    for (final pt in returnSequence) {
+      addToChain(pt);
+    }
+
     debugPrint("fullChain (${fullChain.length}): $fullChain");
+    debugPrint("hasBridge: $hasBridge, bridgeLegIndex: $bridgeLegIndex");
 
     double totalComputedMiles = 0.0;
     double computedOutboundMiles = 0.0;
@@ -2165,24 +2177,40 @@ class DashboardController extends GetxController {
             (res.data['routes'] as List).isNotEmpty) {
           final routeData = res.data['routes'][0];
 
-          final double totalMeters = (routeData['distance'] ?? 0).toDouble();
-          final double totalSeconds = (routeData['duration'] ?? 0).toDouble();
+          // ---- Distance / duration from legs (bridge B->C skipped) ----
+          final List legs = (routeData['legs'] as List?) ?? [];
+          const double mPerMile = 0.000621371;
 
-          totalComputedMiles = totalMeters * 0.000621371;
-          totalDurationMinutes = totalSeconds / 60.0;
+          double outboundMeters = 0, returnMeters = 0;
+          double outboundSeconds = 0, returnSeconds = 0;
 
-          debugPrint("OSRM Distance (meters): $totalMeters -> Miles: ${totalComputedMiles.toStringAsFixed(2)}");
-          debugPrint("OSRM Duration (seconds): $totalSeconds -> Minutes: ${totalDurationMinutes.toStringAsFixed(2)}");
+          for (int i = 0; i < legs.length; i++) {
+            final double d = ((legs[i]['distance']) ?? 0).toDouble();
+            final double s = ((legs[i]['duration']) ?? 0).toDouble();
 
-          if (outboundSequence.length >= 2 && returnSequence.length >= 2) {
-            computedOutboundMiles = totalComputedMiles * 0.5;
-            computedReturnMiles = totalComputedMiles * 0.5;
-          } else if (outboundSequence.length >= 2) {
-            computedOutboundMiles = totalComputedMiles;
-          } else if (returnSequence.length >= 2) {
-            computedReturnMiles = totalComputedMiles;
+            if (hasBridge && i == bridgeLegIndex) {
+              debugPrint("Leg[$i] = BRIDGE (B->C) -> skipped for distance/fare");
+              continue;
+            }
+            if (!hasBridge || i < bridgeLegIndex) {
+              outboundMeters += d;
+              outboundSeconds += s;
+            } else {
+              returnMeters += d;
+              returnSeconds += s;
+            }
           }
 
+          computedOutboundMiles = outboundMeters * mPerMile;
+          computedReturnMiles = returnMeters * mPerMile;
+          totalComputedMiles = computedOutboundMiles + computedReturnMiles;
+          totalDurationMinutes = (outboundSeconds + returnSeconds) / 60.0;
+
+          debugPrint("Outbound miles: ${computedOutboundMiles.toStringAsFixed(2)}, "
+              "Return miles: ${computedReturnMiles.toStringAsFixed(2)}, "
+              "Billable total: ${totalComputedMiles.toStringAsFixed(2)}");
+
+          // ---- Polyline: unchanged, full chain is still drawn ----
           final String encodedPoly = routeData['geometry'] ?? '';
           debugPrint("Encoded Polyline length: ${encodedPoly.length}");
 
@@ -2191,7 +2219,6 @@ class DashboardController extends GetxController {
             final List<LatLng> chainPoints =
             decoded.map((p) => LatLng(p.latitude, p.longitude)).toList();
 
-            // Ensure strictly ONE clean polyline without any reverse/extra line
             polylines.clear();
             polylinePointsCoordinate.clear();
 
@@ -3146,11 +3173,16 @@ class DashboardController extends GetxController {
       returnParkingCharges: returnCompanyPriceController.text.isEmpty
           ? null
           : returnCompanyPriceController.text,
+      // returnMiles: dropOffTwoWayController.text.isNotEmpty &&
+      //     pickupTwoWayController.text.isNotEmpty && tempStoreMils != null
+      //     ? (double.parse(totalDistance.value) -
+      //             double.parse(tempStoreMils.toString()))
+      //         .toString()
+      //     : null,
       returnMiles: dropOffTwoWayController.text.isNotEmpty &&
-          pickupTwoWayController.text.isNotEmpty && tempStoreMils != null
-          ? (double.parse(totalDistance.value) -
-                  double.parse(tempStoreMils.toString()))
-              .toString()
+          pickupTwoWayController.text.isNotEmpty &&
+          tempStoreReturnMils != null
+          ? tempStoreReturnMils
           : null,
       isOneWay: isOneWayJourney,
       isWaitAndReturn: jourValue == 'W/R',
