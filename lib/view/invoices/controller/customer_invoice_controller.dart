@@ -288,7 +288,7 @@ class CustomerInvoiceController extends GetxController {
     double mg = parse(booking.meetAndGreet);
     double cc = parse(booking.congestionCharges);
 
-    double total = f + pc + wc + edc + cc;
+    double total = f + pc + wc + edc + mg + cc;
 
     booking.totalCharges = total.toStringAsFixed(2);
     update();

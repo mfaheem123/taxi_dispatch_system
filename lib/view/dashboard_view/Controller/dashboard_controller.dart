@@ -263,14 +263,23 @@ class DashboardController extends GetxController {
       FocusNode(debugLabel: 'HideDashboardButton');
 
   // Helper method jo URL me company_id aur subsidiary_id attach karega agar sendCompanyId true ho
-  String _buildSocketUrl(String endpoint, {bool sendCompanyId = false}) {
+  /// Driver panel ka subsidiary filter. null = ALL login drivers.
+  /// Booking form ki `selectSubsidiariesValue` se alag hai, taake driver panel
+  /// ka filter booking ki subsidiary ko na badle.
+  DashboardSubsidiaryObject? driverFilterSubsidiary;
+
+  /// [useDriverFilter] true ho to driver panel ka filter use hota hai
+  /// (driver sockets), warna purana behaviour (CLI socket).
+  String _buildSocketUrl(String endpoint,
+      {bool sendCompanyId = false, bool useDriverFilter = false}) {
     String finalUrl = "$socketUrl$endpoint";
     List<String> queryParams = [];
     if (sendCompanyId) {
       queryParams.add("company_id=$_companyId");
     }
-    if (selectSubsidiariesValue != null && selectSubsidiariesValue!.id != null) {
-      queryParams.add("subsidiary_id=${selectSubsidiariesValue!.id}");
+    final sub = useDriverFilter ? driverFilterSubsidiary : selectSubsidiariesValue;
+    if (sub != null && sub.id != null) {
+      queryParams.add("subsidiary_id=${sub.id}");
     }
     if (queryParams.isNotEmpty) {
       finalUrl += (finalUrl.contains('?') ? '&' : '?') + queryParams.join('&');
@@ -278,69 +287,271 @@ class DashboardController extends GetxController {
     return finalUrl;
   }
 
+  /// Share icon toggle / dropdown change yahan aata hai.
+  /// enabled=false  -> filter hat jata hai, ALL login drivers
+  /// enabled=true   -> selected (ya default) subsidiary ke drivers
+  void setDriverSubsidiaryFilter(bool enabled,
+      {DashboardSubsidiaryObject? subsidiary}) {
+    if (!enabled) {
+      driverFilterSubsidiary = null;
+    } else {
+      driverFilterSubsidiary =
+          subsidiary ?? driverFilterSubsidiary ?? selectSubsidiariesValue;
+    }
+    onSubsidiaryChanged(driverFilterSubsidiary?.id);
+    update();
+  }
+
   void onSubsidiaryChanged(int? subsidiaryId) {
-    getAllOnlineDrivers(subsidiaryId: subsidiaryId);
+    getAllOnlineDrivers(subsidiaryId: subsidiaryId, clearExisting: true);
     connectToDriverLogin(sendCompanyId: true);
     connectToBusyDriver(sendCompanyId: true);
   }
 
   bool _matchesSelectedSubsidiaryData(DashboardDriverObject driver) {
-    if (selectSubsidiariesValue == null || selectSubsidiariesValue!.id == null) {
+    if (driverFilterSubsidiary == null || driverFilterSubsidiary!.id == null) {
       return true;
     }
     if (driver.subsidiaryId == null) return true;
-    return driver.subsidiaryId.toString() == selectSubsidiariesValue!.id.toString();
+    return driver.subsidiaryId.toString() ==
+        driverFilterSubsidiary!.id.toString();
   }
 
   bool _matchesSelectedSubsidiaryMap(Map<String, dynamic> data) {
-    if (selectSubsidiariesValue == null || selectSubsidiariesValue!.id == null) {
+    if (driverFilterSubsidiary == null || driverFilterSubsidiary!.id == null) {
       return true;
     }
     final subId = data['subsidiary_id'] ?? data['subsidiaryId'];
     if (subId == null) return true;
-    return subId.toString() == selectSubsidiariesValue!.id.toString();
+    return subId.toString() == driverFilterSubsidiary!.id.toString();
   }
 
-  void upsertOnlineDriver(DashboardDriverObject driver) {
-    if (!_matchesSelectedSubsidiaryData(driver)) return;
-    busyDriversList.removeWhere((e) => e.id.toString() == driver.id.toString());
-    
-    int index = onlineDriversList.indexWhere((e) => e.id.toString() == driver.id.toString());
-    if (index != -1) {
-      onlineDriversList[index] = driver;
+
+
+  void _mergeDriverData(DashboardDriverObject target, Map<String, dynamic> json) {
+    if (json['name'] != null && json['name'].toString().isNotEmpty) {
+      target.name = json['name'].toString();
+    }
+    if (json['username'] != null && json['username'].toString().isNotEmpty) {
+      target.username = json['username'].toString();
+    }
+    if (json['zone'] != null) {
+      target.zone = json['zone'].toString();
+    }
+    if (json['latitude'] != null && json['latitude'].toString().isNotEmpty) {
+      target.latitude = json['latitude'].toString();
+    }
+    if (json['longitude'] != null && json['longitude'].toString().isNotEmpty) {
+      target.longitude = json['longitude'].toString();
+    }
+    if (json['booking_status'] != null) {
+      target.bookingStatus = json['booking_status'].toString();
+    }
+    if (json['session_status'] != null) {
+      target.sessionStatus = json['session_status'].toString();
+    }
+    if (json['driver_status'] != null) {
+      target.driverStatus = json['driver_status'].toString();
+    }
+    if (json['vehicle_type'] != null && json['vehicle_type'].toString().isNotEmpty) {
+      target.vehicleType = json['vehicle_type'].toString();
+    }
+    if (json['subsidiary_id'] != null || json['subsidiaryId'] != null) {
+      final sub = json['subsidiary_id'] ?? json['subsidiaryId'];
+      target.subsidiaryId = sub is int ? sub : int.tryParse(sub.toString());
+    }
+    if (json['last_login_at'] != null) {
+      target.lastLoginAt = DateTime.tryParse(json['last_login_at'].toString())?.toLocal();
+    }
+    if (json['has_pda'] != null) {
+      target.hasPda = json['has_pda'] == true || json['has_pda'] == 1 || json['has_pda'] == '1';
+    }
+    if (json['vehicle_no'] != null) target.make = json['vehicle_no'].toString();
+    if (json['model'] != null) target.model = json['model'].toString();
+    if (json['make'] != null) target.color = json['make'].toString();
+  }
+
+  bool _isOnlineDriverStatus(String? driverStatus, String? bookingStatus) {
+    final ds = (driverStatus ?? '').trim().toLowerCase();
+    final bs = (bookingStatus ?? '').trim().toLowerCase();
+
+    final busyStatuses = {'accepted', 'arrived', 'on route', 'pob', 'stc', 'busy', 'allocated', 'job assigned'};
+
+    if (busyStatuses.contains(ds) || busyStatuses.contains(bs)) {
+      return false; // Driver is busy
+    }
+    return true; // Driver is online / available / on break / sinbin
+  }
+
+  // void updateOrUpsertDriver(Map<String, dynamic> driverData) {
+  //   final driverId = (driverData['id'] ?? driverData['driver_id'] ?? driverData['driverId'])?.toString();
+  //   if (driverId == null) return;
+  //   // Logged-out driver ko kabhi list mein na rakho
+  //   final session = (driverData['session_status'] ?? '').toString().toLowerCase();
+  //   if (session.contains('logged_out') || session == 'logout' || session == 'offline') {
+  //     removeDriver(driverId);
+  //     return;
+  //   }
+  //   if (!_matchesSelectedSubsidiaryMap(driverData)) return;
+  //
+  //   DashboardDriverObject? existingDriver;
+  //   int onlineIdx = onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
+  //   int busyIdx = busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
+  //
+  //   if (onlineIdx != -1) {
+  //     existingDriver = onlineDriversList[onlineIdx];
+  //   } else if (busyIdx != -1) {
+  //     existingDriver = busyDriversList[busyIdx];
+  //   } else if (dashboardAllData?.drivers != null) {
+  //     int masterIdx = dashboardAllData!.drivers!.indexWhere((e) => e.id?.toString() == driverId);
+  //     if (masterIdx != -1) {
+  //       existingDriver = dashboardAllData!.drivers![masterIdx];
+  //     }
+  //   }
+  //
+  //   DashboardDriverObject driverToSave;
+  //   if (existingDriver != null) {
+  //     _mergeDriverData(existingDriver, driverData);
+  //     driverToSave = existingDriver;
+  //   } else {
+  //     driverToSave = DashboardDriverObject.fromJson(driverData);
+  //     if (driverToSave.id == null) {
+  //       driverToSave.id = int.tryParse(driverId);
+  //     }
+  //     if (driverData['driver_status'] != null) driverToSave.driverStatus = driverData['driver_status'].toString();
+  //     if (driverData['booking_status'] != null) driverToSave.bookingStatus = driverData['booking_status'].toString();
+  //   }
+  //
+  //   bool isOnlineStatus = _isOnlineDriverStatus(driverToSave.driverStatus, driverToSave.bookingStatus);
+  //
+  //   if (isOnlineStatus) {
+  //     busyDriversList.removeWhere((e) => e.id?.toString() == driverId);
+  //     int idx = onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
+  //     if (idx != -1) {
+  //       onlineDriversList[idx] = driverToSave;
+  //     } else {
+  //       onlineDriversList.insert(0, driverToSave);
+  //     }
+  //   } else {
+  //     onlineDriversList.removeWhere((e) => e.id?.toString() == driverId);
+  //     int idx = busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
+  //     if (idx != -1) {
+  //       busyDriversList[idx] = driverToSave;
+  //     } else {
+  //       busyDriversList.insert(0, driverToSave);
+  //     }
+  //   }
+  //
+  //   if (dashboardAllData?.drivers != null) {
+  //     int mIdx = dashboardAllData!.drivers!.indexWhere((e) => e.id?.toString() == driverId);
+  //     if (mIdx != -1) {
+  //       dashboardAllData!.drivers![mIdx] = driverToSave;
+  //     } else {
+  //       dashboardAllData!.drivers!.add(driverToSave);
+  //     }
+  //   }
+  // }
+  /// True agar payload batata hai ke driver logout ho chuka hai.
+  /// NOTE: apne backend ki `session_status` ki logout value check kar lena.
+  bool _isLoggedOutSession(Map<String, dynamic> d) {
+    final s = (d['session_status'] ?? '').toString().toLowerCase();
+    return s.contains('logged_out') || s.contains('logout') || s == 'offline';
+  }
+
+  void updateOrUpsertDriver(Map<String, dynamic> driverData) {
+    final driverId = (driverData['id'] ??
+        driverData['driver_id'] ??
+        driverData['driverId'])
+        ?.toString();
+    if (driverId == null) return;
+
+    // Logout hua driver kabhi list mein nahi rehna chahiye
+    if (_isLoggedOutSession(driverData)) {
+      removeDriver(driverId);
+      return;
+    }
+
+    if (!_matchesSelectedSubsidiaryMap(driverData)) return;
+
+    DashboardDriverObject? existingDriver;
+    int onlineIdx =
+    onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
+    int busyIdx =
+    busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
+
+    if (onlineIdx != -1) {
+      existingDriver = onlineDriversList[onlineIdx];
+    } else if (busyIdx != -1) {
+      existingDriver = busyDriversList[busyIdx];
+    } else if (dashboardAllData?.drivers != null) {
+      int masterIdx = dashboardAllData!.drivers!
+          .indexWhere((e) => e.id?.toString() == driverId);
+      if (masterIdx != -1) {
+        existingDriver = dashboardAllData!.drivers![masterIdx];
+      }
+    }
+
+    DashboardDriverObject driverToSave;
+    if (existingDriver != null) {
+      _mergeDriverData(existingDriver, driverData);
+      driverToSave = existingDriver;
     } else {
-      onlineDriversList.insert(0, driver);
+      driverToSave = DashboardDriverObject.fromJson(driverData);
+      driverToSave.id ??= int.tryParse(driverId);
+      if (driverData['driver_status'] != null) {
+        driverToSave.driverStatus = driverData['driver_status'].toString();
+      }
+      if (driverData['booking_status'] != null) {
+        driverToSave.bookingStatus = driverData['booking_status'].toString();
+      }
+      // Naye driver ka status null na rahe, warna green default pe atak jata hai
+      driverToSave.driverStatus ??= 'Available';
+      driverToSave.bookingStatus ??= 'Available';
+    }
+
+    bool isOnlineStatus = _isOnlineDriverStatus(
+        driverToSave.driverStatus, driverToSave.bookingStatus);
+
+    if (isOnlineStatus) {
+      busyDriversList.removeWhere((e) => e.id?.toString() == driverId);
+      int idx =
+      onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
+      if (idx != -1) {
+        onlineDriversList[idx] = driverToSave;
+      } else {
+        onlineDriversList.insert(0, driverToSave);
+      }
+    } else {
+      onlineDriversList.removeWhere((e) => e.id?.toString() == driverId);
+      int idx =
+      busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
+      if (idx != -1) {
+        busyDriversList[idx] = driverToSave;
+      } else {
+        busyDriversList.insert(0, driverToSave);
+      }
     }
 
     if (dashboardAllData?.drivers != null) {
-      int allIndex = dashboardAllData!.drivers!.indexWhere((e) => e.id.toString() == driver.id.toString());
-      if (allIndex != -1) {
-        dashboardAllData!.drivers![allIndex] = driver;
+      int mIdx = dashboardAllData!.drivers!
+          .indexWhere((e) => e.id?.toString() == driverId);
+      if (mIdx != -1) {
+        dashboardAllData!.drivers![mIdx] = driverToSave;
       } else {
-        dashboardAllData!.drivers!.add(driver);
+        dashboardAllData!.drivers!.add(driverToSave);
       }
     }
+  }
+
+
+  void upsertOnlineDriver(DashboardDriverObject driver) {
+    if (!_matchesSelectedSubsidiaryData(driver)) return;
+    updateOrUpsertDriver(driver.toJson());
   }
 
   void upsertBusyDriver(DashboardDriverObject driver) {
     if (!_matchesSelectedSubsidiaryData(driver)) return;
-    onlineDriversList.removeWhere((e) => e.id.toString() == driver.id.toString());
-
-    int index = busyDriversList.indexWhere((e) => e.id.toString() == driver.id.toString());
-    if (index != -1) {
-      busyDriversList[index] = driver;
-    } else {
-      busyDriversList.insert(0, driver);
-    }
-
-    if (dashboardAllData?.drivers != null) {
-      int allIndex = dashboardAllData!.drivers!.indexWhere((e) => e.id.toString() == driver.id.toString());
-      if (allIndex != -1) {
-        dashboardAllData!.drivers![allIndex] = driver;
-      } else {
-        dashboardAllData!.drivers!.add(driver);
-      }
-    }
+    updateOrUpsertDriver(driver.toJson());
   }
 
   void _syncMasterDriversList() {
@@ -373,6 +584,8 @@ class DashboardController extends GetxController {
   /// Before this every reconnect stacked another live socket on top, and one
   /// CLI_OPEN then opened the call dialog once per socket.
   WebSocketChannel? _cliChannel;
+  WebSocketChannel? _driverLoginChannel;
+  WebSocketChannel? _busyDriverChannel;
 
   /// True while the CLI call dialog is on screen, so a second CLI_OPEN does
   /// not stack another dialog over it.
@@ -428,123 +641,78 @@ class DashboardController extends GetxController {
   List<DashboardDriverObject> onlineDriversList = [];
 
   // 2. Connect To Driver Login
+
+  // 2. Connect To Driver Login
   void connectToDriverLogin({bool sendCompanyId = false}) {
-    final url = Uri.parse(_buildSocketUrl("/driver-login", sendCompanyId: sendCompanyId));
+    final previous = _driverLoginChannel;
+    if (previous != null) {
+      _openSockets.remove(previous);
+      _closeQuietly(previous.sink);
+    }
+
+    final url = Uri.parse(_buildSocketUrl("/driver-login",
+        sendCompanyId: sendCompanyId, useDriverFilter: true));
     final generation = _socketGeneration;
     try {
       final channel = WebSocketChannel.connect(url);
+      _driverLoginChannel = channel;
       _channel = channel;
       _trackSocket(channel, "Driver login", url);
 
       channel.stream.listen(
             (message) {
-          final data = jsonDecode(message);
-          print("DRIVER LOGIN EVENT => ${data['event']}");
+          try {
+            final data = jsonDecode(message);
+            final event = data['event']?.toString();
+            final payload = data['data'] is Map
+                ? Map<String, dynamic>.from(data['data'])
+                : null;
+            print("DRIVER LOGIN EVENT => $event | $payload");
 
-          if (data['event'] == "DRIVER_LOGIN") {
-            final driverMap = Map<String, dynamic>.from(data['data']);
-            if (_matchesSelectedSubsidiaryMap(driverMap)) {
-              final driver = DashboardDriverObject.fromJson(driverMap);
-              upsertOnlineDriver(driver);
-              _scheduleDriverMarkerRefresh();
-            }
-          } else if (data['event'] == "DRIVER_BREAK_STATUS_UPDATE" ||
-              data['event'] == "DRIVER_SIN_BIN_STATUS_UPDATE") {
-            final driverData = data['data'];
-            final driverId = driverData['id']?.toString();
-            final newDriverStatus = driverData['driver_status'];
-            final newBookingStatus = driverData['booking_status'];
-
-            if (driverId != null) {
-              int index = onlineDriversList.indexWhere((e) => e.id.toString() == driverId);
-              if (index != -1) {
-                onlineDriversList[index].driverStatus = newDriverStatus;
-                if (newBookingStatus != null) {
-                  onlineDriversList[index].bookingStatus = newBookingStatus;
-                }
-                onlineDriversList[index] = onlineDriversList[index];
-              } else {
-                int busyIdx = busyDriversList.indexWhere((e) => e.id.toString() == driverId);
-                if (busyIdx != -1) {
-                  final driver = busyDriversList[busyIdx];
-                  driver.driverStatus = newDriverStatus;
-                  if (newBookingStatus != null) driver.bookingStatus = newBookingStatus;
-                  upsertOnlineDriver(driver);
-                } else {
-                  final driver = DashboardDriverObject.fromJson(Map<String, dynamic>.from(driverData));
-                  if (newDriverStatus != null) driver.driverStatus = newDriverStatus;
-                  if (newBookingStatus != null) driver.bookingStatus = newBookingStatus;
-                  upsertOnlineDriver(driver);
-                }
+            if (event == "DRIVER_SIN_BIN_STATUS_UPDATE") {
+              if (payload != null) {
+                final inSinBin = payload['is_active'] == true ||
+                    payload['is_active'] == 1 ||
+                    payload['driver_status']?.toString() == 'SinBin';
+                payload['driver_status'] = inSinBin ? 'SinBin' : 'Available';
+                payload.remove('booking_status');
+                updateOrUpsertDriver(payload);
+                _scheduleDriverMarkerRefresh();
               }
-
-              if (dashboardAllData?.drivers != null) {
-                int dIndex = dashboardAllData!.drivers!.indexWhere((e) => e.id.toString() == driverId);
-                if (dIndex != -1) {
-                  dashboardAllData!.drivers![dIndex].driverStatus = newDriverStatus;
-                  if (newBookingStatus != null) {
-                    dashboardAllData!.drivers![dIndex].bookingStatus = newBookingStatus;
-                  }
-                }
+            } else if (event == "DRIVER_LOGIN" ||
+                event == "DRIVER_BREAK_STATUS_UPDATE" ||
+                event == "DRIVER_BOOKING_STATUS_WEB_UPDATE") {
+              if (payload != null) {
+                updateOrUpsertDriver(payload);
+                _scheduleDriverMarkerRefresh();
               }
-              update();
-              _scheduleDriverMarkerRefresh();
-            }
-          } else if (data['event'] == "DRIVER_BOOKING_STATUS_WEB_UPDATE") {
-            final driverData = data['data'];
-            final driverId = (driverData['id'] ?? driverData['driver_id'] ?? driverData['driverId'])?.toString();
-            final newDriverStatus = driverData['driver_status'];
-            final newBookingStatus = driverData['booking_status'];
-
-            if (driverId != null) {
-              if (newDriverStatus == 'Available' || newDriverStatus == 'SinBin' || newDriverStatus == 'On Break') {
-                int busyIdx = busyDriversList.indexWhere((e) => e.id.toString() == driverId);
-                if (busyIdx != -1) {
-                  final driver = busyDriversList[busyIdx];
-                  driver.driverStatus = newDriverStatus;
-                  driver.bookingStatus = newBookingStatus;
-                  upsertOnlineDriver(driver);
-                } else {
-                  int onlineIdx = onlineDriversList.indexWhere((e) => e.id.toString() == driverId);
-                  if (onlineIdx != -1) {
-                    onlineDriversList[onlineIdx].driverStatus = newDriverStatus;
-                    onlineDriversList[onlineIdx].bookingStatus = newBookingStatus;
-                  }
-                }
-              } else {
-                int onlineIdx = onlineDriversList.indexWhere((e) => e.id.toString() == driverId);
-                if (onlineIdx != -1) {
-                  final driver = onlineDriversList[onlineIdx];
-                  driver.driverStatus = newDriverStatus;
-                  driver.bookingStatus = newBookingStatus;
-                  upsertBusyDriver(driver);
-                } else {
-                  int busyIdx = busyDriversList.indexWhere((e) => e.id.toString() == driverId);
-                  if (busyIdx != -1) {
-                    busyDriversList[busyIdx].driverStatus = newDriverStatus;
-                    busyDriversList[busyIdx].bookingStatus = newBookingStatus;
-                  }
-                }
+            } else if (event == "DRIVER_LOGOUT") {
+              final driverId =
+              (payload?['driverId'] ?? payload?['id'])?.toString();
+              if (driverId != null) {
+                removeDriver(driverId);
+                _scheduleDriverMarkerRefresh();
               }
-              _scheduleDriverMarkerRefresh();
             }
-          } else if (data['event'] == "DRIVER_LOGOUT") {
-            final driverId = (data['data']['driverId'] ?? data['data']['id'])?.toString();
-            if (driverId != null) {
-              removeDriver(driverId);
-              _scheduleDriverMarkerRefresh();
-            }
+          } catch (e) {
+            print("Driver login socket parse error: $e");
           }
         },
-        onError: (error) => print("Driver login socket error - url: $url - $error"),
+        onError: (error) =>
+            print("Driver login socket error - url: $url - $error"),
         onDone: () {
           print("🔌 Driver login socket disconnected - url: $url");
           _openSockets.remove(channel);
+          // Ye socket humne khud replace/close kiya ho (naya connect ya
+          // subsidiary change) to reconnect NAHI karna, warna infinite loop.
+          if (!identical(_driverLoginChannel, channel)) return;
           if (_socketsDisposed || generation != _socketGeneration) return;
           _driverLoginRetry?.cancel();
           _driverLoginRetry = Timer(_reconnectDelay, () {
             if (_socketsDisposed || generation != _socketGeneration) return;
             connectToDriverLogin(sendCompanyId: sendCompanyId);
+            // Disconnect ke dauran miss hue events recover karne ke liye
+            _scheduleDriversResync();
           });
         },
       );
@@ -553,79 +721,67 @@ class DashboardController extends GetxController {
     }
   }
 
+
+
   List<DashboardDriverObject> busyDriversList = [];
 
   // 3. Connect To Busy Driver
+
+  // 3. Connect To Busy Driver
   void connectToBusyDriver({bool sendCompanyId = false}) {
-    final url = Uri.parse(_buildSocketUrl("/driver-busy", sendCompanyId: sendCompanyId));
+    final previous = _busyDriverChannel;
+    if (previous != null) {
+      _openSockets.remove(previous);
+      _closeQuietly(previous.sink);
+    }
+
+    final url = Uri.parse(_buildSocketUrl("/driver-busy",
+        sendCompanyId: sendCompanyId, useDriverFilter: true));
     final generation = _socketGeneration;
     try {
       final channel = WebSocketChannel.connect(url);
+      _busyDriverChannel = channel;
       _channel = channel;
       _trackSocket(channel, "Driver busy", url);
 
       channel.stream.listen(
             (message) {
-          final data = jsonDecode(message);
-          print("DRIVER BUSY EVENT => ${data['event']}");
+          try {
+            final data = jsonDecode(message);
+            final event = data['event']?.toString();
+            final payload = data['data'] is Map
+                ? Map<String, dynamic>.from(data['data'])
+                : null;
+            print("DRIVER BUSY EVENT => $event | $payload");
 
-          if (data['event'] == "DRIVER_BOOKING_STATUS_WEB_UPDATE") {
-            final driverData = data['data'];
-            final driverId = (driverData['id'] ?? driverData['driver_id'] ?? driverData['driverId'])?.toString();
-            final newBookingStatus = driverData['booking_status'];
-            final newDriverStatus = driverData['driver_status'];
-
-            if (driverId != null) {
-              if (newDriverStatus == 'Available' || newDriverStatus == 'SinBin' || newDriverStatus == 'On Break') {
-                int busyIdx = busyDriversList.indexWhere((e) => e.id.toString() == driverId);
-                if (busyIdx != -1) {
-                  final driver = busyDriversList[busyIdx];
-                  driver.driverStatus = newDriverStatus;
-                  driver.bookingStatus = newBookingStatus;
-                  upsertOnlineDriver(driver);
-                }
-              } else {
-                int onlineIdx = onlineDriversList.indexWhere((e) => e.id.toString() == driverId);
-                if (onlineIdx != -1) {
-                  final driver = onlineDriversList[onlineIdx];
-                  driver.driverStatus = newDriverStatus;
-                  driver.bookingStatus = newBookingStatus;
-                  upsertBusyDriver(driver);
-                } else {
-                  int busyIdx = busyDriversList.indexWhere((e) => e.id.toString() == driverId);
-                  if (busyIdx != -1) {
-                    busyDriversList[busyIdx].bookingStatus = newBookingStatus;
-                    busyDriversList[busyIdx].driverStatus = newDriverStatus;
-                  }
-                }
+            if (event == "DRIVER_BOOKING_STATUS_WEB_UPDATE" ||
+                event == "BUSY_DRIVER_UPDATE") {
+              if (payload != null) {
+                updateOrUpsertDriver(payload);
+                _scheduleDriverMarkerRefresh();
               }
-
-              final allIndex = (dashboardAllData?.drivers ?? []).indexWhere((e) => e.id.toString() == driverId);
-              if (allIndex != -1) {
-                dashboardAllData!.drivers![allIndex].bookingStatus = newBookingStatus;
-                dashboardAllData!.drivers![allIndex].driverStatus = newDriverStatus;
+            } else if (event == "BUSY_DRIVER_REMOVE" ||
+                event == "JOB_COMPLETE" ||
+                event == "RECOVER") {
+              _scheduleDriversResync();
+            } else if (event == "DRIVER_LOGOUT") {
+              final driverId =
+              (payload?['driverId'] ?? payload?['id'])?.toString();
+              if (driverId != null) {
+                removeDriver(driverId);
+                _scheduleDriverMarkerRefresh();
               }
-              _scheduleDriverMarkerRefresh();
             }
-          } else if (data['event'] == "BUSY_DRIVER_UPDATE") {
-            final driverMap = Map<String, dynamic>.from(data['data']);
-            if (_matchesSelectedSubsidiaryMap(driverMap)) {
-              final driver = DashboardDriverObject.fromJson(driverMap);
-              upsertBusyDriver(driver);
-              _scheduleDriverMarkerRefresh();
-            }
-          } else if (data['event'] == "BUSY_DRIVER_REMOVE" || data['event'] == "DRIVER_LOGOUT" || data['event'] == "JOB_COMPLETE" || data['event'] == "RECOVER") {
-            final driverId = (data['data']['id'] ?? data['data']['driverId'])?.toString();
-            if (driverId != null) {
-              removeDriver(driverId);
-              _scheduleDriverMarkerRefresh();
-            }
+          } catch (e) {
+            print("Driver busy socket parse error: $e");
           }
         },
-        onError: (error) => print("Driver busy socket error - url: $url - $error"),
+        onError: (error) =>
+            print("Driver busy socket error - url: $url - $error"),
         onDone: () {
           print("🔌 Driver busy socket disconnected - url: $url");
           _openSockets.remove(channel);
+          if (!identical(_busyDriverChannel, channel)) return;
           if (_socketsDisposed || generation != _socketGeneration) return;
           _busyDriverRetry?.cancel();
           _busyDriverRetry = Timer(_reconnectDelay, () {
@@ -639,12 +795,26 @@ class DashboardController extends GetxController {
     }
   }
 
+
+
+  /// Debounced API resync (event burst par API spam na ho)
+  Timer? _resyncTimer;
+  void _scheduleDriversResync() {
+    _resyncTimer?.cancel();
+    _resyncTimer = Timer(const Duration(milliseconds: 600), () {
+      if (_socketsDisposed) return;
+      getAllOnlineDrivers(clearExisting: true);
+    });
+  }
+
+
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> get all online drivers
   RxInt timerTick = 0.obs;
   Timer? timer;
 
-  getAllOnlineDrivers({int? subsidiaryId}) async {
-    int? subId = subsidiaryId ?? selectSubsidiariesValue?.id;
+
+  getAllOnlineDrivers({int? subsidiaryId, bool clearExisting = false}) async {
+    int? subId = subsidiaryId ?? driverFilterSubsidiary?.id;
     Map<String, dynamic> queryParams = {
       "company_id": _companyId,
     };
@@ -654,31 +824,47 @@ class DashboardController extends GetxController {
 
     var response = await Api().get(
       "drivers/login-busy",
-      // "drivers/login-busy1",
       queryParameters: queryParams,
       sendCompanyId: true,
     );
-    if (response.statusCode == 200) {
+    if (response != null &&
+        response.statusCode == 200 &&
+        response.data != null) {
       print(response.data);
-      onlineDriversList.clear();
-      busyDriversList.clear();
-      if (response.data['login_drivers'] != null && response.data['login_drivers'].isNotEmpty) {
-        response.data['login_drivers'].forEach((element) {
-          final driver = DashboardDriverObject.fromJson(Map<String, dynamic>.from(element));
-          if (subId == null || driver.subsidiaryId == null || driver.subsidiaryId.toString() == subId.toString()) {
-            onlineDriversList.add(driver);
-          }
-        });
+      if (clearExisting) {
+        onlineDriversList.clear();
+        busyDriversList.clear();
+        // Master list bhi saaf, warna purane driver wapas merge ho jate hain
+        dashboardAllData?.drivers?.clear();
       }
 
-      if (response.data['busy_drivers'] != null && response.data['busy_drivers'].isNotEmpty) {
-        response.data['busy_drivers'].forEach((element) {
-          final driver = DashboardDriverObject.fromJson(Map<String, dynamic>.from(element));
-          if (subId == null || driver.subsidiaryId == null || driver.subsidiaryId.toString() == subId.toString()) {
-            busyDriversList.add(driver);
+      final List<dynamic>? loginDrivers = response.data['login_drivers'];
+      final List<dynamic>? busyDrivers = response.data['busy_drivers'];
+
+      if (loginDrivers != null && loginDrivers.isNotEmpty) {
+        for (var element in loginDrivers) {
+          if (element is Map) {
+            final driverMap = Map<String, dynamic>.from(element);
+            if (driverMap['driver_status'] == null) {
+              driverMap['driver_status'] = 'Available';
+            }
+            if (driverMap['booking_status'] == null) {
+              driverMap['booking_status'] = 'Available';
+            }
+            updateOrUpsertDriver(driverMap);
           }
-        });
+        }
       }
+
+      if (busyDrivers != null && busyDrivers.isNotEmpty) {
+        for (var element in busyDrivers) {
+          if (element is Map) {
+            final driverMap = Map<String, dynamic>.from(element);
+            updateOrUpsertDriver(driverMap);
+          }
+        }
+      }
+
       _syncMasterDriversList();
       plotAllDriverMarkers(fitCamera: true);
       if (timer == null) {
@@ -690,6 +876,8 @@ class DashboardController extends GetxController {
       update();
     }
   }
+
+
 
   /// Image shown for a driver pin, by booking status (mirrors the driver
   /// panel's own mapping).
@@ -739,7 +927,7 @@ class DashboardController extends GetxController {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _driverMarkerRefreshScheduled = false;
       plotAllDriverMarkers();
-      getAllOnlineDrivers();
+      update();
     });
   }
 
@@ -773,7 +961,11 @@ class DashboardController extends GetxController {
             alignment: Alignment.center,
             children: [
               Images.buildDriverCarIcon(
+                driverSelectionTab.value ==
+                    "activeDriver" ?
+                driver.driverStatus ??  driver.bookingStatus:
                 driver.bookingStatus ?? driver.driverStatus,
+
                 width: 70,
                 height: 70,
               ),
@@ -4632,6 +4824,9 @@ class DashboardController extends GetxController {
   /// as it goes. Reconnecting afterwards is just the usual connectToCli /
   /// connectToDriverLogin / connectToBusyDriver on the next login.
   Future<void> disposeSockets() async {
+    _resyncTimer?.cancel();
+    _resyncTimer = null;
+
     // Set before the first close: onDone can fire synchronously from
     // sink.close(), and the reconnect in connectToDriverLogin reads these.
     _socketsDisposed = true;
@@ -4649,6 +4844,8 @@ class DashboardController extends GetxController {
     _openSockets.clear();
     _channel = null;
     _cliChannel = null;
+    _driverLoginChannel = null;
+    _busyDriverChannel = null;
     isConnected = false;
 
     // The periodic pollers. _timer is the one that matters most: it is
@@ -4991,26 +5188,34 @@ checkCompleteActiveBooking(dynamic driverId) async {
     }
   }
 
-  searchEmailContacts(String? selectedRole, Function(List<SearchContactItem> items) onResults) async {
-    final searchText = emailToController.text.trim();
-    final role = (selectedRole ?? 'CUSTOMER').toLowerCase();
+  /// Core reusable method to search contacts for Email and SMS dialogs
+  Future<void> searchContacts({
+    required String? selectedRole,
+    required String searchText,
+    required String defaultRole,
+    required Function(List<SearchContactItem> items) onResults,
+  }) async {
+    final queryText = searchText.trim().toLowerCase();
+    final role = (selectedRole ?? defaultRole).toLowerCase();
 
     BotToast.showLoading();
     try {
-      Map<String, dynamic> queryParams = {
-        'type': role,
-
-      };
-      if (searchText.isNotEmpty) {
-          queryParams['email'] = searchText;
-      }
-
-      var response = await Api().get("sms-email/search", queryParameters: queryParams,sendCompanyId: true);
+      var response = await Api().get(
+        "sms-email/search",
+        queryParameters: {'type': role},
+        sendCompanyId: true,
+      );
       BotToast.closeAllLoading();
-
       if (response.statusCode == 200) {
         SmsEmailSearchModel searchModel = SmsEmailSearchModel.fromJson(response.data);
         List<SearchContactItem> items = searchModel.data ?? [];
+        if (queryText.isNotEmpty) {
+          items = items.where((item) =>
+            (item.name ?? '').toLowerCase().contains(queryText) ||
+            (item.email ?? '').toLowerCase().contains(queryText) ||
+            (item.mobile ?? '').toLowerCase().contains(queryText)
+          ).toList();
+        }
         if (items.isEmpty) {
           BotToast.showText(text: "No contacts found");
           return;
@@ -5023,6 +5228,24 @@ checkCompleteActiveBooking(dynamic driverId) async {
       BotToast.closeAllLoading();
       BotToast.showText(text: "Error: $e");
     }
+  }
+
+  void searchEmailContacts(String? selectedRole, Function(List<SearchContactItem> items) onResults) {
+    searchContacts(
+      selectedRole: selectedRole,
+      searchText: emailToController.text,
+      defaultRole: 'customer',
+      onResults: onResults,
+    );
+  }
+
+  void searchSmsContacts(String? selectedRole, Function(List<SearchContactItem> items) onResults) {
+    searchContacts(
+      selectedRole: selectedRole,
+      searchText: mobileNoController.text,
+      defaultRole: 'driver',
+      onResults: onResults,
+    );
   }
 
   sendEmail(String recipientEmailsText) async {
@@ -5075,6 +5298,78 @@ checkCompleteActiveBooking(dynamic driverId) async {
     } catch (e) {
       debugPrint("Error sending email: $e");
       BotToast.showText(text: "Error sending email: $e");
+    }
+  }
+
+  sendSms(String recipientNumbersText) async {
+    if (recipientNumbersText.trim().isEmpty) {
+      BotToast.showText(text: "Please enter or select CONTACT NUMBER");
+      return;
+    }
+    if (typeYourMessageController.text.trim().isEmpty) {
+      BotToast.showText(text: "Please enter message content");
+      return;
+    }
+
+    List<String> toNumbers = recipientNumbersText
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    if (toNumbers.isEmpty) {
+      BotToast.showText(text: "Please provide valid recipient mobile number(s)");
+      return;
+    }
+
+    var subsidiaryId = Employee.selectedEmployee?.subsidiaryId 
+        ?? Api().sp.read('userData')?['subsidiary_id'] 
+        ?? 3;
+
+    dynamic port = 1;
+    try {
+      var configRes = await Api().get("company-configuration/subsidiary_id/$subsidiaryId");
+      if (configRes != null && configRes.statusCode == 200) {
+        final configJson = configRes.data['company_configuration'];
+        if (configJson != null) {
+          port = configJson['port'] ?? configJson['sms_port'] ?? configJson['default_port'] ?? 1;
+          if (port is String) {
+            port = int.tryParse(port) ?? 1;
+          }
+        }
+      }
+    } catch (e) {
+
+      debugPrint("Error fetching port from company-configuration: $e");
+    }
+
+    var formData = {
+      "company_id": subsidiaryId is int ? subsidiaryId : int.tryParse(subsidiaryId.toString()) ?? 3,
+      "mobile": toNumbers,
+      "custom_message": typeYourMessageController.text.trim(),
+      "port": port,
+    };
+
+    try {
+      var response = await Api().post(formData, "sms/send-sms", sendCompanyId: true);
+      if (response != null && response.statusCode == 200) {
+        String msg = (response.data is Map && response.data['message'] != null)
+            ? response.data['message'].toString()
+            : "SMS sent successfully!";
+        BotToast.showText(text: msg);
+        mobileNoController.clear();
+        smsToController.clear();
+        typeYourMessageController.clear();
+        Get.back();
+      } else {
+        String errMsg = (response?.data is Map && response?.data['message'] != null)
+            ? response.data['message'].toString()
+            : "Failed to send SMS";
+        BotToast.showText(text: errMsg);
+      }
+    } catch (e) {
+      debugPrint("Error sending SMS: $e");
+      BotToast.showText(text: "Error sending SMS: $e");
     }
   }
 

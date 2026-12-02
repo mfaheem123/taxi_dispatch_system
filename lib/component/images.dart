@@ -8,33 +8,43 @@ class Images {
   static get logo => 'assets/logo.jpeg';
 
   static String getDriverStatusAsset(String? status) {
-    switch (status) {
+    print("status of all driver: $status");
+    switch (status?.trim()) {
       case "Accepted":
-        return "assets/orange.svg";
+        return "assets/Orange-svg.svg";
       case "Arrived":
-        return "assets/bg-secondary.svg";
+        return "assets/Purple-svg.svg";
       case "On Route":
-        return "assets/bg-danger.svg";
+        return "assets/Red-svg.svg";
       case "STC":
-        return "assets/stc_icon.svg";
+        return "assets/Blue-svg.svg";
       case "POB":
-        return "assets/yellow.svg";
+        return "assets/Yellow-svg.svg";
       case "On Break":
-        return "assets/amber.svg";
+        return "assets/Amber-svg.svg";
       case "SinBin":
-        return "assets/bg-dark.svg";
+        return "assets/Black-svg.svg";
       default:
-        return "assets/bg-green.svg";
+        return "assets/Green-svg.svg";
     }
   }
 
-  static Widget renderAssetImage(String path, {double? width, double? height, BoxFit fit = BoxFit.contain}) {
+  static Widget renderAssetImage(
+      String path, {
+        double? width,
+        double? height,
+        BoxFit fit = BoxFit.contain,
+      }) {
     if (path.toLowerCase().endsWith('.svg')) {
       return SvgPicture.asset(
         path,
         width: width,
         height: height,
         fit: fit,
+        placeholderBuilder: (context) => SizedBox(
+          width: width,
+          height: height,
+        ),
       );
     } else {
       return Image.asset(
@@ -42,11 +52,21 @@ class Images {
         width: width,
         height: height,
         fit: fit,
+        errorBuilder: (context, error, stackTrace) {
+          return SizedBox(
+            width: width,
+            height: height,
+          );
+        },
       );
     }
   }
 
-  static Widget buildDriverCarIcon(String? status, {double width = 40, double height = 40}) {
+  static Widget buildDriverCarIcon(
+      String? status, {
+        double width = 40,
+        double height = 40,
+      }) {
     final asset = getDriverStatusAsset(status);
     return renderAssetImage(asset, width: width, height: height);
   }

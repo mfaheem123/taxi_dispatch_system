@@ -52,7 +52,7 @@ class _UpdateAccountInvoiceScreenState
     return PageScrollWrapper(
       child: GetBuilder<InvoiceController>(
           initState: (state) {
-            // controller.getSubsidiary();
+            controller.getSubsidiary();
           },
 
           builder: (controller) {
@@ -449,54 +449,60 @@ class _UpdateAccountInvoiceScreenState
                     final booking = lineItem.booking;
 
                     return [
-                      booking?.referenceNumber ?? "-",
+                      (booking?.referenceNumber ?? "").toUpperCase(),
                       // "${booking?.pickupDate ?? ""} ${booking?.pickupTime ?? ""}",
                       "${(booking?.pickupDate ?? '').split('-').map((e) => e.padLeft(2, '0')).join('-')} ${booking?.pickupTime ?? ""}",
-                      (booking?.pickup ?? "-").toUpperCase(),
-                      (booking?.dropoff ?? "-").toUpperCase(),
-                      (booking?.name ?? "-").toUpperCase(),
-                      (booking?.vehicleType?.name ?? "-").toUpperCase(),
-                      (booking?.journeyType?.journeyType ?? "-").toUpperCase(),
-                      (booking?.paymentType?.name ?? "-").toUpperCase(),
+                      (booking?.pickup ?? "").toUpperCase(),
+                      (booking?.dropoff ?? "").toUpperCase(),
+                      (booking?.name ?? "").toUpperCase(),
+                      (booking?.vehicleType?.name ?? "").toUpperCase(),
+                      (booking?.journeyType?.journeyType ?? "").toUpperCase(),
+                      (booking?.paymentType?.name ?? "").toUpperCase(),
 
                       EditableCellWidget(
-                        initialValue: booking.fares?.toString() ?? "0.0",
+                        initialValue: booking?.fares?.toString() ?? "0.0",
                         onChanged: (val) {
+                          if (booking == null) return;
                           booking.fares = double.tryParse(val) ?? 0.0;
                           controller.recalculateRowTotal(booking);
                         },
                       ),
                       EditableCellWidget(
-                        initialValue: booking.parkingCharges?.toString() ?? "0.0",
+                        initialValue: booking?.parkingCharges?.toString() ?? "0.0",
                         onChanged: (val) {
+                          if (booking == null) return;
                           booking.parkingCharges = double.tryParse(val) ?? 0.0;
                           controller.recalculateRowTotal(booking);
                         },
                       ),
                       EditableCellWidget(
-                        initialValue: booking.waitingCharges?.toString() ?? "0.0",
+                        initialValue: booking?.waitingCharges?.toString() ?? "0.0",
                         onChanged: (val) {
+                          if (booking == null) return;
                           booking.waitingCharges = double.tryParse(val) ?? 0.0;
                           controller.recalculateRowTotal(booking);
                         },
                       ),
                       EditableCellWidget(
-                        initialValue: booking.extraDropCharges?.toString() ?? "0.0",
+                        initialValue: booking?.extraDropCharges?.toString() ?? "0.0",
                         onChanged: (val) {
+                          if (booking == null) return;
                           booking.extraDropCharges = double.tryParse(val) ?? 0.0;
                           controller.recalculateRowTotal(booking);
                         },
                       ),
                       EditableCellWidget(
-                        initialValue: booking.meetAndGreet?.toString() ?? "0.0",
+                        initialValue: booking?.meetAndGreet?.toString() ?? "0.0",
                         onChanged: (val) {
+                          if (booking == null) return;
                           booking.meetAndGreet = double.tryParse(val) ?? 0.0;
                           controller.recalculateRowTotal(booking);
                         },
                       ),
                       EditableCellWidget(
-                        initialValue: booking.congestionCharges?.toString() ?? "0.0",
+                        initialValue: booking?.congestionCharges?.toString() ?? "0.0",
                         onChanged: (val) {
+                          if (booking == null) return;
                           booking.congestionCharges = double.tryParse(val) ?? 0.0;
                           controller.recalculateRowTotal(booking);
                         },

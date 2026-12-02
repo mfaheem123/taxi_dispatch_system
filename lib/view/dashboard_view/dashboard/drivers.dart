@@ -77,11 +77,11 @@ class _DriversViewState extends State<DriversView> {
     switch (index) {
       case 0: // reset_tv_outlined
         debugPrint("Header action: RESET");
-        _driverController.getAllOnlineDrivers();
+        _driverController.getAllOnlineDrivers(clearExisting: true);
         break;
       case 1: // refresh
         debugPrint("Header action: REFRESH");
-        _driverController.getAllOnlineDrivers();
+        _driverController.getAllOnlineDrivers(clearExisting: true);
         BotToast.showText(text: "Driver Refreshed");
         break;
       case 2: // visibility_off_sharp
@@ -102,10 +102,13 @@ class _DriversViewState extends State<DriversView> {
           builder: (_) => SendMessageAlert(),
         );
         break;
-      case 5: // share
+      case 5: // share  -> subsidiary filter ON/OFF
         showSubsidairy.value = !showSubsidairy.value;
-        debugPrint("Header action: SHARE");
+        // ON: selected subsidiary ke drivers, OFF: sab login drivers
+        _driverController.setDriverSubsidiaryFilter(showSubsidairy.value);
+        debugPrint("Header action: SHARE (subsidiary filter: ${showSubsidairy.value})");
         break;
+
       default:
         debugPrint("Header action: no handler for index $index");
     }
@@ -418,7 +421,7 @@ class _DriversViewState extends State<DriversView> {
 
                           padding: EdgeInsets.zero,
 
-                          value: controller.selectSubsidiariesValue,
+                          value: controller.driverFilterSubsidiary,
                           items: controller.dashboardAllData?.subsidiaries?.map((account) {
                             return DropdownMenuItem<DashboardSubsidiaryObject>(
                               value: account,
@@ -430,10 +433,14 @@ class _DriversViewState extends State<DriversView> {
                           }).toList() ?? [],
                           onTap: () => controller.dropDownShow.value = false,
                           onChanged: (v) {
-                            controller.selectSubsidiariesValue = v;
-                            controller.onSubsidiaryChanged(v?.id);
-                            controller.update();
+                            controller.setDriverSubsidiaryFilter(true, subsidiary: v);
                           },
+                          // onTap: () => controller.dropDownShow.value = false,
+                          // onChanged: (v) {
+                          //   controller.selectSubsidiariesValue = v;
+                          //   controller.onSubsidiaryChanged(v?.id);
+                          //   controller.update();
+                          // },
                         ),
                       ),
                     ),
@@ -545,62 +552,6 @@ class _DriversViewState extends State<DriversView> {
                             ),
                           ),
                         ),
-                        // Expanded(
-                        //   child: InkWell(
-                        //     onTap: () {
-                        //     print("AVAILABLE (5)");
-                        //
-                        //     },
-                        //     child: Container(
-                        //       padding: const EdgeInsets.symmetric(vertical: 8),
-                        //       color:  DynamicColors.secondaryClr,
-                        //       child: Row(
-                        //         mainAxisAlignment: MainAxisAlignment.center,
-                        //         children: [
-                        //           CircleAvatar(
-                        //               radius: 6,
-                        //               backgroundColor: DynamicColors.redClr),
-                        //           const SizedBox(width: 6),
-                        //           Text(
-                        //             "AVAILABLE (5)",
-                        //             style: mozillaTextRegularText(
-                        //               fontSize: 10,
-                        //               color:
-                        //                   DynamicColors.black,
-                        //             ),
-                        //           ),
-                        //         ],
-                        //       ),
-                        //     ),
-                        //   ),
-                        // ),
-                        // Expanded(
-                        //   child: InkWell(
-                        //     onTap: () {
-                        //       print("BUSY (0)");
-                        //     },
-                        //     child: Container(
-                        //       padding: const EdgeInsets.symmetric(vertical: 8),
-                        //       color:   DynamicColors.secondaryClr,
-                        //       child: Row(
-                        //         mainAxisAlignment: MainAxisAlignment.center,
-                        //         children: [
-                        //           CircleAvatar(
-                        //               radius: 6,
-                        //               backgroundColor: DynamicColors.redClr),
-                        //           const SizedBox(width: 6),
-                        //           Text(
-                        //             "BUSY (0)",
-                        //             style: mozillaTextRegularText(
-                        //               fontSize: 10,
-                        //               color:  DynamicColors.black,
-                        //             ),
-                        //           ),
-                        //         ],
-                        //       ),
-                        //     ),
-                        //   ),
-                        // ),
                       ],
                     ),
                   ),
@@ -675,13 +626,13 @@ class _DriversViewState extends State<DriversView> {
                                         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                                         decoration: BoxDecoration(
                                           color:
-                                          driver.bookingStatus == "Accepted"?Colors.orange:
-                                          driver.bookingStatus == "Arrived"?Colors.purple:
-                                          driver.bookingStatus == "POB"? Color(0xFF564F1F):
-                                          driver.bookingStatus == "On Route"?Colors.red:
-                                          driver.bookingStatus == "STC"?Colors.blue:
-                                          driver.driverStatus == "On Break"? Colors.amber:
-                                          driver.driverStatus == "SinBin"? Colors.black54:
+                                          driver.bookingStatus == "Accepted" ? const Color(0xFFFF7900) : // Orange
+                                          driver.bookingStatus == "Arrived" ? const Color(0xFFBF40BF) : // Purple
+                                          driver.bookingStatus == "POB" ? const Color(0xFFFFDE21) : // Yellow
+                                          driver.bookingStatus == "On Route" ? const Color(0xFFFF0000) : // Red
+                                          driver.bookingStatus == "STC" ? const Color(0xFF0000FF) : // Blue
+                                          driver.driverStatus == "On Break" ? const Color(0xFFB38600) : // Amber
+                                          driver.driverStatus == "SinBin" ? const Color(0xFF252525) : // Black
                                           Colors.green,
                                           border: isDriverSelected
                                               ? Border.all(
@@ -945,6 +896,9 @@ class _DriversViewState extends State<DriversView> {
               alignment: Alignment.center,
               children: [
                 Images.buildDriverCarIcon(
+                  _controller.driverSelectionTab.value ==
+                      "activeDriver" ?
+                  driver?.driverStatus ??  driver?.bookingStatus:
                   driver?.bookingStatus ?? driver?.driverStatus,
                   width: 70,
                   height: 70,
