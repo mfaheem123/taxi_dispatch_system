@@ -3173,12 +3173,6 @@ class DashboardController extends GetxController {
       returnParkingCharges: returnCompanyPriceController.text.isEmpty
           ? null
           : returnCompanyPriceController.text,
-      // returnMiles: dropOffTwoWayController.text.isNotEmpty &&
-      //     pickupTwoWayController.text.isNotEmpty && tempStoreMils != null
-      //     ? (double.parse(totalDistance.value) -
-      //             double.parse(tempStoreMils.toString()))
-      //         .toString()
-      //     : null,
       returnMiles: dropOffTwoWayController.text.isNotEmpty &&
           pickupTwoWayController.text.isNotEmpty &&
           tempStoreReturnMils != null
@@ -3186,23 +3180,6 @@ class DashboardController extends GetxController {
           : null,
       isOneWay: isOneWayJourney,
       isWaitAndReturn: jourValue == 'W/R',
-      // returnMiles: () {
-      //   if (dropOffTwoWayController.text.isNotEmpty || pickupTwoWayController.text.isNotEmpty) {
-      //     // Agar outbound pickup ya dropoff me se koi ek bhi khali ho gaya hai
-      //     if (pickupController.text.isEmpty || dropOffController.text.isEmpty) {
-      //       // Pure route (Via + Return) ka distance utha kar returnMiles me bhej do
-      //       double totalDist = double.tryParse(totalDistance.value) ?? 0.0;
-      //       return totalDist > 0 ? totalDist.toStringAsFixed(2) : null;
-      //     } else {
-      //       // Normal flow (Agar kuch delete nahi hua)
-      //       double totalDist = double.tryParse(totalDistance.value) ?? 0.0;
-      //       double mainMils = double.tryParse(tempStoreMils.toString()) ?? 0.0;
-      //       double diff = totalDist - mainMils;
-      //       return (diff > 0 ? diff : 0.0).toStringAsFixed(2);
-      //     }
-      //   }
-      //   return null;
-      // }(),
     );
     var fareValue = jsonDecode(storedTemFare);
     // Extract fares safely
