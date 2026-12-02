@@ -1863,14 +1863,17 @@ class DashboardController extends GetxController {
   /// Plots the journey, tracking the leg in [_routeFetch] so a screen that
   /// wants one continuous loader can await it. Every existing call site is
   /// unchanged: the fetch itself moved to [_fetchRouteFromOSRM].
-  Future<void> fetchRouteFromOSRM({faresHit = true}) {
+  Future<void> fetchRouteFromOSRM({
+    faresHit = true
+  }) {
     final fetch = _fetchRouteFromOSRM();
     _routeFetch = fetch;
     // Cleared only if this is still the latest leg — an address picked while
     // one is in flight starts another, and the older one finishing must not
     // blank the newer one's future.
     fetch.whenComplete(() {
-      if (identical(_routeFetch, fetch)) _routeFetch = null;
+      if (identical(_routeFetch,
+          fetch)) _routeFetch = null;
     });
     return fetch;
   }
@@ -2022,7 +2025,9 @@ class DashboardController extends GetxController {
     int outboundViaCount = 1;
     for (var item in viaPoints) {
       if (item.withReturnWay == "via") {
-        final p = LatLng(item.lat, item.lng);
+        final p = LatLng(
+            item.lat,
+            item.lng);
         outboundSequence.add(p);
         totalMapLayoutFocusPoints.add(p);
         markers.add(CustomMarker(
@@ -2065,7 +2070,8 @@ class DashboardController extends GetxController {
 
     // Return sequence: C -> Via -> D
     if (returnPickup != null) {
-      returnSequence.add(returnPickup);
+      returnSequence.add(
+          returnPickup);
     }
     int viaNumber = 1;
     for (var item in viaPoints) {
