@@ -9,6 +9,7 @@ import '../../../routes/app_pages.dart';
 import '../../booking_routes_screen.dart';
 import '../booking_form_scope.dart';
 import '../Controller/dashboard_controller.dart';
+import '../widgets/view_drivers_map.dart';
 
 class MapViewWidget extends StatefulWidget {
   MapViewWidget({super.key, this.createBooking = false});

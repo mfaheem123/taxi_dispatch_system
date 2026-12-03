@@ -160,6 +160,23 @@ class _CustomerInvoiceViewScreenState extends State<CustomerInvoiceViewScreen> {
     }
   }
 
+  /// calculate total charges
+  String _calculateTotalCharges(dynamic booking) {
+    if (booking == null) return "0.00";
+
+    double parse(dynamic value) =>
+        double.tryParse(value?.toString() ?? "0") ?? 0.0;
+
+    final total = parse(booking.fares) +
+        parse(booking.parkingCharges) +
+        parse(booking.waitingCharges) +
+        parse(booking.extraDropCharges) +
+        parse(booking.meetAndGreet) +
+        parse(booking.congestionCharges);
+
+    return total.toStringAsFixed(2);
+  }
+
   @override
   Widget build(BuildContext context) {
     final mainData = widget.invoice ??
@@ -198,8 +215,11 @@ class _CustomerInvoiceViewScreenState extends State<CustomerInvoiceViewScreen> {
       totalEDC += double.tryParse(b.extraDropCharges ?? '0') ?? 0.0;
       totalMG += double.tryParse(b.meetAndGreet ?? '0') ?? 0.0;
       totalCC += double.tryParse(b.congestionCharges ?? '0') ?? 0.0;
-      grandTotal += double.tryParse(b.totalCharges ?? '0') ?? 0.0;
+      // grandTotal += double.tryParse(b.totalCharges ?? '0') ?? 0.0;
+      final rowTotal = double.tryParse(_calculateTotalCharges(b)) ?? 0.0;
+      grandTotal += rowTotal;
     }
+
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -284,7 +304,8 @@ class _CustomerInvoiceViewScreenState extends State<CustomerInvoiceViewScreen> {
                   final edcVal = double.tryParse(b?.extraDropCharges ?? '0') ?? 0.0;
                   final mgVal = double.tryParse(b?.meetAndGreet ?? '0') ?? 0.0;
                   final ccVal = double.tryParse(b?.congestionCharges ?? '0') ?? 0.0;
-                  final totalVal = double.tryParse(b?.totalCharges ?? '0') ?? 0.0;
+                  // final totalVal = double.tryParse(b?.totalCharges ?? '0') ?? 0.0;
+                  final totalText = _calculateTotalCharges(b);
 
                   return TableRow(
                     children: [
@@ -300,7 +321,7 @@ class _CustomerInvoiceViewScreenState extends State<CustomerInvoiceViewScreen> {
                       _cell("£${edcVal.toStringAsFixed(2)}"),
                       _cell("£${mgVal.toStringAsFixed(2)}"),
                       _cell("£${ccVal.toStringAsFixed(2)}"),
-                      _cell("£${totalVal.toStringAsFixed(2)}", isBold: true),
+                      _cell("£$totalText", isBold: true),
                     ],
                   );
                 }).toList(),

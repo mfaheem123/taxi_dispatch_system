@@ -76,16 +76,29 @@ class _BookingTableState extends State<BookingTable> {
       return;
     }
     _fittedToWidth = true;
-    final total = w.fold<double>(0, (a, b) => a + b);
-    if (total >= available) return;
-    final k = available / total;
-    for (var i = 0; i < w.length; i++) {
-      w[i] = w[i] * k;
+    // Checkbox and TYPE are narrow; every other column shares the rest equally.
+    const checkboxW = 48.0;
+    const typeW = 56.0;
+    final each = ((available - checkboxW - typeW) / (w.length - 2))
+        .clamp(90.0, _kMaxColWidth);
+    w[0] = checkboxW;
+    w[1] = typeW;
+    for (var i = 2; i < w.length; i++) {
+      w[i] = each;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
     });
   }
+  /// Hot reload keeps State, so without this the widths computed by an earlier
+  /// version of the code would stick around.
+  @override
+  void reassemble() {
+    super.reassemble();
+    _colWidths = null;
+    _fittedToWidth = false;
+  }
+
   static const double _kMinColWidth = 48;
   static const double _kMaxColWidth = 700;
   static const double _kCellPad = 6;
@@ -97,10 +110,10 @@ class _BookingTableState extends State<BookingTable> {
       48, // checkbox
       56, // TYPE
       b, // REF #
-      b + 20, // DATETIME
+      b, // DATETIME
       b, // CUS
-      b + 40, // PICKUP
-      b + 40, // DROPOFF
+      b, // PICKUP
+      b, // DROPOFF
       b, // ACC
       b, // DRV
       b, // VEH
@@ -109,7 +122,7 @@ class _BookingTableState extends State<BookingTable> {
       b, // STATUS
       b, // J/T
       b, // P/T
-      200, // Action
+      b, // Action
     ];
   }
 
@@ -516,7 +529,7 @@ class _BookingTableState extends State<BookingTable> {
                           // ONE focus ring for BOTH kinds of tab in this strip, so
                           // the indicator does not depend on CustomButton's internals.
                           child: _FocusRing(
-                                  child: controller.bookingTabsList![index].dropDownList!.isEmpty? CustomButton(
+                                  child: (controller.bookingTabsList![index].dropDownList?.isEmpty ?? true)? CustomButton(
                             focusNode: index == 0 ? _firstTabFocusNode : null,
                             width: widthss/11.5,
                             verticalPadding: 0,
@@ -1429,7 +1442,10 @@ class _BookingTableState extends State<BookingTable> {
 
                                     children: [
                                       IconButton(
-                                        icon:  Icon(Icons.arrow_forward, color: Colors.green),
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                        visualDensity: VisualDensity.compact,
+                                        icon:  Icon(Icons.arrow_forward, color: Colors.green, size: 16),
                                         onPressed: () {
                                           showDialog(
                                             context: context,
@@ -1439,7 +1455,10 @@ class _BookingTableState extends State<BookingTable> {
                                       ),
                                       Text("|"),
                                       if(permissions.contains('delete_booking'))  IconButton(
-                                        icon:  Icon(Icons.delete_forever, color: Colors.red),
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                        visualDensity: VisualDensity.compact,
+                                        icon:  Icon(Icons.delete_forever, color: Colors.red, size: 16),
                                         onPressed: () {
                                           // showShortcutDialog(
                                           //   context,
@@ -1459,7 +1478,10 @@ class _BookingTableState extends State<BookingTable> {
                                       ),
                                       Text("|"),
                                       if(permissions.contains('update_booking')) IconButton(
-                                        icon:  Icon(Icons.more_horiz, color: Colors.green),
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                        visualDensity: VisualDensity.compact,
+                                        icon:  Icon(Icons.more_horiz, color: Colors.green, size: 16),
                                        // onPressed: (){
                                        //   controller.dashBoardDataBinding(id: item.id!);
                                        // },

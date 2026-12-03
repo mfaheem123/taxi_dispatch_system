@@ -97,6 +97,11 @@ dependencies:
       url: https://github.com/hubaib33/flutter_web_date_picker.git
       ref: main
 
+  dispatch_map_view:
+    git:
+      url: https://github.com/hubaib33/dispatch_osrm_map_view.git
+      ref: main
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -263,19 +263,43 @@ class DashboardController extends GetxController {
       FocusNode(debugLabel: 'HideDashboardButton');
 
   // Helper method jo URL me company_id aur subsidiary_id attach karega agar sendCompanyId true ho
-  String _buildSocketUrl(String endpoint, {bool sendCompanyId = false}) {
+  /// Driver panel ka subsidiary filter. null = ALL login drivers.
+  /// Booking form ki `selectSubsidiariesValue` se alag hai, taake driver panel
+  /// ka filter booking ki subsidiary ko na badle.
+  DashboardSubsidiaryObject? driverFilterSubsidiary;
+
+  /// [useDriverFilter] true ho to driver panel ka filter use hota hai
+  /// (driver sockets), warna purana behaviour (CLI socket).
+  String _buildSocketUrl(String endpoint,
+      {bool sendCompanyId = false, bool useDriverFilter = false}) {
     String finalUrl = "$socketUrl$endpoint";
     List<String> queryParams = [];
     if (sendCompanyId) {
       queryParams.add("company_id=$_companyId");
     }
-    if (selectSubsidiariesValue != null && selectSubsidiariesValue!.id != null) {
-      queryParams.add("subsidiary_id=${selectSubsidiariesValue!.id}");
+    final sub = useDriverFilter ? driverFilterSubsidiary : selectSubsidiariesValue;
+    if (sub != null && sub.id != null) {
+      queryParams.add("subsidiary_id=${sub.id}");
     }
     if (queryParams.isNotEmpty) {
       finalUrl += (finalUrl.contains('?') ? '&' : '?') + queryParams.join('&');
     }
     return finalUrl;
+  }
+
+  /// Share icon toggle / dropdown change yahan aata hai.
+  /// enabled=false  -> filter hat jata hai, ALL login drivers
+  /// enabled=true   -> selected (ya default) subsidiary ke drivers
+  void setDriverSubsidiaryFilter(bool enabled,
+      {DashboardSubsidiaryObject? subsidiary}) {
+    if (!enabled) {
+      driverFilterSubsidiary = null;
+    } else {
+      driverFilterSubsidiary =
+          subsidiary ?? driverFilterSubsidiary ?? selectSubsidiariesValue;
+    }
+    onSubsidiaryChanged(driverFilterSubsidiary?.id);
+    update();
   }
 
   void onSubsidiaryChanged(int? subsidiaryId) {
@@ -285,21 +309,24 @@ class DashboardController extends GetxController {
   }
 
   bool _matchesSelectedSubsidiaryData(DashboardDriverObject driver) {
-    if (selectSubsidiariesValue == null || selectSubsidiariesValue!.id == null) {
+    if (driverFilterSubsidiary == null || driverFilterSubsidiary!.id == null) {
       return true;
     }
     if (driver.subsidiaryId == null) return true;
-    return driver.subsidiaryId.toString() == selectSubsidiariesValue!.id.toString();
+    return driver.subsidiaryId.toString() ==
+        driverFilterSubsidiary!.id.toString();
   }
 
   bool _matchesSelectedSubsidiaryMap(Map<String, dynamic> data) {
-    if (selectSubsidiariesValue == null || selectSubsidiariesValue!.id == null) {
+    if (driverFilterSubsidiary == null || driverFilterSubsidiary!.id == null) {
       return true;
     }
     final subId = data['subsidiary_id'] ?? data['subsidiaryId'];
     if (subId == null) return true;
-    return subId.toString() == selectSubsidiariesValue!.id.toString();
+    return subId.toString() == driverFilterSubsidiary!.id.toString();
   }
+
+
 
   void _mergeDriverData(DashboardDriverObject target, Map<String, dynamic> json) {
     if (json['name'] != null && json['name'].toString().isNotEmpty) {
@@ -356,22 +383,109 @@ class DashboardController extends GetxController {
     return true; // Driver is online / available / on break / sinbin
   }
 
+  // void updateOrUpsertDriver(Map<String, dynamic> driverData) {
+  //   final driverId = (driverData['id'] ?? driverData['driver_id'] ?? driverData['driverId'])?.toString();
+  //   if (driverId == null) return;
+  //   // Logged-out driver ko kabhi list mein na rakho
+  //   final session = (driverData['session_status'] ?? '').toString().toLowerCase();
+  //   if (session.contains('logged_out') || session == 'logout' || session == 'offline') {
+  //     removeDriver(driverId);
+  //     return;
+  //   }
+  //   if (!_matchesSelectedSubsidiaryMap(driverData)) return;
+  //
+  //   DashboardDriverObject? existingDriver;
+  //   int onlineIdx = onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
+  //   int busyIdx = busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
+  //
+  //   if (onlineIdx != -1) {
+  //     existingDriver = onlineDriversList[onlineIdx];
+  //   } else if (busyIdx != -1) {
+  //     existingDriver = busyDriversList[busyIdx];
+  //   } else if (dashboardAllData?.drivers != null) {
+  //     int masterIdx = dashboardAllData!.drivers!.indexWhere((e) => e.id?.toString() == driverId);
+  //     if (masterIdx != -1) {
+  //       existingDriver = dashboardAllData!.drivers![masterIdx];
+  //     }
+  //   }
+  //
+  //   DashboardDriverObject driverToSave;
+  //   if (existingDriver != null) {
+  //     _mergeDriverData(existingDriver, driverData);
+  //     driverToSave = existingDriver;
+  //   } else {
+  //     driverToSave = DashboardDriverObject.fromJson(driverData);
+  //     if (driverToSave.id == null) {
+  //       driverToSave.id = int.tryParse(driverId);
+  //     }
+  //     if (driverData['driver_status'] != null) driverToSave.driverStatus = driverData['driver_status'].toString();
+  //     if (driverData['booking_status'] != null) driverToSave.bookingStatus = driverData['booking_status'].toString();
+  //   }
+  //
+  //   bool isOnlineStatus = _isOnlineDriverStatus(driverToSave.driverStatus, driverToSave.bookingStatus);
+  //
+  //   if (isOnlineStatus) {
+  //     busyDriversList.removeWhere((e) => e.id?.toString() == driverId);
+  //     int idx = onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
+  //     if (idx != -1) {
+  //       onlineDriversList[idx] = driverToSave;
+  //     } else {
+  //       onlineDriversList.insert(0, driverToSave);
+  //     }
+  //   } else {
+  //     onlineDriversList.removeWhere((e) => e.id?.toString() == driverId);
+  //     int idx = busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
+  //     if (idx != -1) {
+  //       busyDriversList[idx] = driverToSave;
+  //     } else {
+  //       busyDriversList.insert(0, driverToSave);
+  //     }
+  //   }
+  //
+  //   if (dashboardAllData?.drivers != null) {
+  //     int mIdx = dashboardAllData!.drivers!.indexWhere((e) => e.id?.toString() == driverId);
+  //     if (mIdx != -1) {
+  //       dashboardAllData!.drivers![mIdx] = driverToSave;
+  //     } else {
+  //       dashboardAllData!.drivers!.add(driverToSave);
+  //     }
+  //   }
+  // }
+  /// True agar payload batata hai ke driver logout ho chuka hai.
+  /// NOTE: apne backend ki `session_status` ki logout value check kar lena.
+  bool _isLoggedOutSession(Map<String, dynamic> d) {
+    final s = (d['session_status'] ?? '').toString().toLowerCase();
+    return s.contains('logged_out') || s.contains('logout') || s == 'offline';
+  }
+
   void updateOrUpsertDriver(Map<String, dynamic> driverData) {
-    final driverId = (driverData['id'] ?? driverData['driver_id'] ?? driverData['driverId'])?.toString();
+    final driverId = (driverData['id'] ??
+        driverData['driver_id'] ??
+        driverData['driverId'])
+        ?.toString();
     if (driverId == null) return;
+
+    // Logout hua driver kabhi list mein nahi rehna chahiye
+    if (_isLoggedOutSession(driverData)) {
+      removeDriver(driverId);
+      return;
+    }
 
     if (!_matchesSelectedSubsidiaryMap(driverData)) return;
 
     DashboardDriverObject? existingDriver;
-    int onlineIdx = onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
-    int busyIdx = busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
+    int onlineIdx =
+    onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
+    int busyIdx =
+    busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
 
     if (onlineIdx != -1) {
       existingDriver = onlineDriversList[onlineIdx];
     } else if (busyIdx != -1) {
       existingDriver = busyDriversList[busyIdx];
     } else if (dashboardAllData?.drivers != null) {
-      int masterIdx = dashboardAllData!.drivers!.indexWhere((e) => e.id?.toString() == driverId);
+      int masterIdx = dashboardAllData!.drivers!
+          .indexWhere((e) => e.id?.toString() == driverId);
       if (masterIdx != -1) {
         existingDriver = dashboardAllData!.drivers![masterIdx];
       }
@@ -383,18 +497,25 @@ class DashboardController extends GetxController {
       driverToSave = existingDriver;
     } else {
       driverToSave = DashboardDriverObject.fromJson(driverData);
-      if (driverToSave.id == null) {
-        driverToSave.id = int.tryParse(driverId);
+      driverToSave.id ??= int.tryParse(driverId);
+      if (driverData['driver_status'] != null) {
+        driverToSave.driverStatus = driverData['driver_status'].toString();
       }
-      if (driverData['driver_status'] != null) driverToSave.driverStatus = driverData['driver_status'].toString();
-      if (driverData['booking_status'] != null) driverToSave.bookingStatus = driverData['booking_status'].toString();
+      if (driverData['booking_status'] != null) {
+        driverToSave.bookingStatus = driverData['booking_status'].toString();
+      }
+      // Naye driver ka status null na rahe, warna green default pe atak jata hai
+      driverToSave.driverStatus ??= 'Available';
+      driverToSave.bookingStatus ??= 'Available';
     }
 
-    bool isOnlineStatus = _isOnlineDriverStatus(driverToSave.driverStatus, driverToSave.bookingStatus);
+    bool isOnlineStatus = _isOnlineDriverStatus(
+        driverToSave.driverStatus, driverToSave.bookingStatus);
 
     if (isOnlineStatus) {
       busyDriversList.removeWhere((e) => e.id?.toString() == driverId);
-      int idx = onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
+      int idx =
+      onlineDriversList.indexWhere((e) => e.id?.toString() == driverId);
       if (idx != -1) {
         onlineDriversList[idx] = driverToSave;
       } else {
@@ -402,7 +523,8 @@ class DashboardController extends GetxController {
       }
     } else {
       onlineDriversList.removeWhere((e) => e.id?.toString() == driverId);
-      int idx = busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
+      int idx =
+      busyDriversList.indexWhere((e) => e.id?.toString() == driverId);
       if (idx != -1) {
         busyDriversList[idx] = driverToSave;
       } else {
@@ -411,7 +533,8 @@ class DashboardController extends GetxController {
     }
 
     if (dashboardAllData?.drivers != null) {
-      int mIdx = dashboardAllData!.drivers!.indexWhere((e) => e.id?.toString() == driverId);
+      int mIdx = dashboardAllData!.drivers!
+          .indexWhere((e) => e.id?.toString() == driverId);
       if (mIdx != -1) {
         dashboardAllData!.drivers![mIdx] = driverToSave;
       } else {
@@ -419,6 +542,7 @@ class DashboardController extends GetxController {
       }
     }
   }
+
 
   void upsertOnlineDriver(DashboardDriverObject driver) {
     if (!_matchesSelectedSubsidiaryData(driver)) return;
@@ -517,6 +641,8 @@ class DashboardController extends GetxController {
   List<DashboardDriverObject> onlineDriversList = [];
 
   // 2. Connect To Driver Login
+
+  // 2. Connect To Driver Login
   void connectToDriverLogin({bool sendCompanyId = false}) {
     final previous = _driverLoginChannel;
     if (previous != null) {
@@ -524,7 +650,8 @@ class DashboardController extends GetxController {
       _closeQuietly(previous.sink);
     }
 
-    final url = Uri.parse(_buildSocketUrl("/driver-login", sendCompanyId: sendCompanyId));
+    final url = Uri.parse(_buildSocketUrl("/driver-login",
+        sendCompanyId: sendCompanyId, useDriverFilter: true));
     final generation = _socketGeneration;
     try {
       final channel = WebSocketChannel.connect(url);
@@ -533,36 +660,59 @@ class DashboardController extends GetxController {
       _trackSocket(channel, "Driver login", url);
 
       channel.stream.listen(
-        (message) {
-          final data = jsonDecode(message);
-          print("DRIVER LOGIN EVENT => ${data['event']}");
+            (message) {
+          try {
+            final data = jsonDecode(message);
+            final event = data['event']?.toString();
+            final payload = data['data'] is Map
+                ? Map<String, dynamic>.from(data['data'])
+                : null;
+            print("DRIVER LOGIN EVENT => $event | $payload");
 
-          if (data['event'] == "DRIVER_LOGIN" ||
-              data['event'] == "DRIVER_BREAK_STATUS_UPDATE" ||
-              data['event'] == "DRIVER_SIN_BIN_STATUS_UPDATE" ||
-              data['event'] == "DRIVER_BOOKING_STATUS_WEB_UPDATE") {
-            if (data['data'] is Map) {
-              final driverData = Map<String, dynamic>.from(data['data']);
-              updateOrUpsertDriver(driverData);
-              _scheduleDriverMarkerRefresh();
+            if (event == "DRIVER_SIN_BIN_STATUS_UPDATE") {
+              if (payload != null) {
+                final inSinBin = payload['is_active'] == true ||
+                    payload['is_active'] == 1 ||
+                    payload['driver_status']?.toString() == 'SinBin';
+                payload['driver_status'] = inSinBin ? 'SinBin' : 'Available';
+                payload.remove('booking_status');
+                updateOrUpsertDriver(payload);
+                _scheduleDriverMarkerRefresh();
+              }
+            } else if (event == "DRIVER_LOGIN" ||
+                event == "DRIVER_BREAK_STATUS_UPDATE" ||
+                event == "DRIVER_BOOKING_STATUS_WEB_UPDATE") {
+              if (payload != null) {
+                updateOrUpsertDriver(payload);
+                _scheduleDriverMarkerRefresh();
+              }
+            } else if (event == "DRIVER_LOGOUT") {
+              final driverId =
+              (payload?['driverId'] ?? payload?['id'])?.toString();
+              if (driverId != null) {
+                removeDriver(driverId);
+                _scheduleDriverMarkerRefresh();
+              }
             }
-          } else if (data['event'] == "DRIVER_LOGOUT") {
-            final driverId = (data['data']['driverId'] ?? data['data']['id'])?.toString();
-            if (driverId != null) {
-              removeDriver(driverId);
-              _scheduleDriverMarkerRefresh();
-            }
+          } catch (e) {
+            print("Driver login socket parse error: $e");
           }
         },
-        onError: (error) => print("Driver login socket error - url: $url - $error"),
+        onError: (error) =>
+            print("Driver login socket error - url: $url - $error"),
         onDone: () {
           print("🔌 Driver login socket disconnected - url: $url");
           _openSockets.remove(channel);
+          // Ye socket humne khud replace/close kiya ho (naya connect ya
+          // subsidiary change) to reconnect NAHI karna, warna infinite loop.
+          if (!identical(_driverLoginChannel, channel)) return;
           if (_socketsDisposed || generation != _socketGeneration) return;
           _driverLoginRetry?.cancel();
           _driverLoginRetry = Timer(_reconnectDelay, () {
             if (_socketsDisposed || generation != _socketGeneration) return;
             connectToDriverLogin(sendCompanyId: sendCompanyId);
+            // Disconnect ke dauran miss hue events recover karne ke liye
+            _scheduleDriversResync();
           });
         },
       );
@@ -571,7 +721,11 @@ class DashboardController extends GetxController {
     }
   }
 
+
+
   List<DashboardDriverObject> busyDriversList = [];
+
+  // 3. Connect To Busy Driver
 
   // 3. Connect To Busy Driver
   void connectToBusyDriver({bool sendCompanyId = false}) {
@@ -581,7 +735,8 @@ class DashboardController extends GetxController {
       _closeQuietly(previous.sink);
     }
 
-    final url = Uri.parse(_buildSocketUrl("/driver-busy", sendCompanyId: sendCompanyId));
+    final url = Uri.parse(_buildSocketUrl("/driver-busy",
+        sendCompanyId: sendCompanyId, useDriverFilter: true));
     final generation = _socketGeneration;
     try {
       final channel = WebSocketChannel.connect(url);
@@ -590,45 +745,43 @@ class DashboardController extends GetxController {
       _trackSocket(channel, "Driver busy", url);
 
       channel.stream.listen(
-        (message) {
-          final data = jsonDecode(message);
-          print("DRIVER BUSY EVENT => ${data['event']}");
-          final driverDataaaaa = Map<String, dynamic>.from(data['data']);
-          print("DRIVER BUSY EVENT45454 => ${driverDataaaaa['driver_status']}");
+            (message) {
+          try {
+            final data = jsonDecode(message);
+            final event = data['event']?.toString();
+            final payload = data['data'] is Map
+                ? Map<String, dynamic>.from(data['data'])
+                : null;
+            print("DRIVER BUSY EVENT => $event | $payload");
 
-          if (data['event'] == "DRIVER_BOOKING_STATUS_WEB_UPDATE" ||
-              data['event'] == "BUSY_DRIVER_UPDATE") {
-            if (data['data'] is Map) {
-              final driverData = Map<String, dynamic>.from(data['data']);
-              updateOrUpsertDriver(driverData);
-              _scheduleDriverMarkerRefresh();
-            }
-          } else if (data['event'] == "BUSY_DRIVER_REMOVE" ||
-                     data['event'] == "JOB_COMPLETE" ||
-                     data['event'] == "RECOVER") {
-            if (data['data'] is Map) {
-              final driverData = Map<String, dynamic>.from(data['data']);
-              if (driverData['driver_status'] == null) {
-                driverData['driver_status'] = 'Available';
+            if (event == "DRIVER_BOOKING_STATUS_WEB_UPDATE" ||
+                event == "BUSY_DRIVER_UPDATE") {
+              if (payload != null) {
+                updateOrUpsertDriver(payload);
+                _scheduleDriverMarkerRefresh();
               }
-              if (driverData['booking_status'] == null) {
-                driverData['booking_status'] = 'Available';
+            } else if (event == "BUSY_DRIVER_REMOVE" ||
+                event == "JOB_COMPLETE" ||
+                event == "RECOVER") {
+              _scheduleDriversResync();
+            } else if (event == "DRIVER_LOGOUT") {
+              final driverId =
+              (payload?['driverId'] ?? payload?['id'])?.toString();
+              if (driverId != null) {
+                removeDriver(driverId);
+                _scheduleDriverMarkerRefresh();
               }
-              updateOrUpsertDriver(driverData);
-              _scheduleDriverMarkerRefresh();
             }
-          } else if (data['event'] == "DRIVER_LOGOUT") {
-            final driverId = (data['data']['driverId'] ?? data['data']['id'])?.toString();
-            if (driverId != null) {
-              removeDriver(driverId);
-              _scheduleDriverMarkerRefresh();
-            }
+          } catch (e) {
+            print("Driver busy socket parse error: $e");
           }
         },
-        onError: (error) => print("Driver busy socket error - url: $url - $error"),
+        onError: (error) =>
+            print("Driver busy socket error - url: $url - $error"),
         onDone: () {
           print("🔌 Driver busy socket disconnected - url: $url");
           _openSockets.remove(channel);
+          if (!identical(_busyDriverChannel, channel)) return;
           if (_socketsDisposed || generation != _socketGeneration) return;
           _busyDriverRetry?.cancel();
           _busyDriverRetry = Timer(_reconnectDelay, () {
@@ -642,12 +795,26 @@ class DashboardController extends GetxController {
     }
   }
 
+
+
+  /// Debounced API resync (event burst par API spam na ho)
+  Timer? _resyncTimer;
+  void _scheduleDriversResync() {
+    _resyncTimer?.cancel();
+    _resyncTimer = Timer(const Duration(milliseconds: 600), () {
+      if (_socketsDisposed) return;
+      getAllOnlineDrivers(clearExisting: true);
+    });
+  }
+
+
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> get all online drivers
   RxInt timerTick = 0.obs;
   Timer? timer;
 
+
   getAllOnlineDrivers({int? subsidiaryId, bool clearExisting = false}) async {
-    int? subId = subsidiaryId ?? selectSubsidiariesValue?.id;
+    int? subId = subsidiaryId ?? driverFilterSubsidiary?.id;
     Map<String, dynamic> queryParams = {
       "company_id": _companyId,
     };
@@ -660,11 +827,15 @@ class DashboardController extends GetxController {
       queryParameters: queryParams,
       sendCompanyId: true,
     );
-    if (response != null && response.statusCode == 200 && response.data != null) {
+    if (response != null &&
+        response.statusCode == 200 &&
+        response.data != null) {
       print(response.data);
       if (clearExisting) {
         onlineDriversList.clear();
         busyDriversList.clear();
+        // Master list bhi saaf, warna purane driver wapas merge ho jate hain
+        dashboardAllData?.drivers?.clear();
       }
 
       final List<dynamic>? loginDrivers = response.data['login_drivers'];
@@ -674,8 +845,12 @@ class DashboardController extends GetxController {
         for (var element in loginDrivers) {
           if (element is Map) {
             final driverMap = Map<String, dynamic>.from(element);
-            if (driverMap['driver_status'] == null) driverMap['driver_status'] = 'Available';
-            if (driverMap['booking_status'] == null) driverMap['booking_status'] = 'Available';
+            if (driverMap['driver_status'] == null) {
+              driverMap['driver_status'] = 'Available';
+            }
+            if (driverMap['booking_status'] == null) {
+              driverMap['booking_status'] = 'Available';
+            }
             updateOrUpsertDriver(driverMap);
           }
         }
@@ -701,6 +876,8 @@ class DashboardController extends GetxController {
       update();
     }
   }
+
+
 
   /// Image shown for a driver pin, by booking status (mirrors the driver
   /// panel's own mapping).
@@ -788,6 +965,7 @@ class DashboardController extends GetxController {
                     "activeDriver" ?
                 driver.driverStatus ??  driver.bookingStatus:
                 driver.bookingStatus ?? driver.driverStatus,
+
                 width: 70,
                 height: 70,
               ),
@@ -4646,6 +4824,9 @@ class DashboardController extends GetxController {
   /// as it goes. Reconnecting afterwards is just the usual connectToCli /
   /// connectToDriverLogin / connectToBusyDriver on the next login.
   Future<void> disposeSockets() async {
+    _resyncTimer?.cancel();
+    _resyncTimer = null;
+
     // Set before the first close: onDone can fire synchronously from
     // sink.close(), and the reconnect in connectToDriverLogin reads these.
     _socketsDisposed = true;

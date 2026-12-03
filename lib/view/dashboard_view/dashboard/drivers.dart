@@ -77,11 +77,11 @@ class _DriversViewState extends State<DriversView> {
     switch (index) {
       case 0: // reset_tv_outlined
         debugPrint("Header action: RESET");
-        _driverController.getAllOnlineDrivers();
+        _driverController.getAllOnlineDrivers(clearExisting: true);
         break;
       case 1: // refresh
         debugPrint("Header action: REFRESH");
-        _driverController.getAllOnlineDrivers();
+        _driverController.getAllOnlineDrivers(clearExisting: true);
         BotToast.showText(text: "Driver Refreshed");
         break;
       case 2: // visibility_off_sharp
@@ -102,10 +102,13 @@ class _DriversViewState extends State<DriversView> {
           builder: (_) => SendMessageAlert(),
         );
         break;
-      case 5: // share
+      case 5: // share  -> subsidiary filter ON/OFF
         showSubsidairy.value = !showSubsidairy.value;
-        debugPrint("Header action: SHARE");
+        // ON: selected subsidiary ke drivers, OFF: sab login drivers
+        _driverController.setDriverSubsidiaryFilter(showSubsidairy.value);
+        debugPrint("Header action: SHARE (subsidiary filter: ${showSubsidairy.value})");
         break;
+
       default:
         debugPrint("Header action: no handler for index $index");
     }
@@ -418,7 +421,7 @@ class _DriversViewState extends State<DriversView> {
 
                           padding: EdgeInsets.zero,
 
-                          value: controller.selectSubsidiariesValue,
+                          value: controller.driverFilterSubsidiary,
                           items: controller.dashboardAllData?.subsidiaries?.map((account) {
                             return DropdownMenuItem<DashboardSubsidiaryObject>(
                               value: account,
@@ -430,10 +433,14 @@ class _DriversViewState extends State<DriversView> {
                           }).toList() ?? [],
                           onTap: () => controller.dropDownShow.value = false,
                           onChanged: (v) {
-                            controller.selectSubsidiariesValue = v;
-                            controller.onSubsidiaryChanged(v?.id);
-                            controller.update();
+                            controller.setDriverSubsidiaryFilter(true, subsidiary: v);
                           },
+                          // onTap: () => controller.dropDownShow.value = false,
+                          // onChanged: (v) {
+                          //   controller.selectSubsidiariesValue = v;
+                          //   controller.onSubsidiaryChanged(v?.id);
+                          //   controller.update();
+                          // },
                         ),
                       ),
                     ),

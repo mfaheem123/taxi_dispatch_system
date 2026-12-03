@@ -276,6 +276,21 @@ class CustomerInvoiceController extends GetxController {
     getCustomerInvoiceByFilter(showToastOnEmpty: false);
   }
 
+  String calculateTotalCharges(dynamic booking) {
+    double parse(dynamic value) =>
+        double.tryParse(value?.toString() ?? "0") ?? 0.0;
+
+    double f = parse(booking.fares);
+    double pc = parse(booking.parkingCharges);
+    double wc = parse(booking.waitingCharges);
+    double edc = parse(booking.extraDropCharges);
+    double mg = parse(booking.meetAndGreet);
+    double cc = parse(booking.congestionCharges);
+
+    double total = f + pc + wc + edc + mg + cc;
+    return total.toStringAsFixed(2);
+  }
+
   /// editable cell
   void recalculateTotalRow(dynamic booking) {
     double parse(dynamic value) =>
@@ -290,7 +305,7 @@ class CustomerInvoiceController extends GetxController {
 
     double total = f + pc + wc + edc + mg + cc;
 
-    booking.totalCharges = total.toStringAsFixed(2);
+    booking.totalCharges = calculateTotalCharges(booking);
     update();
   }
 
@@ -332,7 +347,7 @@ class CustomerInvoiceController extends GetxController {
             'edc': item.extraDropCharges,
             'mg': item.meetAndGreet,
             'cc': item.congestionCharges,
-            'total': item.totalCharges,
+            'total': calculateTotalCharges(item),
           }[field]);
     });
   }
@@ -363,7 +378,7 @@ class CustomerInvoiceController extends GetxController {
     isCustomerInvoiceLoad = true;
     update();
 
-    String currentDate = "${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0 ')}".trim();
+    String currentDate = "${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')}".trim();
     String finalInvoiceDate = (customerInvoiceDateController == null || customerInvoiceDateController!.isEmpty)
         ? currentDate
         : customerInvoiceDateController!;
@@ -745,7 +760,7 @@ class CustomerInvoiceController extends GetxController {
         <td>£${edc.toStringAsFixed(2)}</td>
         <td>£${mg.toStringAsFixed(2)}</td>
         <td>£${cc.toStringAsFixed(2)}</td>
-        <td>£${total.toStringAsFixed(2)}</td>
+        <td>£${calculateTotalCharges(b)}</td>
       </tr>
     """;
     }
@@ -920,7 +935,7 @@ CC: CONGESTION CHARGES
         DoubleCellValue(edc),
         DoubleCellValue(mg),
         DoubleCellValue(cc),
-        DoubleCellValue(total),
+        DoubleCellValue(double.tryParse(calculateTotalCharges(b).toString()) ?? 0.0)
       ]);
     }
 
