@@ -78,31 +78,31 @@ const _kLabelTextStyle = TextStyle(
 /// label. Lives at top level so the dropdowns can be decorated from the same
 /// place as the text fields instead of drawing a look-alike box of their own.
 InputDecoration _kFieldDecoration() => InputDecoration(
-  isDense: true,
-  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-  // Focused fields tint their background. InputDecorator resolves fillColor
-  // against its own state set (which carries WidgetState.focused), so this
-  // covers every field, dropdown, the date field and the time field in one
-  // place. The unfocused value is white — the same as the card behind it —
-  // so nothing looks different until focus actually arrives.
-  filled: true,
-  fillColor: WidgetStateColor.resolveWith((states) =>
-  states.contains(WidgetState.focused) ? _kFocusFill : Colors.white),
-  hintStyle: _kHintTextStyle,
-  labelStyle: _kLabelTextStyle,
-  border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
-      borderSide: BorderSide(color: Colors.grey.withOpacity(0.7))),
-  enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
-      borderSide: BorderSide(color: Colors.grey.withOpacity(0.7))),
-  disabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
-      borderSide: BorderSide(color: Colors.grey.withOpacity(0.7))),
-  focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
-      borderSide: const BorderSide(color: _kPurple, width: 2)),
-);
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      // Focused fields tint their background. InputDecorator resolves fillColor
+      // against its own state set (which carries WidgetState.focused), so this
+      // covers every field, dropdown, the date field and the time field in one
+      // place. The unfocused value is white — the same as the card behind it —
+      // so nothing looks different until focus actually arrives.
+      filled: true,
+      fillColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.focused) ? _kFocusFill : Colors.white),
+      hintStyle: _kHintTextStyle,
+      labelStyle: _kLabelTextStyle,
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: BorderSide(color: Colors.grey.withOpacity(0.7))),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: BorderSide(color: Colors.grey.withOpacity(0.7))),
+      disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: BorderSide(color: Colors.grey.withOpacity(0.7))),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: _kPurple, width: 2)),
+    );
 
 const _kPurple = Color(0xFF312E81);
 
@@ -247,7 +247,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   // late final _rFare = TextEditingController(text: '4.9');
   bool get _isReturnJourney {
     final j =
-    controller.selectJourneyTypeValue?.journeyType?.toUpperCase().trim();
+        controller.selectJourneyTypeValue?.journeyType?.toUpperCase().trim();
     return j == 'R/N' || j == 'RETURN';
   }
 
@@ -384,18 +384,18 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                   controller.allAddressesData,
                                   controller.dashboardZoneValue,
                                   _controller.updateLocationValue.value ==
-                                      true ||
-                                      _controller.locationtypezoneModel ==
-                                          null
+                                              true ||
+                                          _controller.locationtypezoneModel ==
+                                              null
                                       ? []
                                       : _controller
-                                      .locationtypezoneModel!.zonesList!,
-                                      (v) => setState(() {
+                                          .locationtypezoneModel!.zonesList!,
+                                  (v) => setState(() {
                                     controller.dashboardZoneValue = v;
                                     controller.getFaresCalculation();
                                   }),
                                   isMobile,
-                                      (value) {
+                                  (value) {
                                     WidgetsBinding.instance
                                         .addPostFrameCallback((_) {
                                       if (value.isEmpty) {
@@ -408,7 +408,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                           searchingText: value);
                                     });
                                   },
-                                      (addr) =>
+                                  (addr) =>
                                       setState(() => _selectedPickup = addr),
                                   1,
                                   zoneLabel: (z) => z.name!,
@@ -420,7 +420,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     final pickupPolylineIndex = controller
                                         .polyLineMarkerInfo
                                         .indexWhere((e) =>
-                                    e.markerType == "PICKUP LOCATION");
+                                            e.markerType == "PICKUP LOCATION");
                                     if (pickupPolylineIndex >= 0) {
                                       controller.polyLineMarkerInfo
                                           .removeAt(pickupPolylineIndex);
@@ -438,7 +438,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     controller.clearViaIfNoPickupAndDrop();
                                     controller.totalDistance.value = "0.00";
                                     controller.totalTimeDuration.value =
-                                    "0 min";
+                                        "0 min";
                                     controller.fixedFare.value = "0";
                                     controller.returnFareValue = "0";
                                     controller.tempStoreViaMils = "0";
@@ -451,7 +451,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     controller.update();
                                   },
                                   notesController:
-                                  controller.pickUpNoteController,
+                                      controller.pickUpNoteController,
                                   addressFocusNode: _pickupFieldFocusNode,
                                   onCurrentLocation: () {
                                     controller.swapeToChangeLocation();
@@ -463,74 +463,75 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     padding: const EdgeInsets.only(top: 4),
                                     child: isMobile
                                         ? Column(
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                      children: [
-                                        _field('FL',
-                                            tab: 4.3,
-                                            controller: controller
-                                                .selectAirportController),
-                                        const SizedBox(height: 4),
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              _field('FL',
+                                                  tab: 4.3,
+                                                  controller: controller
+                                                      .selectAirportController),
+                                              const SizedBox(height: 4),
 
-                                        _field('ARP',
-                                            tab: 4.6,
-                                            controller: controller
-                                                .arrivalTimeController),
-                                        // _timeField('ARP',
-                                        //     tab: 4.6,
-                                        //     controller: controller
-                                        //         .arrivalTimeController,
-                                        //     onPicked: () => controller
-                                        //         .arrivalTimePicked = true),
-                                      ],
-                                    )
+                                              _field('ARP',
+                                                  tab: 4.6,
+                                                  controller: controller
+                                                      .arrivalTimeController),
+                                              // _timeField('ARP',
+                                              //     tab: 4.6,
+                                              //     controller: controller
+                                              //         .arrivalTimeController,
+                                              //     onPicked: () => controller
+                                              //         .arrivalTimePicked = true),
+                                            ],
+                                          )
                                         : Row(
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.center,
-                                      children: [
-                                        SizedBox(
-                                            width: _sz(_kLabelColumnWidth),
-                                            child: Row(
-                                                mainAxisSize:
-                                                MainAxisSize.min,
-                                                children: [
-                                                  Icon(Icons.circle,
-                                                      size: 9,
-                                                      color:
-                                                      Colors.green),
-                                                  const SizedBox(
-                                                      width: 6),
-                                                  Text("FL",
-                                                      style: const TextStyle(
-                                                          fontWeight:
-                                                          FontWeight
-                                                              .w700,
-                                                          fontSize:
-                                                          _fsLabel)),
-                                                ])),
-                                        const SizedBox(width: 2),
-                                        Expanded(
-                                          flex: 5,
-                                          child: _field('FL',
-                                              tab: 4.3,
-                                              controller: controller
-                                                  .selectAirportController),
-                                        ),
-                                        const SizedBox(width: _kFieldGap),
-                                        SizedBox(
-                                          width: _sz(200),
-                                          child: _field('ARP',
-                                              tab: 4.6,
-                                              controller: controller
-                                                  .arrivalTimeController),
-                                        ),
-                                        const SizedBox(width: _kFieldGap),
-                                        // SizedBox(
-                                        //   width: _sz(90),
-                                        //   child: const SizedBox(),
-                                        // ),
-                                      ],
-                                    ),
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.center,
+                                            children: [
+                                              SizedBox(
+                                                  width:
+                                                      _sz(_kLabelColumnWidth),
+                                                  child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Icon(Icons.circle,
+                                                            size: 9,
+                                                            color:
+                                                                Colors.green),
+                                                        const SizedBox(
+                                                            width: 6),
+                                                        Text("FL",
+                                                            style: const TextStyle(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                                fontSize:
+                                                                    _fsLabel)),
+                                                      ])),
+                                              const SizedBox(width: 2),
+                                              Expanded(
+                                                flex: 5,
+                                                child: _field('FL',
+                                                    tab: 4.3,
+                                                    controller: controller
+                                                        .selectAirportController),
+                                              ),
+                                              const SizedBox(width: _kFieldGap),
+                                              SizedBox(
+                                                width: _sz(200),
+                                                child: _field('ARP',
+                                                    tab: 4.6,
+                                                    controller: controller
+                                                        .arrivalTimeController),
+                                              ),
+                                              const SizedBox(width: _kFieldGap),
+                                              // SizedBox(
+                                              //   width: _sz(90),
+                                              //   child: const SizedBox(),
+                                              // ),
+                                            ],
+                                          ),
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -541,18 +542,18 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                   controller.allAddressesData,
                                   controller.dashboardDZoneValue,
                                   _controller.updateLocationValue.value ==
-                                      true ||
-                                      _controller.locationtypezoneModel ==
-                                          null
+                                              true ||
+                                          _controller.locationtypezoneModel ==
+                                              null
                                       ? []
                                       : _controller
-                                      .locationtypezoneModel!.zonesList!,
-                                      (v) => setState(() {
+                                          .locationtypezoneModel!.zonesList!,
+                                  (v) => setState(() {
                                     controller.dashboardDZoneValue = v;
                                     controller.getFaresCalculation();
                                   }),
                                   isMobile,
-                                      (value) {
+                                  (value) {
                                     WidgetsBinding.instance
                                         .addPostFrameCallback((_) {
                                       if (value.isEmpty) {
@@ -565,7 +566,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                           searchingText: value);
                                     });
                                   },
-                                      (addr) =>
+                                  (addr) =>
                                       setState(() => _selectedDrop = addr),
                                   4,
                                   zoneLabel: (z) => z.name!,
@@ -576,7 +577,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     final dropPolylineIndex = controller
                                         .polyLineMarkerInfo
                                         .indexWhere((e) =>
-                                    e.markerType == "DROP LOCATION");
+                                            e.markerType == "DROP LOCATION");
 
                                     if (dropPolylineIndex >= 0) {
                                       controller.polyLineMarkerInfo
@@ -600,7 +601,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     // controller.polyLineMarkerInfo.removeWhere((item) => item.markerType == "DROP LOCATION" || item.markerType == "Create Booking DROP LOCATION");
                                     controller.totalDistance.value = "0.00";
                                     controller.totalTimeDuration.value =
-                                    "0 min";
+                                        "0 min";
                                     controller.fixedFare.value = "0";
                                     controller.returnFareValue = "0";
                                     controller.tempStoreViaMils = "0";
@@ -613,9 +614,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     controller.update();
                                   },
                                   notesController:
-                                  controller.dropUpNoteController,
+                                      controller.dropUpNoteController,
                                   addressFocusNode:
-                                  controller.dropOffTextFieldFocusNode,
+                                      controller.dropOffTextFieldFocusNode,
                                   // The route button opens the via-points
                                   // dialog. PICK's swap button keeps calling
                                   // swapeToChangeLocation() — no branch on the
@@ -623,11 +624,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                   // both its glyph and its handler here.
                                   onCurrentLocation: () {
                                     if (controller
-                                        .pickupController.text.isEmpty && controller
-                                        .dropOffController.text.isEmpty) {
+                                            .pickupController.text.isEmpty &&
+                                        controller
+                                            .dropOffController.text.isEmpty) {
                                       BotToast.showText(
                                           text:
-                                          "Please write pickup and dropoff location");
+                                              "Please write pickup and dropoff location");
                                       return;
                                     }
                                     // No formController: this screen runs on
@@ -658,7 +660,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     tab: 10,
                                     controller: controller.mobileController,
                                     customers: controller.customerPhoneNumber
-                                        ?.customerInfo ??
+                                            ?.customerInfo ??
                                         const [],
                                     onChanged: (q) {
                                       if (q.trim().isEmpty) return;
@@ -703,25 +705,25 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                         ),
                                         style: ButtonStyle(
                                           backgroundColor:
-                                          WidgetStateProperty.all(_purple),
+                                              WidgetStateProperty.all(_purple),
                                           padding: WidgetStateProperty.all(
                                               EdgeInsets.zero),
                                           shape: WidgetStateProperty.all(
                                             RoundedRectangleBorder(
                                               borderRadius:
-                                              BorderRadius.circular(6),
+                                                  BorderRadius.circular(6),
                                             ),
                                           ),
                                           side: WidgetStateProperty.resolveWith(
-                                                  (states) {
-                                                if (states.contains(
-                                                    WidgetState.focused)) {
-                                                  return const BorderSide(
-                                                      color: Colors.white,
-                                                      width: 2);
-                                                }
-                                                return BorderSide.none;
-                                              }),
+                                              (states) {
+                                            if (states.contains(
+                                                WidgetState.focused)) {
+                                              return const BorderSide(
+                                                  color: Colors.white,
+                                                  width: 2);
+                                            }
+                                            return BorderSide.none;
+                                          }),
                                         ),
                                       ),
                                     ),
@@ -746,7 +748,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                       // focused/open value stays the accent.
                                       style: WebDatePickerStyle.of(context)
                                           .copyWith(
-                                          fieldTextColor: Colors.black),
+                                              fieldTextColor: Colors.black),
                                       // Unfocused / disabled border comes from
                                       // the form's own decoration (grey 0.7) —
                                       // the package default leaves it to the
@@ -754,24 +756,24 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                       decoration: _inputDecoration(),
                                       value: controller.pickUpDate,
                                       onChanged: (d) => setState(() {
-                                        controller.pickUpDate = d;
-                                        controller.pickUpDatePicked = true;
-                                      })),
+                                            controller.pickUpDate = d;
+                                            controller.pickUpDatePicked = true;
+                                          })),
                                   _timeField('Time',
                                       tab: 13,
                                       controller:
-                                      controller.pickUpTimeController,
+                                          controller.pickUpTimeController,
                                       onPicked: () =>
-                                      controller.pickUpTimePicked = true),
+                                          controller.pickUpTimePicked = true),
                                   _dropdown<JourneyTypeObject>(
                                       'Journey Type'.toUpperCase(),
                                       controller.selectJourneyTypeValue,
                                       controller
-                                          .dashboardAllData!.journeyTypes ??
+                                              .dashboardAllData!.journeyTypes ??
                                           const [], (v) {
                                     // 1. Validation check for pickup and dropoff locations
                                     if (controller
-                                        .pickupController.text.isNotEmpty &&
+                                            .pickupController.text.isNotEmpty &&
                                         controller.dropOffController.text
                                             .isNotEmpty) {
                                       setState(() {
@@ -816,7 +818,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                       // 3. Validation fail warning
                                       BotToast.showText(
                                           text:
-                                          "Please select pickup and drop location first");
+                                              "Please select pickup and drop location first");
                                     }
                                   }, 14,
                                       itemLabel: (p) => p.journeyType!,
@@ -827,13 +829,15 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                 ]),
                                 _grid(isMobile ? 1 : 4, [
                                   Obx(
-                                        () => _field(
+                                    () => _field(
                                       'No. of Passengers',
                                       tab: 16,
                                       prefix: Icons.person_outline,
                                       controller: controller.passController,
-                                      isError: controller.isPassengerError.value,
-                                      onChanged: (val) => controller.validatePassengerLimit(val),
+                                      isError:
+                                          controller.isPassengerError.value,
+                                      onChanged: (val) => controller
+                                          .validatePassengerLimit(val),
                                       inputFormatters: [
                                         FilteringTextInputFormatter.digitsOnly,
                                         LengthLimitingTextInputFormatter(2),
@@ -857,7 +861,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     controller.selectAccountValue,
                                     controller.dashboardAccountData?.accounts ??
                                         const [],
-                                        (v) {
+                                    (v) {
                                       setState(() {
                                         controller.selectAccountValue = v;
                                         controller.selectDepartmentData = null;
@@ -870,7 +874,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                           v!.information!.trim().isNotEmpty) {
                                         showDialog(
                                           context: context,
-                                          builder: (context) => AccountDetailsAlert(
+                                          builder: (context) =>
+                                              AccountDetailsAlert(
                                             information: v.information,
                                           ),
                                         );
@@ -890,13 +895,17 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                 const SizedBox(height: 4),
                                 _grid(isMobile ? 1 : (isTablet ? 2 : 4), [
                                   if (controller.selectAccountValue != null &&
-                                      controller.selectAccountValue!.departments != null &&
-                                      controller.selectAccountValue!.departments!.isNotEmpty)
+                                      controller.selectAccountValue!
+                                              .departments !=
+                                          null &&
+                                      controller.selectAccountValue!
+                                          .departments!.isNotEmpty)
                                     _dropdown<DepartmentObject>(
                                       'Select Department',
                                       controller.selectDepartmentData,
-                                      controller.selectAccountValue!.departments!,
-                                          (v) => setState(() {
+                                      controller
+                                          .selectAccountValue!.departments!,
+                                      (v) => setState(() {
                                         controller.selectDepartmentData = v;
                                         controller.update();
                                       }),
@@ -904,33 +913,46 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                       itemLabel: (p) => p.name ?? "",
                                     ),
                                   if (controller.selectAccountValue != null &&
-                                      controller.selectAccountValue!.hasEscort == true)
+                                      controller
+                                              .selectAccountValue!.hasEscort ==
+                                          true)
                                     _dropdown<Escorts>(
                                       'Select Escort',
                                       controller.selectEscortValue,
                                       controller.escortList,
-                                          (v) => setState(() =>
-                                      controller.selectEscortValue = v),
+                                      (v) => setState(() =>
+                                          controller.selectEscortValue = v),
                                       _isReturnJourney ? 35 : 21,
-                                      itemLabel: (e) => (e.name ?? '').toUpperCase(),
+                                      itemLabel: (e) =>
+                                          (e.name ?? '').toUpperCase(),
                                     ),
                                   if (controller.selectAccountValue != null &&
-                                      (controller.selectAccountValue!.hasOrderNumber == true ||
-                                          (controller.selectAccountValue!.orderNumbers != null &&
-                                              controller.selectAccountValue!.orderNumbers!.isNotEmpty)))
+                                      (controller.selectAccountValue!
+                                                  .hasOrderNumber ==
+                                              true ||
+                                          (controller.selectAccountValue!
+                                                      .orderNumbers !=
+                                                  null &&
+                                              controller.selectAccountValue!
+                                                  .orderNumbers!.isNotEmpty)))
                                     _dropdown<dynamic>(
                                       'ORDER',
                                       controller.selectOrderValue,
-                                      controller.selectAccountValue?.orderNumbers ?? [],
-                                          (v) => setState(() =>
-                                      controller.selectOrderValue = v),
+                                      controller.selectAccountValue
+                                              ?.orderNumbers ??
+                                          [],
+                                      (v) => setState(() =>
+                                          controller.selectOrderValue = v),
                                       _isReturnJourney ? 35.5 : 22,
                                       itemLabel: (p) => p is Map
-                                          ? (p['order_number']?.toString() ?? '')
+                                          ? (p['order_number']?.toString() ??
+                                              '')
                                           : p.toString(),
                                     ),
                                   if (controller.selectAccountValue != null &&
-                                      controller.selectAccountValue!.hasBookedBy == true)
+                                      controller.selectAccountValue!
+                                              .hasBookedBy ==
+                                          true)
                                     _field(
                                       'BY',
                                       tab: _isReturnJourney ? 35.8 : 23,
@@ -941,7 +963,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     'Vehicle Type',
                                     controller.selectVehicleValue,
                                     controller.dashboardAllData!.vehicleTypes!,
-                                        (v) => setState(() {
+                                    (v) => setState(() {
                                       controller.selectVehicleValue = v;
 
                                       // Auto fill passenger count from API
@@ -963,18 +985,15 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                       'Pay By',
                                       controller.selectPaymentTypeValue,
                                       controller
-                                          .dashboardAllData!.paymentTypes ??
+                                              .dashboardAllData!.paymentTypes ??
                                           const [],
-                                          (v) => setState(() => controller
+                                      (v) => setState(() => controller
                                           .selectPaymentTypeValue = v),
                                       _isReturnJourney ? 37 : 25,
                                       itemLabel: (p) => p.name!,
                                       allowUnselect: false),
-
-
-
                                   _field('FARE',
-                                      tab:       _isReturnJourney ? 38 : 26,
+                                      tab: _isReturnJourney ? 38 : 26,
                                       prefix: Icons.currency_pound,
                                       controller: controller.slugController),
                                 ]),
@@ -1064,14 +1083,14 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   void _clearTwoWayData(DashboardController ctrl, {bool recalcRoute = false}) {
     // Remove two-way polyline markers
     ctrl.polyLineMarkerInfo.removeWhere(
-          (e) =>
-      e.markerType == "PICKUP TWO WAY LOCATION" ||
+      (e) =>
+          e.markerType == "PICKUP TWO WAY LOCATION" ||
           e.markerType == "DROP TWO WAY LOCATION",
     );
     // Remove two-way map markers
     ctrl.markers.removeWhere(
-          (m) =>
-      m.type == "pickup two way" ||
+      (m) =>
+          m.type == "pickup two way" ||
           m.type == "dropOff two way" ||
           m.type == "via with return",
     );
@@ -1113,19 +1132,19 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             _controller.updateLocationValue.value == true
                 ? []
                 : _controller.locationtypezoneModel!.zonesList!,
-                (v) => setState(() {
-              controller.dashboardRNZoneValue = v;
-              _controller.RNzoneValue = v;
-              controller.getFaresCalculation();
-            }),
+            (v) => setState(() {
+                  controller.dashboardRNZoneValue = v;
+                  _controller.RNzoneValue = v;
+                  controller.getFaresCalculation();
+                }),
             isMobile,
-                (value) {
+            (value) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 controller.onChangeHandler(
                     fieldName: "PICKUP TWO WAY LOCATION", searchingText: value);
               });
             },
-                (addr) {
+            (addr) {
               setState(() => _selectedDrop = addr);
             },
             20,
@@ -1154,10 +1173,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               controller.isAirportResponseReturn.value = false;
               // controller.dropOffTwoWayController.clear();
               controller.polyLineMarkerInfo.removeWhere(
-                      (item) => item.markerType == "PICKUP TWO WAY LOCATION");
+                  (item) => item.markerType == "PICKUP TWO WAY LOCATION");
               if (controller.markers is List<CustomMarker>) {
                 controller.markers.removeWhere(
-                        (marker) => marker.type == "PICKUP TWO WAY LOCATION");
+                    (marker) => marker.type == "PICKUP TWO WAY LOCATION");
               }
               // controller.tempStoreReturnMils = null;
               // controller.fixedFare.value = "0";
@@ -1183,59 +1202,59 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             padding: const EdgeInsets.only(top: 4),
             child: isMobile
                 ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _field('FL',
-                    tab: 23.3,
-                    controller: controller.selectAirportControllerReturn),
-                const SizedBox(height: 4),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _field('FL',
+                          tab: 23.3,
+                          controller: controller.selectAirportControllerReturn),
+                      const SizedBox(height: 4),
 
-                _field('ARP',
-                    tab: 23.6,
-                    controller: controller.arrivalReturnTimeController),
-                // _timeField('ARP',
-                //     tab: 22.6,
-                //     controller: controller
-                //         .arrivalReturnTimeController,
-                //     onPicked: () =>
-                //         controller.arrivalReturnTimePicked = true),
-              ],
-            )
+                      _field('ARP',
+                          tab: 23.6,
+                          controller: controller.arrivalReturnTimeController),
+                      // _timeField('ARP',
+                      //     tab: 22.6,
+                      //     controller: controller
+                      //         .arrivalReturnTimeController,
+                      //     onPicked: () =>
+                      //         controller.arrivalReturnTimePicked = true),
+                    ],
+                  )
                 : Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(
-                    width: _sz(_kLabelColumnWidth),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.circle, size: 9, color: Colors.green),
-                      const SizedBox(width: 6),
-                      Text("FL",
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: _fsLabel)),
-                    ])),
-                const SizedBox(width: 2),
-                Expanded(
-                  flex: 5,
-                  child: _field('FL',
-                      tab: 23.3,
-                      controller:
-                      controller.selectAirportControllerReturn),
-                ),
-                const SizedBox(width: _kFieldGap),
-                SizedBox(
-                  width: _sz(200),
-                  child: _field('ARP',
-                      tab: 23.6,
-                      controller: controller.arrivalReturnTimeController),
-                ),
-                const SizedBox(width: _kFieldGap),
-                // SizedBox(
-                //   width: _sz(90),
-                //   child: const SizedBox(),
-                // ),
-              ],
-            ),
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                          width: _sz(_kLabelColumnWidth),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.circle, size: 9, color: Colors.green),
+                            const SizedBox(width: 6),
+                            Text("FL",
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: _fsLabel)),
+                          ])),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        flex: 5,
+                        child: _field('FL',
+                            tab: 23.3,
+                            controller:
+                                controller.selectAirportControllerReturn),
+                      ),
+                      const SizedBox(width: _kFieldGap),
+                      SizedBox(
+                        width: _sz(200),
+                        child: _field('ARP',
+                            tab: 23.6,
+                            controller: controller.arrivalReturnTimeController),
+                      ),
+                      const SizedBox(width: _kFieldGap),
+                      // SizedBox(
+                      //   width: _sz(90),
+                      //   child: const SizedBox(),
+                      // ),
+                    ],
+                  ),
           ),
         ),
         const SizedBox(height: 4),
@@ -1248,17 +1267,17 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             _controller.updateLocationValue.value == true
                 ? []
                 : _controller.locationtypezoneModel!.zonesList!,
-                (v) => setState(() {
-              controller.dashboardRN1ZoneValue = v;
-              _controller.RN1zoneValue = v;
-              controller.getFaresCalculation();
-            }),
+            (v) => setState(() {
+                  controller.dashboardRN1ZoneValue = v;
+                  _controller.RN1zoneValue = v;
+                  controller.getFaresCalculation();
+                }),
             isMobile,
-                (value) {
+            (value) {
               controller.onChangeHandler(
                   fieldName: "DROP TWO WAY LOCATION", searchingText: value);
             },
-                (addr) {
+            (addr) {
               setState(() => _selectedDrop = addr);
             },
             24,
@@ -1268,6 +1287,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             onPressed: () {
               FocusScope.of(Get.context!)
                   .requestFocus(controller.dropOffTwoWayTextFieldFocusNode);
+
               ///-------------///
               final dropPolylineIndex = controller.polyLineMarkerInfo
                   .indexWhere((e) => e.markerType == "DROP TWO WAY LOCATION");
@@ -1338,9 +1358,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               decoration: _inputDecoration(),
               value: controller.pickUpDateReturn,
               onChanged: (d) => setState(() {
-                controller.pickUpDateReturn = d;
-                controller.pickUpDateReturnPicked = true;
-              })),
+                    controller.pickUpDateReturn = d;
+                    controller.pickUpDateReturnPicked = true;
+                  })),
           _timeField('R/Time',
               tab: 29,
               controller: controller.pickUpTimeControllerReturn,
@@ -1354,125 +1374,130 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         const SizedBox(height: 6),
         isMobile
             ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _addReturnFareCheckbox(),
-          const SizedBox(height: 8),
-          _dropdown<DashboardVehicleTypeObject>(
-            'Select R/VEH',
-            controller.selectVehicleValueReturn,
-            controller.dashboardAllData!.vehicleTypes!,
-                (v) {
-              print('tap 01');
-              setState(() async {
-                print('tap 02');
-                // controller.selectVehicleValueReturn = v;
-                if (v == null) return;
-
-                print('tap 03');
-                controller.selectVehicleValueReturn = v;
-                controller.dropDownShow.value = false;
-                controller.getFaresCalculation();
-
-                // // Jab user khud badlega tab naye wale ki ID direct jayegi
-                // final fare = await getActiveFareForVehicle(
-                //   controller.dashboardAllData!.fareConfigurations!,
-                //   v.id!,
-                // );
-                // print('tap 04');
-                // if (fare != null) {
-                //   print('Vehicle: ${fare.vehicleTypeName} → Fare: ${fare.minimumFares}');
-                //   controller.getFaresCalculation();
-                //   print('tap 05');
-                //   double inttt = (double.parse(controller.totalDistance.value) - double.parse(fare.minimumMiles.toString()));
-                //   controller.fixedFare.value = (inttt * double.parse(fare.minimumFares.toString())).toString();
-                //   print('tap 06');
-                // } else {
-                //   print('tap 07');
-                //   print('No active fare found for this vehicle');
-                // }
-                print('tap 08');
-                controller.update();
-              });
-            },
-            32,
-            itemLabel: (p) => p.name!,
-            allowUnselect: false,
-          ),
-          const SizedBox(height: 8),
-          _dropdown<DashboardDriverObject>(
-            'Select R/DRV',
-            controller.selectDriverValueReturn,
-            controller.dashboardAllData?.drivers ?? const [],
-                (v) {
-              // Direct call karein, setState ke andar wraps na karein
-              controller.checkDriverSinBinStatus(v, isReturn: true);
-            },
-            33,
-            itemLabel: (p) => p.name ?? '',
-          ),
-        ])
-            : Row(children: [
-          _addReturnFareCheckbox(),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _dropdown<DashboardVehicleTypeObject>(
-              'Select R/VEH',
-              controller.selectVehicleValueReturn,
-              controller.dashboardAllData!.vehicleTypes!,
+                _addReturnFareCheckbox(),
+                const SizedBox(height: 8),
+                _dropdown<DashboardVehicleTypeObject>(
+                  'Select R/VEH',
+                  controller.selectVehicleValueReturn,
+                  controller.dashboardAllData!.vehicleTypes!,
                   (v) {
-                print('tap 01');
-                setState(() async {
-                  print('tap 02');
-                  // controller.selectVehicleValueReturn = v;
-                  if (v == null) return;
+                    print('tap 01');
+                    setState(() async {
+                      print('tap 02');
+                      // controller.selectVehicleValueReturn = v;
+                      if (v == null) return;
 
-                  print('tap 03');
-                  controller.selectVehicleValueReturn = v;
-                  controller.getFaresCalculation();
+                      print('tap 03');
+                      controller.selectVehicleValueReturn = v;
+                      controller.dropDownShow.value = false;
+                      controller.getFaresCalculation();
 
-                  controller.dropDownShow.value = false;
-                  //
-                  //   // Jab user khud badlega tab naye wale ki ID direct jayegi
-                  //   final fare = await getActiveFareForVehicle(
-                  //     controller.dashboardAllData!.fareConfigurations!,
-                  //     v.id!,
-                  //   );
-                  //   print('tap 04');
-                  //   if (fare != null) {
-                  //     print('Vehicle: ${fare.vehicleTypeName} → Fare: ${fare.minimumFares}');
-                  //     controller.getFaresCalculation();
-                  //     print('tap 05');
-                  //     double inttt = (double.parse(controller.totalDistance.value) - double.parse(fare.minimumMiles.toString()));
-                  //     controller.fixedFare.value = (inttt * double.parse(fare.minimumFares.toString())).toString();
-                  //     print('tap 06');
-                  //   } else {
-                  //     print('tap 07');
-                  //     print('No active fare found for this vehicle');
-                  //   }
-                  //   print('tap 08');
-                  //   controller.update();
-                });
-              },
-              32,
-              itemLabel: (p) => p.name!,
-              allowUnselect: false,
-            ),
-          ),
-          const SizedBox(width: 12),
-    Expanded(
-    child: GetBuilder<DashboardController>(
-    builder: (controller) {
-    return _dropdown<DashboardDriverObject>(
-    'Select R/DRV',
-    controller.selectDriverValueReturn, // Jab ye null hoga to Hint Text dikhega
-    controller.dashboardAllData?.drivers ?? const [],
-    (v) => controller.checkDriverSinBinStatus(v, isReturn: true), // Directly call method
-    33,
-    itemLabel: (p) => p.name ?? '',
-    );
-    },
-    ),
-    ),
-        ]),
+                      // // Jab user khud badlega tab naye wale ki ID direct jayegi
+                      // final fare = await getActiveFareForVehicle(
+                      //   controller.dashboardAllData!.fareConfigurations!,
+                      //   v.id!,
+                      // );
+                      // print('tap 04');
+                      // if (fare != null) {
+                      //   print('Vehicle: ${fare.vehicleTypeName} → Fare: ${fare.minimumFares}');
+                      //   controller.getFaresCalculation();
+                      //   print('tap 05');
+                      //   double inttt = (double.parse(controller.totalDistance.value) - double.parse(fare.minimumMiles.toString()));
+                      //   controller.fixedFare.value = (inttt * double.parse(fare.minimumFares.toString())).toString();
+                      //   print('tap 06');
+                      // } else {
+                      //   print('tap 07');
+                      //   print('No active fare found for this vehicle');
+                      // }
+                      print('tap 08');
+                      controller.update();
+                    });
+                  },
+                  32,
+                  itemLabel: (p) => p.name!,
+                  allowUnselect: false,
+                ),
+                const SizedBox(height: 8),
+                _dropdown<DashboardDriverObject>(
+                  'Select R/DRV',
+                  controller.selectDriverValueReturn,
+                  controller.dashboardAllData?.drivers ?? const [],
+                  (v) {
+                    // Direct call karein, setState ke andar wraps na karein
+                    controller.checkDriverSinBinStatus(v, isReturn: true);
+                  },
+                  33,
+                  itemLabel: (p) => p.name ?? '',
+                ),
+              ])
+            : Row(children: [
+                _addReturnFareCheckbox(),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _dropdown<DashboardVehicleTypeObject>(
+                    'Select R/VEH',
+                    controller.selectVehicleValueReturn,
+                    controller.dashboardAllData!.vehicleTypes!,
+                    (v) {
+                      print('tap 01');
+                      setState(() async {
+                        print('tap 02');
+                        // controller.selectVehicleValueReturn = v;
+                        if (v == null) return;
+
+                        print('tap 03');
+                        controller.selectVehicleValueReturn = v;
+                        controller.getFaresCalculation();
+
+                        controller.dropDownShow.value = false;
+                        //
+                        //   // Jab user khud badlega tab naye wale ki ID direct jayegi
+                        //   final fare = await getActiveFareForVehicle(
+                        //     controller.dashboardAllData!.fareConfigurations!,
+                        //     v.id!,
+                        //   );
+                        //   print('tap 04');
+                        //   if (fare != null) {
+                        //     print('Vehicle: ${fare.vehicleTypeName} → Fare: ${fare.minimumFares}');
+                        //     controller.getFaresCalculation();
+                        //     print('tap 05');
+                        //     double inttt = (double.parse(controller.totalDistance.value) - double.parse(fare.minimumMiles.toString()));
+                        //     controller.fixedFare.value = (inttt * double.parse(fare.minimumFares.toString())).toString();
+                        //     print('tap 06');
+                        //   } else {
+                        //     print('tap 07');
+                        //     print('No active fare found for this vehicle');
+                        //   }
+                        //   print('tap 08');
+                        //   controller.update();
+                      });
+                    },
+                    32,
+                    itemLabel: (p) => p.name!,
+                    allowUnselect: false,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: GetBuilder<DashboardController>(
+                    builder: (controller) {
+                      final availableReturnDrivers = List<DashboardDriverObject>.from(controller.onlineDriversList);
+                      if (controller.selectDriverValueReturn != null &&
+                          !availableReturnDrivers.any((d) => d.id == controller.selectDriverValueReturn!.id)) {
+                        availableReturnDrivers.insert(0, controller.selectDriverValueReturn!);
+                      }
+                      return     _dropdown<DashboardDriverObject>(
+                        'Select R/DRV',
+                        controller.selectDriverValueReturn,
+                        availableReturnDrivers, // <--- Sirf online/available drivers
+                            (v) => controller.checkDriverSinBinStatus(v, isReturn: true),
+                        33,
+                        itemLabel: (p) => p.name ?? '',
+                      );
+                    },
+                  ),
+                ),
+              ]),
       ],
     );
   }
@@ -1509,9 +1534,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     // (order 1). Without an explicit order OrderedTraversalPolicy pushes these
     // InkWells behind every numbered field, i.e. to the end of the form.
     Widget tab(String label,
-        {required double order,
-          bool active = false,
-          VoidCallback? onTap}) =>
+            {required double order,
+            bool active = false,
+            VoidCallback? onTap}) =>
         Padding(
           padding: const EdgeInsets.only(right: 6),
           child: Material(
@@ -1526,7 +1551,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   mouseCursor: SystemMouseCursors.click,
                   child: Container(
                     padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
                       color: active ? _purple : Colors.white,
                       border: Border.all(color: active ? _purple : _border),
@@ -1560,40 +1585,35 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 children: [
                   tab('BOOKING', order: 0.1, active: true, onTap: () {}),
                   tab('+ Multi Reservation (F8)', order: 0.2, onTap: () {
-
-                    if (controller
-                        .pickupController.text.isEmpty && controller
-                        .dropOffController.text.isEmpty) {
+                    if (controller.pickupController.text.isEmpty &&
+                        controller.dropOffController.text.isEmpty) {
                       BotToast.showText(
-                          text:
-                          "Please write pickup and dropoff location");
+                          text: "Please write pickup and dropoff location");
                       return;
                     }
                     DashboardF8Alert.show();
                   }),
                   tab('+ Vehicles (F9)', order: 0.3, onTap: () {
-                    if (controller
-                        .pickupController.text.isEmpty && controller
-                        .dropOffController.text.isEmpty) {
+                    if (controller.pickupController.text.isEmpty &&
+                        controller.dropOffController.text.isEmpty) {
                       BotToast.showText(
-                          text:
-                          "Please write pickup and dropoff location");
+                          text: "Please write pickup and dropoff location");
                       return;
                     }
                     DashboardF9Alert.show();
                   }),
                   tab('Via (${controller.viaPoints.length})', order: 0.4,
                       onTap: () {
-                        if (controller.pickupController.text.isNotEmpty
+                    if (controller.pickupController.text.isNotEmpty
                         // &&    controller.dropOffController.text.isNotEmpty
                         ) {
-                          showDialog(
-                              context: context, builder: (_) => ViaLocation());
-                        } else {
-                          BotToast.showText(
-                              text: "Please write pickup and dropoff location");
-                        }
-                      }),
+                      showDialog(
+                          context: context, builder: (_) => ViaLocation());
+                    } else {
+                      BotToast.showText(
+                          text: "Please write pickup and dropoff location");
+                    }
+                  }),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     child: Text(
@@ -1612,13 +1632,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         null,
                         controller.selectSubsidiariesValue,
                         controller.dashboardAllData?.subsidiaries ?? const [],
-                            (v) {
-                          if (v == null) return;
-                          setState(() {
-                            controller.selectSubsidiariesValue = v;
-                            controller.getAccountData(subsidiariesId: v.id);
-                          });
-                        }, 1, itemLabel: (p) => p.name ?? '', allowUnselect: false),
+                        (v) {
+                      if (v == null) return;
+                      setState(() {
+                        controller.selectSubsidiariesValue = v;
+                        controller.getAccountData(subsidiariesId: v.id);
+                      });
+                    }, 1, itemLabel: (p) => p.name ?? '', allowUnselect: false),
                   ),
                 ]),
           ),
@@ -1630,39 +1650,39 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
 // ────────── location row
   Widget _locationRow<T>(
-      String label,
-      Color dot,
-      TextEditingController controller,
-      List<AllAddressesModel> addresses,
-      T? zone,
-      List<T> zoneItems,
-      ValueChanged<T?> onZone,
-      bool isMobile,
-      ValueChanged<String>? onChanged,
-      ValueChanged<AllAddressesModel>? onAddressSelected,
-      int tabBase, {
-        String Function(T)? zoneLabel,
-        // The fieldName this row searches under (e.g. "PICKUP LOCATION"); the
-        // loader in front of the text shows while that search is running.
-        String? searchFieldName,
-        VoidCallback? onCurrentLocation,
-        ValueChanged<int>? onPickIndex,
-        TextEditingController? notesController, // ← notes field controller
-        VoidCallback? onPressed,
-        FocusNode? addressFocusNode, // ← lets F2 focus the PICKUP field
-        // The glyph on the button at the end of the field. PICK carries the
-        // swap arrows; DROP carries Icons.route — the two pins joined by
-        // a winding path. Both still run [onCurrentLocation], so each row picks
-        // its glyph and its handler together at the call site.
-        IconData actionIcon = Icons.swap_vert,
-        String actionTooltip = 'Use current location',
-      }) {
+    String label,
+    Color dot,
+    TextEditingController controller,
+    List<AllAddressesModel> addresses,
+    T? zone,
+    List<T> zoneItems,
+    ValueChanged<T?> onZone,
+    bool isMobile,
+    ValueChanged<String>? onChanged,
+    ValueChanged<AllAddressesModel>? onAddressSelected,
+    int tabBase, {
+    String Function(T)? zoneLabel,
+    // The fieldName this row searches under (e.g. "PICKUP LOCATION"); the
+    // loader in front of the text shows while that search is running.
+    String? searchFieldName,
+    VoidCallback? onCurrentLocation,
+    ValueChanged<int>? onPickIndex,
+    TextEditingController? notesController, // ← notes field controller
+    VoidCallback? onPressed,
+    FocusNode? addressFocusNode, // ← lets F2 focus the PICKUP field
+    // The glyph on the button at the end of the field. PICK carries the
+    // swap arrows; DROP carries Icons.route — the two pins joined by
+    // a winding path. Both still run [onCurrentLocation], so each row picks
+    // its glyph and its handler together at the call site.
+    IconData actionIcon = Icons.swap_vert,
+    String actionTooltip = 'Use current location',
+  }) {
     final tag = Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.circle, size: 9, color: dot),
       const SizedBox(width: 6),
       Text(label,
           style:
-          const TextStyle(fontWeight: FontWeight.w700, fontSize: _fsLabel)),
+              const TextStyle(fontWeight: FontWeight.w700, fontSize: _fsLabel)),
     ]);
     final address = FocusTraversalOrder(
       order: NumericFocusOrder((tabBase + 1).toDouble()),
@@ -1684,9 +1704,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         fallbackFocusNode: _shortcutFocusNode,
         decoration: _inputDecoration().copyWith(
           contentPadding:
-          const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
           suffixIconConstraints:
-          const BoxConstraints(minWidth: 60, minHeight: 32),
+              const BoxConstraints(minWidth: 60, minHeight: 32),
           suffixIcon: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             mainAxisSize: MainAxisSize.min,
@@ -1697,21 +1717,21 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               // between the address field and the zone dropdown (tabBase + 2).
               controller.text.isNotEmpty
                   ? FocusTraversalOrder(
-                order: NumericFocusOrder(tabBase + 1.3),
-                child: GlowFocus(
-                  radius: 14,
-                  child: IconButton(
-                    tooltip: 'Clear',
-                    onPressed: onPressed,
-                    icon: const Icon(Icons.close,
-                        size: 16, color: Colors.grey),
-                    padding: EdgeInsets.zero,
-                    constraints:
-                    const BoxConstraints(minWidth: 28, minHeight: 28),
-                    splashRadius: 16,
-                  ),
-                ),
-              )
+                      order: NumericFocusOrder(tabBase + 1.3),
+                      child: GlowFocus(
+                        radius: 14,
+                        child: IconButton(
+                          tooltip: 'Clear',
+                          onPressed: onPressed,
+                          icon: const Icon(Icons.close,
+                              size: 16, color: Colors.grey),
+                          padding: EdgeInsets.zero,
+                          constraints:
+                              const BoxConstraints(minWidth: 28, minHeight: 28),
+                          splashRadius: 16,
+                        ),
+                      ),
+                    )
                   : const SizedBox.shrink(),
               FocusTraversalOrder(
                 order: NumericFocusOrder(tabBase + 1.6),
@@ -1723,7 +1743,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     icon: Icon(actionIcon, size: 16, color: Colors.grey),
                     padding: EdgeInsets.zero,
                     constraints:
-                    const BoxConstraints(minWidth: 28, minHeight: 28),
+                        const BoxConstraints(minWidth: 28, minHeight: 28),
                     splashRadius: 16,
                   ),
                 ),
@@ -1752,8 +1772,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         color: _purple,
       ),
     );
-    final loader = Obx(
-            () => isSearching() ? spinner : const SizedBox.shrink());
+    final loader = Obx(() => isSearching() ? spinner : const SizedBox.shrink());
     // Desktop slot: animates open to _kLoaderSlotWidth while searching and
     // back to 0 after, so the address field shrinks a little for the loader
     // and gets its full width back once results land. OverflowBox keeps the
@@ -1842,7 +1861,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         // the leftover width.
         SizedBox(width: _sz(110), child: zoneDd),
         const SizedBox(width: _kFieldGap),
-        SizedBox(width: _sz(90), child: notes), // gave the field a bounded width
+        SizedBox(width: _sz(90), child: notes),
+        // gave the field a bounded width
       ],
     );
   }
@@ -1857,10 +1877,14 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     if (controller.meetGreetController.text.trim().isNotEmpty) count++;
     if (controller.companyPriceController.text.trim().isNotEmpty) count++;
     if (controller.returnCompanyPriceController.text.trim().isNotEmpty) count++;
-    if (controller.parkingChargesReturnController.text.trim().isNotEmpty) count++;
-    if (controller.congestionChargesReturnController.text.trim().isNotEmpty) count++;
-    if (controller.waitingChargesReturnController.text.trim().isNotEmpty) count++;
-    if (controller.extraDropChargesReturnController.text.trim().isNotEmpty) count++;
+    if (controller.parkingChargesReturnController.text.trim().isNotEmpty)
+      count++;
+    if (controller.congestionChargesReturnController.text.trim().isNotEmpty)
+      count++;
+    if (controller.waitingChargesReturnController.text.trim().isNotEmpty)
+      count++;
+    if (controller.extraDropChargesReturnController.text.trim().isNotEmpty)
+      count++;
     if (controller.meetGreetReturnController.text.trim().isNotEmpty) count++;
     count += controller.driversList.length;
     count += controller.selectedBookingAttributes.length;
@@ -1880,10 +1904,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   int get _extraInfoBadgeCount {
     int count = controller.controllerAlert.length;
-    if (controller.specialRequirementsController.text.trim().isNotEmpty) count++;
-    if (controller.specialRequirementsReturnController.text.trim().isNotEmpty) count++;
+    if (controller.specialRequirementsController.text.trim().isNotEmpty)
+      count++;
+    if (controller.specialRequirementsReturnController.text.trim().isNotEmpty)
+      count++;
     if (controller.controllerNoteController.text.trim().isNotEmpty) count++;
-    if (controller.controllerNoteReturnController.text.trim().isNotEmpty) count++;
+    if (controller.controllerNoteReturnController.text.trim().isNotEmpty)
+      count++;
     return count;
   }
 
@@ -1898,7 +1925,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   // ────────── comms + luggage (PASS=22, LUGG=23, SLUGG=24)
   Widget _commsAndLuggageRow(bool isMobile) {
     Widget checkbox(String label, bool value, ValueChanged<bool?> onChanged,
-        {required num tab}) =>
+            {required num tab}) =>
         FocusTraversalOrder(
           order: NumericFocusOrder(tab.toDouble()),
           child: GlowFocus(
@@ -1922,10 +1949,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         );
 
     Widget iconBtn(IconData icon,
-        {VoidCallback? onPressed,
-        required num tab,
-        bool hasBadge = false,
-        int? badgeCount}) =>
+            {VoidCallback? onPressed,
+            required num tab,
+            bool hasBadge = false,
+            int? badgeCount}) =>
         FocusTraversalOrder(
           order: NumericFocusOrder(tab.toDouble()),
           child: GlowFocus(
@@ -1970,7 +1997,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                       right: -4,
                       child: Container(
                         padding: (badgeCount != null && badgeCount > 0)
-                            ? const EdgeInsets.symmetric(horizontal: 4, vertical: 1)
+                            ? const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 1)
                             : const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: Colors.red,
@@ -2019,11 +2047,17 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               // and 21, which are the Vehicle Type and Department dropdowns in the
               // row above — a duplicate order leaves the relative position of the
               // colliding pair up to a geometry tie-break instead of to us.
-              checkbox('SMS', controller.smsCheckbox.value,
-                      (v) => setState(() => controller.smsCheckbox.value = v ?? false),
+              checkbox(
+                  'SMS',
+                  controller.smsCheckbox.value,
+                  (v) =>
+                      setState(() => controller.smsCheckbox.value = v ?? false),
                   tab: _isReturnJourney ? 38.2 : 26.1),
-              checkbox('EMAIL', controller.emailCheckbox.value,
-                      (v) => setState(() => controller.emailCheckbox.value = v ?? false),
+              checkbox(
+                  'EMAIL',
+                  controller.emailCheckbox.value,
+                  (v) => setState(
+                      () => controller.emailCheckbox.value = v ?? false),
                   tab: _isReturnJourney ? 38.4 : 26.3),
               // luggageField(
               //   'luggage'.toUpperCase(),
@@ -2045,12 +2079,14 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (controller.selectPaymentTypeValue?.name?.toUpperCase().contains('CREDIT') == true)
+            if (controller.selectPaymentTypeValue?.name
+                    ?.toUpperCase()
+                    .contains('CREDIT') ==
+                true)
               iconBtn(Icons.credit_card,
                   tab: _isReturnJourney ? 38.8 : 26.8,
                   hasBadge: _creditCardBadgeCount > 0,
-                  badgeCount: _creditCardBadgeCount,
-                  onPressed: () {
+                  badgeCount: _creditCardBadgeCount, onPressed: () {
                 showDialog(
                   context: context,
                   builder: (_) => PaymentLinkAlert(),
@@ -2059,33 +2095,30 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             iconBtn(Icons.settings_suggest,
                 tab: _isReturnJourney ? 39 : 27,
                 hasBadge: _settingsBadgeCount > 0,
-                badgeCount: _settingsBadgeCount,
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => SettingsDialog(),
-                  );
-                }),
+                badgeCount: _settingsBadgeCount, onPressed: () {
+              showDialog(
+                context: context,
+                builder: (_) => SettingsDialog(),
+              );
+            }),
             iconBtn(Icons.attach_money,
                 tab: _isReturnJourney ? 40 : 28,
                 hasBadge: _childSeatsBadgeCount > 0,
-                badgeCount: _childSeatsBadgeCount,
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => ChildSeatsAlert(),
-                  );
-                }),
+                badgeCount: _childSeatsBadgeCount, onPressed: () {
+              showDialog(
+                context: context,
+                builder: (_) => ChildSeatsAlert(),
+              );
+            }),
             iconBtn(Icons.sticky_note_2,
                 tab: _isReturnJourney ? 41 : 29,
                 hasBadge: _extraInfoBadgeCount > 0,
-                badgeCount: _extraInfoBadgeCount,
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => ExtraInfoAlert(),
-                  );
-                }),
+                badgeCount: _extraInfoBadgeCount, onPressed: () {
+              showDialog(
+                context: context,
+                builder: (_) => ExtraInfoAlert(),
+              );
+            }),
           ],
         ),
       ],
@@ -2148,7 +2181,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
           icon: Icons.payments_outlined,
           label: 'FARE',
           value:
-          '£ ${double.parse(controller.fixedFare.value).toStringAsFixed(1)}',
+              '£ ${double.parse(controller.fixedFare.value).toStringAsFixed(1)}',
           emphasized: true),
     ];
     if (isMobile) {
@@ -2171,20 +2204,26 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   // ────────── driver row (Driver dd → tab 25)
   Widget _driverRow(bool isMobile) {
+    final availableDrivers =
+        List<DashboardDriverObject>.from(controller.onlineDriversList);
+
+    // Agar koi driver pehle se selected ho aur list me na ho (edge case), usko list me top par add kar do:
+    if (controller.selectDriverValue != null &&
+        !availableDrivers
+            .any((d) => d.id == controller.selectDriverValue!.id)) {
+      availableDrivers.insert(0, controller.selectDriverValue!);
+    }
+
     final dd = _dropdown<DashboardDriverObject>(
       null,
       controller.selectDriverValue,
-      controller.dashboardAllData!.drivers ?? const [],
-          (v) =>
-          setState(() =>
-               controller.checkDriverSinBinStatus(v), // isse replace karein
-
-              // controller.selectDriverValue = v
-          ),
+      availableDrivers, // <--- Sirf online/available drivers
+      (v) => controller.checkDriverSinBinStatus(v),
       _isReturnJourney ? 42 : 30,
       itemLabel: (p) => p.name ?? '',
       hint: 'Select Driver',
     );
+
     final clear = FocusTraversalOrder(
       order: NumericFocusOrder((_isReturnJourney ? 43 : 31).toDouble()),
       child: GlowFocus(
@@ -2197,7 +2236,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             textStyle: const TextStyle(
                 fontWeight: FontWeight.w700, fontSize: _fsField),
           ),
@@ -2235,7 +2274,6 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             return KeyEventResult.ignored;
           },
           child: ElevatedButton.icon(
-
             onPressed: () async {
               if (controller.jourValue == 'R/N' &&
                   controller.pickupTwoWayController.text.isEmpty &&
@@ -2245,8 +2283,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               }
               bool success = await controller.dashBoardApiValidation(
                 id: (controller.jobDetails == null ||
-                    controller.cliJobHit == true ||
-                    controller.isPickBooking == true) // <-- Yahan check add karein
+                        controller.cliJobHit == true ||
+                        controller.isPickBooking ==
+                            true) // <-- Yahan check add karein
                     ? null
                     : int.parse(controller.jobDetails!.id!),
               );
@@ -2299,15 +2338,15 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   // ────────── shared primitives
   Widget _sectionHeader(IconData icon, String title) => Row(children: [
-    Icon(icon, size: 16, color: _purple),
-    const SizedBox(width: 6),
-    Text(title.toUpperCase(),
-        style: const TextStyle(
-            fontFamily: _kChromeFontFamily,
-            color: _purple,
-            fontWeight: FontWeight.w700,
-            fontSize: _fsSection)),
-  ]);
+        Icon(icon, size: 16, color: _purple),
+        const SizedBox(width: 6),
+        Text(title.toUpperCase(),
+            style: const TextStyle(
+                fontFamily: _kChromeFontFamily,
+                color: _purple,
+                fontWeight: FontWeight.w700,
+                fontSize: _fsSection)),
+      ]);
 
   Widget _grid(int cols, List<Widget> children) {
     final rows = <Widget>[];
@@ -2331,14 +2370,14 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   }
 
   Widget _customerAutocompleteField(
-      String label, {
-        required int tab,
-        required TextEditingController controller,
-        required List<CustomerObject> customers,
-        required ValueChanged<CustomerObject> onPicked,
-        ValueChanged<String>? onChanged,
-        IconData? prefix,
-      }) {
+    String label, {
+    required int tab,
+    required TextEditingController controller,
+    required List<CustomerObject> customers,
+    required ValueChanged<CustomerObject> onPicked,
+    ValueChanged<String>? onChanged,
+    IconData? prefix,
+  }) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       // Text(label.toUpperCase(),
       //     style: const TextStyle(fontSize: _fsLabel, color: Colors.black)),
@@ -2356,12 +2395,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             ),
             labelStyle: _kLabelTextStyle,
             prefixIconConstraints:
-            const BoxConstraints(minWidth: 28, minHeight: 0),
+                const BoxConstraints(minWidth: 28, minHeight: 0),
             prefixIcon: prefix != null
                 ? Padding(
-              padding: const EdgeInsets.only(left: 8, right: 4),
-              child: Icon(prefix, size: 15, color: Colors.grey),
-            )
+                    padding: const EdgeInsets.only(left: 8, right: 4),
+                    child: Icon(prefix, size: 15, color: Colors.grey),
+                  )
                 : null,
           ),
         ),
@@ -2373,8 +2412,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   /// the controller can tell a chosen time apart from the pre-filled "now".
   Widget _timeField(String label,
       {required num tab,
-        required TextEditingController controller,
-        VoidCallback? onPicked}) {
+      required TextEditingController controller,
+      VoidCallback? onPicked}) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       // Text(label.toUpperCase(),
       //     style: const TextStyle(fontSize: _fsLabel, color: Colors.black)),
@@ -2396,7 +2435,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   }
 
   Widget luggageField(String label, IconData icon,
-      TextEditingController controller, num tab) =>
+          TextEditingController controller, num tab) =>
       SizedBox(
         width: _sz(130),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2408,7 +2447,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 controller: controller,
                 style: _kValueTextStyle,
                 keyboardType:
-                const TextInputType.numberWithOptions(decimal: false),
+                    const TextInputType.numberWithOptions(decimal: false),
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,
                   LengthLimitingTextInputFormatter(2),
@@ -2416,7 +2455,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 decoration: _inputDecoration().copyWith(
                   label: Text(label, style: _kLabelTextStyle),
                   prefixIconConstraints:
-                  const BoxConstraints(minWidth: 26, minHeight: 0),
+                      const BoxConstraints(minWidth: 26, minHeight: 0),
                   prefixIcon: Padding(
                     padding: const EdgeInsets.only(left: 6, right: 2),
                     child: Icon(icon, size: 13, color: Colors.grey),
@@ -2429,15 +2468,15 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       );
 
   Widget _field(
-      String label, {
-        required num tab,
-        IconData? prefix,
-        VoidCallback? onPrefixTap,
-        TextEditingController? controller,
-        List<TextInputFormatter>? inputFormatters,
-        bool isError = false, // New parameter
-        ValueChanged<String>? onChanged, // New parameter
-      }) {
+    String label, {
+    required num tab,
+    IconData? prefix,
+    VoidCallback? onPrefixTap,
+    TextEditingController? controller,
+    List<TextInputFormatter>? inputFormatters,
+    bool isError = false, // New parameter
+    ValueChanged<String>? onChanged, // New parameter
+  }) {
     Widget? prefixWidget;
     if (prefix != null) {
       final iconPadding = Padding(
@@ -2446,10 +2485,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       );
       prefixWidget = onPrefixTap != null
           ? InkWell(
-        onTap: onPrefixTap,
-        borderRadius: BorderRadius.circular(4),
-        child: iconPadding,
-      )
+              onTap: onPrefixTap,
+              borderRadius: BorderRadius.circular(4),
+              child: iconPadding,
+            )
           : iconPadding;
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2477,16 +2516,16 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               ),
               labelStyle: _kLabelTextStyle,
               prefixIconConstraints:
-              const BoxConstraints(minWidth: 28, minHeight: 0),
+                  const BoxConstraints(minWidth: 28, minHeight: 0),
               prefixIcon: prefixWidget,
               // Border handling for Red error indicator
               enabledBorder: isError
                   ? const OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.red, width: 2.0))
+                      borderSide: BorderSide(color: Colors.red, width: 2.0))
                   : null,
               focusedBorder: isError
                   ? const OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.red, width: 2.0))
+                      borderSide: BorderSide(color: Colors.red, width: 2.0))
                   : null,
             ),
           ),
@@ -2496,16 +2535,16 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   }
 
   Widget _dropdown<T>(
-      String? label,
-      T? value,
-      List<T> items,
-      ValueChanged<T?> onChanged,
-      num tab, {
-        String Function(T item)? itemLabel,
-        String? hint,
-        bool isExpanded = true,
-        bool allowUnselect = true,
-      }) {
+    String? label,
+    T? value,
+    List<T> items,
+    ValueChanged<T?> onChanged,
+    num tab, {
+    String Function(T item)? itemLabel,
+    String? hint,
+    bool isExpanded = true,
+    bool allowUnselect = true,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2551,10 +2590,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             child: GlowFocus(
               radius: 20,
               child: Obx(() => Switch(
-                value: controller.dropDownShow.value,
-                onChanged: (v) => controller.dropDownShow.value = v,
-                activeColor: _purple,
-              )),
+                    value: controller.dropDownShow.value,
+                    onChanged: (v) => controller.dropDownShow.value = v,
+                    activeColor: _purple,
+                  )),
             ),
           ),
         ),
@@ -2652,7 +2691,7 @@ class _DropdownFieldState<T> extends State<_DropdownField<T>> {
             // so the vertical padding drops by the difference to keep the two
             // controls the same overall height.
             contentPadding:
-            const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T?>(
@@ -2686,18 +2725,18 @@ class _DropdownFieldState<T> extends State<_DropdownField<T>> {
               selectedItemBuilder: (context) => [
                 if (widget.allowUnselect) const SizedBox.shrink(),
                 ...uniqueItems.map((e) => Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      _labelOf(e).toUpperCase(),
-                      maxLines: 1,
-                      softWrap: false,
-                      style: _kValueTextStyle,
-                    ),
-                  ),
-                )),
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          _labelOf(e).toUpperCase(),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: _kValueTextStyle,
+                        ),
+                      ),
+                    )),
               ],
               items: [
                 // Placeholder item: allows the user to unselect / reset. It
@@ -2722,18 +2761,18 @@ class _DropdownFieldState<T> extends State<_DropdownField<T>> {
                   ),
                 // Actual items
                 ...uniqueItems.map((e) => DropdownMenuItem<T?>(
-                  value: e,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      _labelOf(e).toUpperCase(),
-                      maxLines: 1,
-                      softWrap: false,
-                      style: const TextStyle(fontSize: _fsMenu),
-                    ),
-                  ),
-                )),
+                      value: e,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          _labelOf(e).toUpperCase(),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(fontSize: _fsMenu),
+                        ),
+                      ),
+                    )),
               ],
               onChanged: (T? newValue) {
                 widget.onChanged(newValue);
@@ -2885,8 +2924,8 @@ class _AddressModelAutocompleteState extends State<AddressModelAutocomplete> {
     final query = q.trim().toLowerCase();
     // Remember the currently highlighted item so a list refresh can keep it.
     final AllAddressesModel? current = (preserveHighlight &&
-        _highlighted >= 0 &&
-        _highlighted < _filtered.length)
+            _highlighted >= 0 &&
+            _highlighted < _filtered.length)
         ? _filtered[_highlighted]
         : null;
 
@@ -2898,10 +2937,10 @@ class _AddressModelAutocompleteState extends State<AddressModelAutocomplete> {
       // them, so the panel said "No data" over a perfectly good response.
       _filtered = widget.items
           .where((a) => addressMatchesQuery(
-        name: a.name,
-        postcode: a.postcode,
-        query: query,
-      ))
+                name: a.name,
+                postcode: a.postcode,
+                query: query,
+              ))
           .toList();
     }
 
@@ -2910,7 +2949,7 @@ class _AddressModelAutocompleteState extends State<AddressModelAutocomplete> {
     } else if (preserveHighlight) {
       final idx = current == null ? -1 : _filtered.indexOf(current);
       _highlighted =
-      idx >= 0 ? idx : _highlighted.clamp(0, _filtered.length - 1);
+          idx >= 0 ? idx : _highlighted.clamp(0, _filtered.length - 1);
     } else {
       _highlighted = 0;
     }
@@ -3056,72 +3095,73 @@ class _AddressModelAutocompleteState extends State<AddressModelAutocomplete> {
               ),
               child: _filtered.isEmpty
                   ? const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('No data',
-                    style: TextStyle(color: Colors.black, fontSize: 12)),
-              )
+                      padding: EdgeInsets.all(12),
+                      child: Text('No data',
+                          style: TextStyle(color: Colors.black, fontSize: 12)),
+                    )
                   : Scrollbar(
-                controller: _scrollController,
-                // Only drawn when the list actually overflows the panel.
-                thumbVisibility: true,
-                // A plain Column rather than ListView.builder: rows size to
-                // their own text, and every row must be built so its key can
-                // be scrolled to. The list is one page of search hits, so
-                // building all of it is cheap.
-                child: SingleChildScrollView(
-                controller: _scrollController,
-                child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: List.generate(_filtered.length, (i) {
-                  final a = _filtered[i];
-                  final active = _highlighted == i;
-                  return MouseRegion(
-                    key: _rowKeys[i],
-                    cursor: SystemMouseCursors.click,
-                    onEnter: (_) {
-                      if (_highlighted == i) return;
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!mounted) return;
-                        _highlighted = i;
-                        _entry?.markNeedsBuild();
-                      });
-                    },
-                    child: InkWell(
-                      canRequestFocus: false,
-                      onTap: () => _pick(a),
-                      child: Container(
-                        width: double.infinity,
-                        // No fixed height: a short address takes one line, a
-                        // long one wraps to a second, so short rows carry no
-                        // empty space.
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        color: active
-                            ? const Color(0xFFEEF2FF)
-                            : Colors.white,
-                        // Fixed font size for every row: long addresses wrap
-                        // onto a second line (ellipsis only past that) instead
-                        // of being scaled down.
-                        // The highlighted row is normal weight, the rest bold.
-                        child: Text(
-                          "${a.name} ${a.postcode}".toUpperCase(),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: active
-                                ? FontWeight.w400
-                                : FontWeight.w600,
-                            color: Colors.black87,
-                          ),
+                      controller: _scrollController,
+                      // Only drawn when the list actually overflows the panel.
+                      thumbVisibility: true,
+                      // A plain Column rather than ListView.builder: rows size to
+                      // their own text, and every row must be built so its key can
+                      // be scrolled to. The list is one page of search hits, so
+                      // building all of it is cheap.
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: List.generate(_filtered.length, (i) {
+                            final a = _filtered[i];
+                            final active = _highlighted == i;
+                            return MouseRegion(
+                              key: _rowKeys[i],
+                              cursor: SystemMouseCursors.click,
+                              onEnter: (_) {
+                                if (_highlighted == i) return;
+                                WidgetsBinding.instance
+                                    .addPostFrameCallback((_) {
+                                  if (!mounted) return;
+                                  _highlighted = i;
+                                  _entry?.markNeedsBuild();
+                                });
+                              },
+                              child: InkWell(
+                                canRequestFocus: false,
+                                onTap: () => _pick(a),
+                                child: Container(
+                                  width: double.infinity,
+                                  // No fixed height: a short address takes one line, a
+                                  // long one wraps to a second, so short rows carry no
+                                  // empty space.
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 5),
+                                  color: active
+                                      ? const Color(0xFFEEF2FF)
+                                      : Colors.white,
+                                  // Fixed font size for every row: long addresses wrap
+                                  // onto a second line (ellipsis only past that) instead
+                                  // of being scaled down.
+                                  // The highlighted row is normal weight, the rest bold.
+                                  child: Text(
+                                    "${a.name} ${a.postcode}".toUpperCase(),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: active
+                                          ? FontWeight.w400
+                                          : FontWeight.w600,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
                         ),
                       ),
                     ),
-                  );
-                }),
-              ),
-              ),
-              ),
             ),
           ),
         ),
@@ -3233,8 +3273,8 @@ class _StringAutocompleteState extends State<_StringAutocomplete> {
     _filtered = query.isEmpty
         ? widget.suggestions
         : widget.suggestions
-        .where((s) => s.toLowerCase().contains(query))
-        .toList();
+            .where((s) => s.toLowerCase().contains(query))
+            .toList();
     _highlighted = _filtered.isEmpty ? -1 : 0;
     _entry?.markNeedsBuild();
   }
@@ -3325,68 +3365,68 @@ class _StringAutocompleteState extends State<_StringAutocomplete> {
               ),
               child: _filtered.isEmpty
                   ? const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('No matches',
-                    style: TextStyle(color: Colors.black, fontSize: 12)),
-              )
+                      padding: EdgeInsets.all(12),
+                      child: Text('No matches',
+                          style: TextStyle(color: Colors.black, fontSize: 12)),
+                    )
                   : ListView.builder(
-                controller: _scrollController,
-                padding: EdgeInsets.zero,
-                shrinkWrap: true,
-                itemCount: _filtered.length,
-                itemBuilder: (_, i) {
-                  final s = _filtered[i];
-                  final active = _highlighted == i;
-                  return MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    onEnter: (_) {
-                      if (_highlighted == i) return;
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!mounted) return;
-                        _highlighted = i;
-                        _entry?.markNeedsBuild();
-                      });
-                    },
-                    child: InkWell(
-                      canRequestFocus: false,
-                      onTap: () => _pick(s),
-                      child: Container(
-                        width: double.infinity,
-                        height: _sp(this.context, 34),
-                        padding:
-                        const EdgeInsets.symmetric(horizontal: 12),
-                        color: active
-                            ? const Color(0xFFEEF2FF)
-                            : Colors.white,
-                        alignment: Alignment.centerLeft,
-                        child: Row(children: [
-                          Icon(Icons.place_outlined,
-                              size: 14,
+                      controller: _scrollController,
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      itemCount: _filtered.length,
+                      itemBuilder: (_, i) {
+                        final s = _filtered[i];
+                        final active = _highlighted == i;
+                        return MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          onEnter: (_) {
+                            if (_highlighted == i) return;
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted) return;
+                              _highlighted = i;
+                              _entry?.markNeedsBuild();
+                            });
+                          },
+                          child: InkWell(
+                            canRequestFocus: false,
+                            onTap: () => _pick(s),
+                            child: Container(
+                              width: double.infinity,
+                              height: _sp(this.context, 34),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
                               color: active
-                                  ? const Color(0xFF4F46E5)
-                                  : Colors.grey),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
+                                  ? const Color(0xFFEEF2FF)
+                                  : Colors.white,
                               alignment: Alignment.centerLeft,
-                              child: Text(s,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: active
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                  )),
+                              child: Row(children: [
+                                Icon(Icons.place_outlined,
+                                    size: 14,
+                                    color: active
+                                        ? const Color(0xFF4F46E5)
+                                        : Colors.grey),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(s,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: active
+                                              ? FontWeight.w600
+                                              : FontWeight.w400,
+                                        )),
+                                  ),
+                                ),
+                              ]),
                             ),
                           ),
-                        ]),
-                      ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
           ),
         ),
@@ -3452,8 +3492,7 @@ class CustomerModelAutocomplete extends StatefulWidget {
       _CustomerModelAutocompleteState();
 }
 
-class _CustomerModelAutocompleteState
-    extends State<CustomerModelAutocomplete> {
+class _CustomerModelAutocompleteState extends State<CustomerModelAutocomplete> {
   final _layerLink = LayerLink();
   final _focusNode = FocusNode();
   final _fieldKey = GlobalKey();
@@ -3520,8 +3559,8 @@ class _CustomerModelAutocompleteState
     final query = q.trim().toLowerCase();
     // Remember the currently highlighted item so a list refresh can keep it.
     final CustomerObject? current = (preserveHighlight &&
-        _highlighted >= 0 &&
-        _highlighted < _filtered.length)
+            _highlighted >= 0 &&
+            _highlighted < _filtered.length)
         ? _filtered[_highlighted]
         : null;
 
@@ -3541,7 +3580,7 @@ class _CustomerModelAutocompleteState
     } else if (preserveHighlight) {
       final idx = current == null ? -1 : _filtered.indexOf(current);
       _highlighted =
-      idx >= 0 ? idx : _highlighted.clamp(0, _filtered.length - 1);
+          idx >= 0 ? idx : _highlighted.clamp(0, _filtered.length - 1);
     } else {
       _highlighted = 0;
     }
@@ -3680,101 +3719,101 @@ class _CustomerModelAutocompleteState
               ),
               child: _filtered.isEmpty
                   ? const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('No data',
-                    style: TextStyle(color: Colors.black, fontSize: 12)),
-              )
+                      padding: EdgeInsets.all(12),
+                      child: Text('No data',
+                          style: TextStyle(color: Colors.black, fontSize: 12)),
+                    )
                   : ListView.builder(
-                controller: _scrollController,
-                padding: EdgeInsets.zero,
-                shrinkWrap: true,
-                itemCount: _filtered.length,
-                itemBuilder: (_, i) {
-                  final c = _filtered[i];
-                  final active = _highlighted == i;
-                  return MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    onEnter: (_) {
-                      if (_highlighted == i) return;
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!mounted) return;
-                        _highlighted = i;
-                        _entry?.markNeedsBuild();
-                      });
-                    },
-                    child: InkWell(
-                      canRequestFocus: false,
-                      onTap: () => _pick(c),
-                      child: Container(
-                        width: double.infinity,
-                        height: _sp(this.context, 48),
-                        // 8/6 instead of 12/8: the panel is only as wide as
-                        // the Mobile cell, so every pixel of chrome came
-                        // straight out of the text.
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 6),
-                        color: active
-                            ? const Color(0xFFEEF2FF)
-                            : Colors.white,
-                        alignment: Alignment.centerLeft,
-                        child: Row(children: [
-                          Icon(Icons.person_outline,
-                              size: 14,
+                      controller: _scrollController,
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      itemCount: _filtered.length,
+                      itemBuilder: (_, i) {
+                        final c = _filtered[i];
+                        final active = _highlighted == i;
+                        return MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          onEnter: (_) {
+                            if (_highlighted == i) return;
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted) return;
+                              _highlighted = i;
+                              _entry?.markNeedsBuild();
+                            });
+                          },
+                          child: InkWell(
+                            canRequestFocus: false,
+                            onTap: () => _pick(c),
+                            child: Container(
+                              width: double.infinity,
+                              height: _sp(this.context, 48),
+                              // 8/6 instead of 12/8: the panel is only as wide as
+                              // the Mobile cell, so every pixel of chrome came
+                              // straight out of the text.
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 6),
                               color: active
-                                  ? const Color(0xFF4F46E5)
-                                  : Colors.grey),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                // FittedBox, not ellipsis: the number and the
-                                // name are what the user picks by, so a row
-                                // too narrow for them shrinks the text to fit
-                                // instead of cutting it off. maxLines/softWrap
-                                // keep each on one line; nothing can overflow
-                                // once it is scaled, so no ellipsis is needed.
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    c.mobile ?? '',
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: active
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
-                                      color: Colors.black87,
-                                    ),
+                                  ? const Color(0xFFEEF2FF)
+                                  : Colors.white,
+                              alignment: Alignment.centerLeft,
+                              child: Row(children: [
+                                Icon(Icons.person_outline,
+                                    size: 14,
+                                    color: active
+                                        ? const Color(0xFF4F46E5)
+                                        : Colors.grey),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      // FittedBox, not ellipsis: the number and the
+                                      // name are what the user picks by, so a row
+                                      // too narrow for them shrinks the text to fit
+                                      // instead of cutting it off. maxLines/softWrap
+                                      // keep each on one line; nothing can overflow
+                                      // once it is scaled, so no ellipsis is needed.
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          c.mobile ?? '',
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: active
+                                                ? FontWeight.w600
+                                                : FontWeight.w500,
+                                            color: Colors.black87,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          c.name ?? '',
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            color: Colors.black,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    c.name ?? '',
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                              ]),
                             ),
                           ),
-                        ]),
-                      ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
           ),
         ),
