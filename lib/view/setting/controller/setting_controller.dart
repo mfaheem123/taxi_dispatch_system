@@ -316,6 +316,14 @@ class SettingController extends GetxController {
       print(" SAVE CONFIG RESPONSE STATUS: ${response.statusCode}");
       print(" SAVE CONFIG RESPONSE DATA: ${response.data}");
 
+
+      final emptyStringFields = formData.entries
+          .where((e) => e.value is String && (e.value as String).trim().isEmpty)
+          .map((e) => e.key)
+          .toList();
+
+      print("EMPTY STRING FIELDS IN formData: $emptyStringFields");
+
       print("================================");
 
       if (response.statusCode == 200) {
@@ -339,106 +347,191 @@ class SettingController extends GetxController {
   CompanyConfigurationModel? companyConfigurationModel;
   bool isConfigLoading = false;
 
+  void resetCompanyConfigurationFields() {
+    voipServiceValue = "YESTECH";
+    voipStatusValue = "RINGING";
+    emailServiceValue = "GMAIL";
+    smsServiceValue = "DINSTAR";
+    mapServiceValue = "GOOGLE";
+    dateFormate = null;
+    timeFormate = null;
+    zoneFormate = null;
+    typeAmount = "AMOUNT";
+
+    userNameController.clear();
+    passwordController.clear();
+    hostController.text = "SMTP.GMAIL.COM";
+    portController.text = "465";
+    ccController.clear();
+    smsServiceIpController.clear();
+    smsHostController.clear();
+    smsPortController.clear();
+    smsUserNameController.clear();
+    smsPasswordController.clear();
+    geoApifyApiKeyController.clear();
+    serviceApiKeyController.clear();
+    mapApiKeyController.clear();
+    distanceFactorController.clear();
+    timeFactorController.clear();
+    tabbookingInHouss.clear();
+    tabBooksinday.clear();
+    tabrecentBooksinday.clear();
+    tabBooksAfterminuts.clear();
+    bookingExpiryNoties.clear();
+    airportBookingExpiryNotice.clear();
+    accountBookingExpiry.clear();
+    driverExpiryNotice.clear();
+    flightTrackerAPI.clear();
+    creditCardCharges.clear();
+    roundOffFares.clear();
+    discountOneWay.clear();
+    discountReturn.clear();
+    discountWaitAndReturn.clear();
+    huntGroup.clear();
+    baseAddress.clear();
+    deadMileageMiles.clear();
+    deadMileageMethods.clear();
+    stripePublicKey.clear();
+    stripeSecretKey.clear();
+    endPointKey.clear();
+    invoiceEndPointKey.clear();
+
+    secureConnectionValue.value = false;
+    toggleAcceptEmailValue.value = false;
+    toggleDeclineEmailValue.value = false;
+    enableIncomingMessagesValue.value = false;
+    toggleMapControlsValue.value = false;
+    bookingQuotationSMSValue.value = false;
+    enableBookingTextValue.value = false;
+    peakFactorsValue.value = false;
+    webBookerConfValue.value = false;
+    customerAppConfValue.value = false;
+    bookingDueNotiValue.value = false;
+    enableCustomerValue.value = false;
+    notificationValue.value = false;
+    deadMileageValue.value = false;
+    callFeaturesValue.value = false;
+  }
+
   getCompanyConfiguration(String subsidiaryId) async {
     isConfigLoading = true;
     update();
 
-    var response = await Api().get("company-configuration/subsidiary_id/$subsidiaryId",
-      // sendCompanyId: true,
-    );
-    print(" GET CONFIG RESPONSE: ${response.statusCode} -> ${response.data}");
+    try {
+      var response = await Api().get("company-configuration/subsidiary_id/$subsidiaryId",
+        // sendCompanyId: true,
+      );
+      print(" GET CONFIG RESPONSE: ${response?.statusCode} -> ${response?.data}");
 
-    if (response.statusCode == 200) {
-      companyConfigurationModel = CompanyConfigurationModel.fromJson(response.data);
-
-      var config = companyConfigurationModel?.companyConfiguration;
-
-      if (config != null) {
-        userNameController.text = (config.emailUsername ?? '').toUpperCase();
-        passwordController.text = config.emailPassword ?? '';
-        hostController.text = (config.emailHost ?? 'SMTP.GMAIL.COM').toUpperCase();
-        portController.text = config.emailPort ?? '465';
-        ccController.text = (config.emailCc ?? '').toUpperCase();
-
-        smsHostController.text = config.smsHost ?? '';
-        smsPortController.text = config.smsPort ?? '';
-        smsUserNameController.text = (config.smsUsername ?? '').toUpperCase();
-        smsPasswordController.text = config.smsPassword ?? '';
-
-        mapApiKeyController.text = (config.mapApiKey ?? '').toUpperCase();
-        geoApifyApiKeyController.text = (config.mainApiKey ?? '').toUpperCase();
-        distanceFactorController.text = config.mapDistanceFactor ?? '';
-        timeFactorController.text = config.mapTimeFactor ?? '';
-
-        tabbookingInHouss.text = config.tabBookings?.toString() ?? '';
-        tabBooksinday.text = config.tabPreBookings?.toString() ?? '';
-        tabrecentBooksinday.text = config.tabRecentBookings?.toString() ?? '';
-        tabBooksAfterminuts.text = config.bookingTextMinutes?.toString() ?? '';
-
-        discountOneWay.text = config.discountOnewayBooking ?? '';
-        discountReturn.text = config.discountReturnBooking ?? '';
-        discountWaitAndReturn.text = config.discountWaitAndReturnBooking ?? '';
-
-        bookingExpiryNoties.text = config.bookingExpiryNotice?.toString() ?? '';
-        airportBookingExpiryNotice.text = config.airportBookingExpiryNotice?.toString() ?? '';
-        accountBookingExpiry.text = config.accountBookingExpiryNotice?.toString() ?? '';
-        driverExpiryNotice.text = config.driverExpiryNotice?.toString() ?? '';
-
-        creditCardCharges.text = config.creditCardCharges ?? '';
-        roundOffFares.text = config.roundoffFares?.toString() ?? '';
-        flightTrackerAPI.text = config.flightTrackerApi ?? '';
-
-        stripePublicKey.text = (config.stripePublicKey ?? '').toUpperCase();
-        stripeSecretKey.text = (config.stripeSecretKey ?? '').toUpperCase();
-        endPointKey.text = (config.endpointKey ?? '').toUpperCase();
-        invoiceEndPointKey.text = (config.invoiceEndpointKey ?? '').toUpperCase();
-
-        baseAddress.text = (config.baseAddress ?? '').toUpperCase();
-        deadMileageMiles.text = config.deadMileageMiles ?? '';
-        deadMileageMethods.text = (config.deadMileageMethods ?? '').toUpperCase();
-        huntGroup.text = config.huntGroup?.toString() ?? '';
-        serviceApiKeyController.text = (config.serviceApiKey ?? '').toUpperCase();
-        smsServiceIpController.text = config.smsServiceIp ?? '';
-
-        voipServiceValue = (config.voipService?.toUpperCase() == "V4VOIP") ? "V4VOIP" : "YESTECH";
-
-        String apiStatus = config.voipStatus?.toUpperCase() ?? "IDLE";
-        if (["IDLE", "RINGING", "IN USE"].contains(apiStatus)) {
-          voipStatusValue = apiStatus;
-        } else {
-          voipStatusValue = "IDLE";
-        }
-        // voipServiceValue = config.voipService ?? 'YESTECH';
-        // voipStatusValue = config.voipStatus ?? 'RINGING';
-
-        //  Dropdowns / Values
-        emailServiceValue = config.emailService ?? 'GMAIL';
-        smsServiceValue = config.smsService ?? 'DINSTAR';
-        mapServiceValue = config.mapService ?? 'GOOGLE';
-        dateFormate = config.companyDateFormat;
-        timeFormate = config.companyTimeFormat;
-        zoneFormate = config.companyTimeZone;
-        typeAmount = config.amountType ?? 'AMOUNT';
-
-        // Booleans Mapping
-        secureConnectionValue.value = config.emailSecureConnection ?? false;
-        toggleAcceptEmailValue.value = config.toggleAcceptEmail ?? false;
-        toggleDeclineEmailValue.value = config.toggleDeclineEmail ?? false;
-        toggleMapControlsValue.value = config.toggleMapControls ?? false;
-        bookingQuotationSMSValue.value = config.enableBookingQuotation ?? false;
-        webBookerConfValue.value = config.webBookerConfirmation ?? false;
-        customerAppConfValue.value = config.customerAppConfirmation ?? false;
-        enableBookingTextValue.value = config.enableBookingText ?? false;
-        enableCustomerValue.value = config.enableCustomerText ?? false;
-        notificationValue.value = config.enableNotification ?? false;
-        bookingDueNotiValue.value = config.enableBookingDueNotification ?? false;
-        peakFactorsValue.value = config.enablePeakFactors ?? false;
-        enableIncomingMessagesValue.value = config.smsIncoming ?? false;
-        deadMileageValue.value = config.enableDeadMileage ?? false;
-        callFeaturesValue.value = config.callFeature ?? false;
+      // Ignore stale response if the user switched subsidiary while loading.
+      if (selectSubsidiaryValue != null && selectSubsidiaryValue != subsidiaryId) {
+        return;
       }
+
+      // if (response != null && response.statusCode == 200 && response.data != null) {
+      if (response.statusCode == 200) {
+        companyConfigurationModel = CompanyConfigurationModel.fromJson(response.data);
+
+        var config = companyConfigurationModel?.companyConfiguration;
+
+        if (config != null) {
+          userNameController.text = (config.emailUsername ?? '').toUpperCase();
+          passwordController.text = config.emailPassword ?? '';
+          hostController.text = (config.emailHost ?? 'SMTP.GMAIL.COM').toUpperCase();
+          portController.text = config.emailPort ?? '465';
+          ccController.text = (config.emailCc ?? '').toUpperCase();
+
+          smsHostController.text = config.smsHost ?? '';
+          smsPortController.text = config.smsPort ?? '';
+          smsUserNameController.text = (config.smsUsername ?? '').toUpperCase();
+          smsPasswordController.text = config.smsPassword ?? '';
+
+          mapApiKeyController.text = (config.mapApiKey ?? '').toUpperCase();
+          geoApifyApiKeyController.text = (config.mainApiKey ?? '').toUpperCase();
+          distanceFactorController.text = config.mapDistanceFactor ?? '';
+          timeFactorController.text = config.mapTimeFactor ?? '';
+
+          tabbookingInHouss.text = config.tabBookings?.toString() ?? '';
+          tabBooksinday.text = config.tabPreBookings?.toString() ?? '';
+          tabrecentBooksinday.text = config.tabRecentBookings?.toString() ?? '';
+          tabBooksAfterminuts.text = config.bookingTextMinutes?.toString() ?? '';
+
+          discountOneWay.text = config.discountOnewayBooking ?? '';
+          discountReturn.text = config.discountReturnBooking ?? '';
+          discountWaitAndReturn.text = config.discountWaitAndReturnBooking ?? '';
+
+          bookingExpiryNoties.text = config.bookingExpiryNotice?.toString() ?? '';
+          airportBookingExpiryNotice.text = config.airportBookingExpiryNotice?.toString() ?? '';
+          accountBookingExpiry.text = config.accountBookingExpiryNotice?.toString() ?? '';
+          driverExpiryNotice.text = config.driverExpiryNotice?.toString() ?? '';
+
+          creditCardCharges.text = config.creditCardCharges ?? '';
+          roundOffFares.text = config.roundoffFares?.toString() ?? '';
+          flightTrackerAPI.text = config.flightTrackerApi ?? '';
+
+          stripePublicKey.text = (config.stripePublicKey ?? '').toUpperCase();
+          stripeSecretKey.text = (config.stripeSecretKey ?? '').toUpperCase();
+          endPointKey.text = (config.endpointKey ?? '').toUpperCase();
+          invoiceEndPointKey.text = (config.invoiceEndpointKey ?? '').toUpperCase();
+
+          baseAddress.text = (config.baseAddress ?? '').toUpperCase();
+          deadMileageMiles.text = config.deadMileageMiles ?? '';
+          deadMileageMethods.text = (config.deadMileageMethods ?? '').toUpperCase();
+          huntGroup.text = config.huntGroup?.toString() ?? '';
+          serviceApiKeyController.text = (config.serviceApiKey ?? '').toUpperCase();
+          smsServiceIpController.text = config.smsServiceIp ?? '';
+
+          voipServiceValue = (config.voipService?.toUpperCase() == "V4VOIP") ? "V4VOIP" : "YESTECH";
+
+          String apiStatus = config.voipStatus?.toUpperCase() ?? "IDLE";
+          if (["IDLE", "RINGING", "IN USE"].contains(apiStatus)) {
+            voipStatusValue = apiStatus;
+          } else {
+            voipStatusValue = "IDLE";
+          }
+          // voipServiceValue = config.voipService ?? 'YESTECH';
+          // voipStatusValue = config.voipStatus ?? 'RINGING';
+
+          //  Dropdowns / Values
+          emailServiceValue = config.emailService ?? 'GMAIL';
+          smsServiceValue = config.smsService ?? 'DINSTAR';
+          mapServiceValue = config.mapService ?? 'GOOGLE';
+          dateFormate = config.companyDateFormat;
+          timeFormate = config.companyTimeFormat;
+          zoneFormate = config.companyTimeZone;
+          typeAmount = config.amountType ?? 'AMOUNT';
+
+          // Booleans Mapping
+          secureConnectionValue.value = config.emailSecureConnection ?? false;
+          toggleAcceptEmailValue.value = config.toggleAcceptEmail ?? false;
+          toggleDeclineEmailValue.value = config.toggleDeclineEmail ?? false;
+          toggleMapControlsValue.value = config.toggleMapControls ?? false;
+          bookingQuotationSMSValue.value = config.enableBookingQuotation ?? false;
+          webBookerConfValue.value = config.webBookerConfirmation ?? false;
+          customerAppConfValue.value = config.customerAppConfirmation ?? false;
+          enableBookingTextValue.value = config.enableBookingText ?? false;
+          enableCustomerValue.value = config.enableCustomerText ?? false;
+          notificationValue.value = config.enableNotification ?? false;
+          bookingDueNotiValue.value = config.enableBookingDueNotification ?? false;
+          peakFactorsValue.value = config.enablePeakFactors ?? false;
+          enableIncomingMessagesValue.value = config.smsIncoming ?? false;
+          deadMileageValue.value = config.enableDeadMileage ?? false;
+          callFeaturesValue.value = config.callFeature ?? false;
+        } else {
+          resetCompanyConfigurationFields();
+        }
+      } else {
+        companyConfigurationModel = null;
+        resetCompanyConfigurationFields();
+      }
+    } catch (e) {
+      print(" GET CONFIG ERROR: $e");
+      companyConfigurationModel = null;
+      resetCompanyConfigurationFields();
+    } finally {
+      isConfigLoading = false;
+      update();
     }
-    update();
   }
 
   /// >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo company configuration functionality
