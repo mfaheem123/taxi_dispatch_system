@@ -1500,7 +1500,7 @@ class _BookingTableState extends State<BookingTable> {
                                             tooltip: "INFORMATION",
                                             icon: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                                              child:  Icon(Icons.info,  color: DynamicColors.greenClr, size: 13,),
+                                              child:  Icon(Icons.info_outline_rounded,  color: DynamicColors.greenClr, size: 15,),
                                             ),
                                             itemBuilder: (context) => [
                                               PopupMenuItem<String>(
