@@ -265,19 +265,19 @@ class _BookingTableState extends State<BookingTable> {
         controller.fares.text = v;
         controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
       }),
-      buildHeaderWithSearch(widhtss: widthss/20.5,title: "STATUS", onChanged: (v){
+      buildHeaderWithSearch(widhtss: widthss/17.5,title: "STATUS", onChanged: (v){
         controller.bookingStatus.text = v;
         controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
       }),
-      buildHeaderWithSearch(widhtss: widthss/20.5,title: "J/T", onChanged: (v){
+      buildHeaderWithSearch(widhtss: widthss/15.5,title: "J/T", onChanged: (v){
         controller.journeyType.text = v;
         controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
       }),
-      buildHeaderWithSearch(widhtss: widthss/20.5,title: "P/T", onChanged: (v){
+      buildHeaderWithSearch(widhtss: widthss/15.5,title: "P/T", onChanged: (v){
         controller.paymentType.text = v;
         controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
       }),
-      buildHeaderWithSearch(widhtss: widthss/25.5,title: "Action"),
+      buildHeaderWithSearch(widhtss: widthss/30.5,title: "Action"),
     ];
   }
 
@@ -807,9 +807,11 @@ class _BookingTableState extends State<BookingTable> {
                                     },
                                     child: Tooltip(
                                       message: "REFERENCE: ${item.referenceNumber ?? "-"}",
-                                      child: Text((item.referenceNumber ?? "-").toUpperCase(),
-                                        style: TextStyle(
-                                          fontSize: widthss/140,
+                                      child: Center(
+                                        child: Text((item.referenceNumber ?? "-").toUpperCase(),
+                                          style: TextStyle(
+                                            fontSize: widthss/140,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -867,11 +869,13 @@ class _BookingTableState extends State<BookingTable> {
                                                   ? Colors.red.withOpacity(0.8)
                                                   : DynamicColors.secondaryClr.withOpacity(0.7),
                                             ),
-                                            child: Text(
-                                              dtText,
-                                              style: TextStyle(
-                                                fontSize: widthss / 140,
-                                                color: isPastOrNear ? Colors.white : Colors.black,
+                                            child: Center(
+                                              child: Text(
+                                                dtText,
+                                                style: TextStyle(
+                                                  fontSize: widthss / 140,
+                                                  color: isPastOrNear ? Colors.white : Colors.black,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -893,9 +897,11 @@ class _BookingTableState extends State<BookingTable> {
                                       },
                                       child: Tooltip(
                                         message: "CUSTOMER: ${item.name?.toUpperCase() ?? "-"}",
-                                        child: Text(item.name?.toUpperCase() ?? "-".toUpperCase(),
-                                          style: TextStyle(
-                                            fontSize: widthss/140,
+                                        child: Center(
+                                          child: Text(item.name?.toUpperCase() ?? "-".toUpperCase(),
+                                            style: TextStyle(
+                                              fontSize: widthss/140,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1141,11 +1147,13 @@ class _BookingTableState extends State<BookingTable> {
                                             color: item.account!.backgroundColor == null?Colors.transparent: Color(int.parse("0xFF${item.account!.backgroundColor}")),
                                             // Optional: borderRadius: BorderRadius.circular(2),
                                           ),
-                                          child: Text(
-                                            "${item.account?.name?.toUpperCase() ?? "".toUpperCase()}""\n""${ item.orderNumber ?.toUpperCase() ?? "".toUpperCase()}",
-                                            style: mozillaTextRegularText(
-                                              fontSize: widthss/140,
-                                              color: item.account!.foregroundColor == null?DynamicColors.black: Color(int.parse("0xFF${item.account!.foregroundColor}")),
+                                          child: Center(
+                                            child: Text(
+                                              "${item.account?.name?.toUpperCase() ?? "".toUpperCase()}""\n""${ item.orderNumber ?.toUpperCase() ?? "".toUpperCase()}",
+                                              style: mozillaTextRegularText(
+                                                fontSize: widthss/140,
+                                                color: item.account!.foregroundColor == null?DynamicColors.black: Color(int.parse("0xFF${item.account!.foregroundColor}")),
+                                              ),
                                             ),
                                           )),
                                     ),
@@ -1164,9 +1172,11 @@ class _BookingTableState extends State<BookingTable> {
                                       },
                                       child: Tooltip(
                                         message: "DRIVER: ${item.driver?.name?.toUpperCase() ?? "-"}",
-                                        child: Text(item.driver?.name?.toUpperCase() ?? "",
-                                          style: TextStyle(
-                                            fontSize: widthss/140,
+                                        child: Center(
+                                          child: Text(item.driver?.name?.toUpperCase() ?? "",
+                                            style: TextStyle(
+                                              fontSize: widthss/140,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1194,10 +1204,12 @@ class _BookingTableState extends State<BookingTable> {
                                           color: item.vehicleType?.backgroundColor == null?Colors.transparent: Color(int.parse("0xFF${item.vehicleType!.backgroundColor}")),
                                           // Optional: borderRadius: BorderRadius.circular(2),
                                         ),
-                                        child: Text(item.vehicleType?.name?.toUpperCase() ?? "-".toUpperCase(),
-                                          style: mozillaTextRegularText(
-                                            fontSize: widthss/140,
-                                            color: item.vehicleType?.foregroundColor == null?DynamicColors.black: Color(int.parse("0xFF${item.vehicleType!.foregroundColor}")),
+                                        child: Center(
+                                          child: Text(item.vehicleType?.name?.toUpperCase() ?? "-".toUpperCase(),
+                                            style: mozillaTextRegularText(
+                                              fontSize: widthss/140,
+                                              color: item.vehicleType?.foregroundColor == null?DynamicColors.black: Color(int.parse("0xFF${item.vehicleType!.foregroundColor}")),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1221,11 +1233,13 @@ class _BookingTableState extends State<BookingTable> {
                                         children: [
                                           Tooltip(
                                             message: item.notes!.isEmpty ? "" : item.notes![0].note?.toUpperCase() ?? "-",
-                                            child: Text(
-                                              item.notes!.isEmpty ? "".toUpperCase() : item.notes![0].note?.toUpperCase() ?? "-",
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: widthss/140,
+                                            child: Center(
+                                              child: Text(
+                                                item.notes!.isEmpty ? "".toUpperCase() : item.notes![0].note?.toUpperCase() ?? "-",
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: widthss/140,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -1384,9 +1398,11 @@ class _BookingTableState extends State<BookingTable> {
                                       tabIndex: controller.selectionIndex,
                                       child: Tooltip(
                                         message: "FARE: £ ${item.fares ?? "0.00"}",
-                                        child: Text("£ ${item.fares ?? "0.00"}",
-                                          style: TextStyle(
-                                            fontSize: widthss/140,
+                                        child: Center(
+                                          child: Text("£ ${item.fares ?? "0.00"}",
+                                            style: TextStyle(
+                                              fontSize: widthss/140,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1411,10 +1427,12 @@ class _BookingTableState extends State<BookingTable> {
                                           color: DynamicColors.statusColor,
                                           // Optional: borderRadius: BorderRadius.circular(2),
                                         ),
-                                        child: Text(
-                                          "${item.bookingStatus?.bookingStatus}".toUpperCase(),
-                                          style: TextStyle(color: DynamicColors.whiteClr,
-                                            fontSize: widthss/140,
+                                        child: Center(
+                                          child: Text(
+                                            "${item.bookingStatus?.bookingStatus}".toUpperCase(),
+                                            style: TextStyle(color: DynamicColors.whiteClr,
+                                              fontSize: widthss/140,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1434,9 +1452,11 @@ class _BookingTableState extends State<BookingTable> {
                                       },
                                       child: Tooltip(
                                         message: "JOURNEY TYPE: ${item.journeyType?.journeyType?.toUpperCase() ?? "-"}",
-                                        child: Text(item.journeyType?.journeyType?.toUpperCase() ?? "-",
-                                          style: TextStyle(
-                                            fontSize: widthss/140,
+                                        child: Center(
+                                          child: Text(item.journeyType?.journeyType?.toUpperCase() ?? "-",
+                                            style: TextStyle(
+                                              fontSize: widthss/140,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1465,10 +1485,12 @@ class _BookingTableState extends State<BookingTable> {
                                             color: DynamicColors.primaryClr,
                                             // Optional: borderRadius: BorderRadius.circular(2),
                                           ),
-                                          child: Text(item.paymentType?.name?.toUpperCase() ?? "-",
-                                            style: TextStyle(
-                                              color: DynamicColors.whiteClr,
-                                              fontSize: widthss/140,
+                                          child: Center(
+                                            child: Text(item.paymentType?.name?.toUpperCase() ?? "-",
+                                              style: TextStyle(
+                                                color: DynamicColors.whiteClr,
+                                                fontSize: widthss/140,
+                                              ),
                                             ),
                                           )),
                                     ),
