@@ -119,7 +119,7 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  "INVOICE NUMBER NOT AVAILABLE, PLEASE CHECK THE DOCUMENT NUMBER",
+                                  "INVOICE NUMBER NOT FOUND, PLEASE CHECK THE DOCUMENT NUMBER",
                                   style: mozillaTextSemiBoldText(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,

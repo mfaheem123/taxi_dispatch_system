@@ -19,7 +19,7 @@ class Images {
       case "STC":
         return "assets/Blue-svg.svg";
       case "POB":
-        return "assets/Yellow-svg.svg";
+        return "assets/Red-svg.svg";
       case "On Break":
         return "assets/Amber-svg.svg";
       case "SinBin":

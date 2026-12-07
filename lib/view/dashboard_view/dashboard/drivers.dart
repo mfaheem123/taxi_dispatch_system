@@ -103,9 +103,9 @@ class _DriversViewState extends State<DriversView> {
         );
         break;
       case 5: // share  -> subsidiary filter ON/OFF
-        showSubsidairy.value = !showSubsidairy.value;
-        // ON: selected subsidiary ke drivers, OFF: sab login drivers
-        _driverController.setDriverSubsidiaryFilter(showSubsidairy.value);
+        // showSubsidairy.value = !showSubsidairy.value;
+        // // ON: selected subsidiary ke drivers, OFF: sab login drivers
+        // _driverController.setDriverSubsidiaryFilter(showSubsidairy.value);
         debugPrint("Header action: SHARE (subsidiary filter: ${showSubsidairy.value})");
         break;
 
@@ -628,7 +628,7 @@ class _DriversViewState extends State<DriversView> {
                                           color:
                                           driver.bookingStatus == "Accepted" ? const Color(0xFFFF7900) : // Orange
                                           driver.bookingStatus == "Arrived" ? const Color(0xFFBF40BF) : // Purple
-                                          driver.bookingStatus == "POB" ? const Color(0xFFFFDE21) : // Yellow
+                                          driver.bookingStatus == "POB" ? const Color(0xFFFF0000) : // Yellow
                                           driver.bookingStatus == "On Route" ? const Color(0xFFFF0000) : // Red
                                           driver.bookingStatus == "STC" ? const Color(0xFF0000FF) : // Blue
                                           driver.driverStatus == "On Break" ? const Color(0xFFB38600) : // Amber

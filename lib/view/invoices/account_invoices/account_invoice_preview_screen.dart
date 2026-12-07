@@ -334,6 +334,8 @@ class AccountInvoiceViewScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
       child: Text(text.toUpperCase(),
           textAlign: align,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: isHeader ? 15 : 14,
             fontWeight:

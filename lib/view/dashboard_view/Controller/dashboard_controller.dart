@@ -6,7 +6,6 @@ import 'package:dashboard_new1/component/color.dart';
 import 'package:dashboard_new1/component/images.dart';
 import 'package:dashboard_new1/component/networks/api.dart';
 import 'package:dashboard_new1/view/dashboard_view/models/dashboard_model.dart';
-import 'package:dashboard_new1/view/dashboard_view/models/getMobileNumberWithNameModel.dart';
 import 'package:dashboard_new1/view/dashboard_view/models/seeZoneOnMap.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -18,19 +17,14 @@ import 'package:latlong2/latlong.dart';
 import '../../../Model/via_point.dart';
 import '../../accounts/model/list_escort_model.dart' show EscortModel, Escorts;
 import '../../../alert/child_seats_alert.dart';
-import '../../../alert/restrict_drivers_alert.dart';
 import '../../../component/marker_class.dart';
 import '../../../component/networks/Url.dart';
-import '../../../component/suggestion_widget/suggestion_controller.dart';
 import '../../../component/time_duration_method.dart';
 import '../../../tabbarview.dart';
-import '../../../utils/open_edit_booking_tab.dart';
-import '../../cli_Screen.dart';
 import '../../cli_new_designing.dart';
 import '../../locations_view/Model/location_types_zoneModel.dart';
 import '../../locations_view/controller/locations_controller.dart';
 import '../../setting/company_configuration_view/alert_createbooking.dart';
-import '../dashboard/defult_dashboard_view.dart';
 import '../models/account_darshboard_model.dart';
 import '../models/all_addresses_model.dart';
 import 'package:dashboard_new1/view/customer/model/restricDriver.dart';
@@ -41,15 +35,10 @@ import '../models/dashboard_table_model.dart' hide Employee, DriverAttribute;
 import '../models/jobs_details_model.dart';
 import '../models/tracking_drivers_model.dart';
 import '../models/users_phone_numbers_model.dart';
-import '../widgets/fare_configuration.dart';
 import '../widgets/via_location.dart';
-import 'package:socket_io_client/socket_io_client.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
-import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../administration/model/user_model.dart';
 import '../models/sms_email_search_model.dart';
-import 'driver_activity_model.dart';
 
 RxString shortCutKeyValue = 'shortCutKey'.obs;
 
@@ -1877,6 +1866,22 @@ class DashboardController extends GetxController {
 
 
   Future<void> _fetchRouteFromOSRM() async {
+
+    if (pickupController.text.isEmpty && dropOffController.text.isEmpty) {
+      fixedFare.value = "0.0";
+      slugController.text = "0.0";
+      // slugControllerReturn.text = "0.0";
+      // returnFareValue = "0.0";
+      totalDistance.value = "0.0";
+      totalTimeDuration.value = "0";
+      markers.clear();
+      polylines.clear();
+      polylinePointsCoordinate.clear();
+      update();
+      debugPrint("========== [_fetchRouteFromOSRM] END (Empty pickup & dropoff) ==========");
+      return;
+    }
+
     markers.clear();
     polylines.clear();
     polylinePointsCoordinate.clear();
@@ -2126,7 +2131,11 @@ class DashboardController extends GetxController {
 
     // 2. Build ONE strict forward chain: [A -> Via -> B -> C -> Via -> D]
     final List<LatLng> fullChain = [];
-    for (final pt in [...outboundSequence, ...returnSequence]) {
+    // Index (in fullChain) of the last outbound point (B). The leg starting
+    // here goes B -> C: it is drawn on the map but never billed.
+    int bridgeLegIndex = -1;
+
+    void addToChain(LatLng pt) {
       if (fullChain.isEmpty ||
           fullChain.last.latitude != pt.latitude ||
           fullChain.last.longitude != pt.longitude) {
@@ -2136,7 +2145,21 @@ class DashboardController extends GetxController {
       }
     }
 
+    for (final pt in outboundSequence) {
+      addToChain(pt);
+    }
+    final bool hasBridge =
+        outboundSequence.isNotEmpty && returnSequence.isNotEmpty;
+    if (hasBridge) {
+      // leg i = chain[i] -> chain[i+1]
+      bridgeLegIndex = fullChain.length - 1;
+    }
+    for (final pt in returnSequence) {
+      addToChain(pt);
+    }
+
     debugPrint("fullChain (${fullChain.length}): $fullChain");
+    debugPrint("hasBridge: $hasBridge, bridgeLegIndex: $bridgeLegIndex");
 
     double totalComputedMiles = 0.0;
     double computedOutboundMiles = 0.0;
@@ -2159,24 +2182,40 @@ class DashboardController extends GetxController {
             (res.data['routes'] as List).isNotEmpty) {
           final routeData = res.data['routes'][0];
 
-          final double totalMeters = (routeData['distance'] ?? 0).toDouble();
-          final double totalSeconds = (routeData['duration'] ?? 0).toDouble();
+          // ---- Distance / duration from legs (bridge B->C skipped) ----
+          final List legs = (routeData['legs'] as List?) ?? [];
+          const double mPerMile = 0.000621371;
 
-          totalComputedMiles = totalMeters * 0.000621371;
-          totalDurationMinutes = totalSeconds / 60.0;
+          double outboundMeters = 0, returnMeters = 0;
+          double outboundSeconds = 0, returnSeconds = 0;
 
-          debugPrint("OSRM Distance (meters): $totalMeters -> Miles: ${totalComputedMiles.toStringAsFixed(2)}");
-          debugPrint("OSRM Duration (seconds): $totalSeconds -> Minutes: ${totalDurationMinutes.toStringAsFixed(2)}");
+          for (int i = 0; i < legs.length; i++) {
+            final double d = ((legs[i]['distance']) ?? 0).toDouble();
+            final double s = ((legs[i]['duration']) ?? 0).toDouble();
 
-          if (outboundSequence.length >= 2 && returnSequence.length >= 2) {
-            computedOutboundMiles = totalComputedMiles * 0.5;
-            computedReturnMiles = totalComputedMiles * 0.5;
-          } else if (outboundSequence.length >= 2) {
-            computedOutboundMiles = totalComputedMiles;
-          } else if (returnSequence.length >= 2) {
-            computedReturnMiles = totalComputedMiles;
+            if (hasBridge && i == bridgeLegIndex) {
+              debugPrint("Leg[$i] = BRIDGE (B->C) -> skipped for distance/fare");
+              continue;
+            }
+            if (!hasBridge || i < bridgeLegIndex) {
+              outboundMeters += d;
+              outboundSeconds += s;
+            } else {
+              returnMeters += d;
+              returnSeconds += s;
+            }
           }
 
+          computedOutboundMiles = outboundMeters * mPerMile;
+          computedReturnMiles = returnMeters * mPerMile;
+          totalComputedMiles = computedOutboundMiles + computedReturnMiles;
+          totalDurationMinutes = (outboundSeconds + returnSeconds) / 60.0;
+
+          debugPrint("Outbound miles: ${computedOutboundMiles.toStringAsFixed(2)}, "
+              "Return miles: ${computedReturnMiles.toStringAsFixed(2)}, "
+              "Billable total: ${totalComputedMiles.toStringAsFixed(2)}");
+
+          // ---- Polyline: unchanged, full chain is still drawn ----
           final String encodedPoly = routeData['geometry'] ?? '';
           debugPrint("Encoded Polyline length: ${encodedPoly.length}");
 
@@ -2185,7 +2224,6 @@ class DashboardController extends GetxController {
             final List<LatLng> chainPoints =
             decoded.map((p) => LatLng(p.latitude, p.longitude)).toList();
 
-            // Ensure strictly ONE clean polyline without any reverse/extra line
             polylines.clear();
             polylinePointsCoordinate.clear();
 
@@ -2260,10 +2298,29 @@ class DashboardController extends GetxController {
     );
 
     var fareValue = jsonDecode(storedTemFare);
-    fixedFare.value = fareValue['total_fare']?.toString() ?? "0";
-    slugController.text = fareValue['fare']?.toString() ?? "0";
-    returnFareValue = fareValue['return_fare']?.toString() ?? "0";
-    slugControllerReturn.text = fareValue['return_fare']?.toString() ?? "0";
+
+    if(pickupController.text.isEmpty && dropOffController.text.isEmpty){
+      fixedFare.value = "0.0";
+      slugController.text = "0.0";
+    } else  {
+      fixedFare.value = fareValue['total_fare']?.toString() ?? '0';
+      slugController.text = fareValue['fare']?.toString() ?? '0';
+    }
+    if (pickupTwoWayController.text.isEmpty &&
+        dropOffTwoWayController.text.isEmpty) {
+      returnFareValue = '0.0';
+      slugControllerReturn.text = '0.0';
+    } else {
+      returnFareValue = fareValue['return_fare']?.toString() ?? '0';
+      slugControllerReturn.text = fareValue['return_fare']?.toString() ?? '0';
+    }
+
+
+
+    // fixedFare.value = fareValue['total_fare']?.toString() ?? "0";
+    // slugController.text = fareValue['fare']?.toString() ?? "0";
+    // returnFareValue = fareValue['return_fare']?.toString() ?? "0";
+    // slugControllerReturn.text = fareValue['return_fare']?.toString() ?? "0";
 
     debugPrint("Fare -> total: ${fixedFare.value}, fare: ${slugController.text}, return: $returnFareValue");
 
@@ -3141,30 +3198,12 @@ class DashboardController extends GetxController {
           ? null
           : returnCompanyPriceController.text,
       returnMiles: dropOffTwoWayController.text.isNotEmpty &&
-          pickupTwoWayController.text.isNotEmpty && tempStoreMils != null
-          ? (double.parse(totalDistance.value) -
-                  double.parse(tempStoreMils.toString()))
-              .toString()
+          pickupTwoWayController.text.isNotEmpty &&
+          tempStoreReturnMils != null
+          ? tempStoreReturnMils
           : null,
       isOneWay: isOneWayJourney,
       isWaitAndReturn: jourValue == 'W/R',
-      // returnMiles: () {
-      //   if (dropOffTwoWayController.text.isNotEmpty || pickupTwoWayController.text.isNotEmpty) {
-      //     // Agar outbound pickup ya dropoff me se koi ek bhi khali ho gaya hai
-      //     if (pickupController.text.isEmpty || dropOffController.text.isEmpty) {
-      //       // Pure route (Via + Return) ka distance utha kar returnMiles me bhej do
-      //       double totalDist = double.tryParse(totalDistance.value) ?? 0.0;
-      //       return totalDist > 0 ? totalDist.toStringAsFixed(2) : null;
-      //     } else {
-      //       // Normal flow (Agar kuch delete nahi hua)
-      //       double totalDist = double.tryParse(totalDistance.value) ?? 0.0;
-      //       double mainMils = double.tryParse(tempStoreMils.toString()) ?? 0.0;
-      //       double diff = totalDist - mainMils;
-      //       return (diff > 0 ? diff : 0.0).toStringAsFixed(2);
-      //     }
-      //   }
-      //   return null;
-      // }(),
     );
     var fareValue = jsonDecode(storedTemFare);
     // Extract fares safely
@@ -3504,7 +3543,7 @@ class DashboardController extends GetxController {
   /// 200 — every validation bail and every failed request returns `false`, so
   /// callers that navigate away on save (edit_jobs' SAVE [HOME]) can tell a
   /// real save from a toast. Callers that ignore the result are unaffected.
-  Future<bool> dashBoardApiValidation({int? id}) async {
+  Future<bool> dashBoardApiValidation({int? id, String? stripeCustomerId}) async {
     if (pickupController.text.isEmpty) {
       BotToast.showText(text: "Please select pickup location");
       return false;
@@ -3572,11 +3611,14 @@ class DashboardController extends GetxController {
     // Awaited: the POST used to be fired and forgotten, so an `await` on this
     // method came back while the request was still in flight and the caller
     // could not know whether the booking had saved.
-    return await postDashboardApi(id: id);
+    return await postDashboardApi(
+      id: id,
+      stripeCustomerId: stripeCustomerId,
+    );
   }
 
   /// Posts the booking. `true` only on a 200 back from the backend.
-  Future<bool> postDashboardApi({int? id}) async {
+  Future<bool> postDashboardApi({int? id, String? stripeCustomerId}) async {
     /// Fields the user never opened go out as the current date/time; anything
     /// they picked on the form is posted as selected.
     refreshUntouchedDateTimeFields();
@@ -3786,6 +3828,8 @@ class DashboardController extends GetxController {
         "return_flight_number": selectAirportControllerReturn.text,
       if (arrivalReturnTimeController.text.isNotEmpty && selectAirportControllerReturn.text.isNotEmpty)
         "return_arriving_from": arrivalReturnTimeController.text,
+      if (stripeCustomerId != null && stripeCustomerId.trim().isNotEmpty)
+        "stripe_customer_id": stripeCustomerId.trim(),
       "total_charges": double.parse(fixedFare.value).toStringAsFixed(1)
 
 
@@ -5168,8 +5212,8 @@ checkCompleteActiveBooking(dynamic driverId) async {
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>todo send email / sms search & config
   fetchSendEmailCompanyConfiguration() async {
     try {
-      var subsidiaryId = Employee.selectedEmployee?.subsidiaryId 
-          ?? Api().sp.read('userData')?['subsidiary_id'] 
+      var subsidiaryId = Employee.selectedEmployee?.subsidiaryId
+          ?? Api().sp.read('userData')?['subsidiary_id']
           ?? Api.singleton.globalCompanyId;
 
       var response = await Api().get("company-configuration/subsidiary_id/$subsidiaryId");
@@ -5273,8 +5317,8 @@ checkCompleteActiveBooking(dynamic driverId) async {
       return;
     }
 
-    var subsidiaryId = Employee.selectedEmployee?.subsidiaryId 
-        ?? Api().sp.read('userData')?['subsidiary_id'] 
+    var subsidiaryId = Employee.selectedEmployee?.subsidiaryId
+        ?? Api().sp.read('userData')?['subsidiary_id']
         ?? 3;
 
     var formData = {
@@ -5322,8 +5366,8 @@ checkCompleteActiveBooking(dynamic driverId) async {
       return;
     }
 
-    var subsidiaryId = Employee.selectedEmployee?.subsidiaryId 
-        ?? Api().sp.read('userData')?['subsidiary_id'] 
+    var subsidiaryId = Employee.selectedEmployee?.subsidiaryId
+        ?? Api().sp.read('userData')?['subsidiary_id']
         ?? 3;
 
     dynamic port = 1;

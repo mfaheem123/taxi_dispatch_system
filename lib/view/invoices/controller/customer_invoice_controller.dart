@@ -962,4 +962,65 @@ CC: CONGESTION CHARGES
       BotToast.showText(text: "CUSTOMER INVOICE DELETED SUCCESSFULLY!");
     }
   }
+
+///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo CUSTOMER INVOICE EMAIL functionality
+
+  bool isLoadingEmail = false;
+  sendCustomerInvoiceEmail({required String recipientEmail, int? invoiceId}) async {
+    final cleanEmail = recipientEmail.trim();
+    if (cleanEmail.isEmpty) {
+      BotToast.showText(text: "PLEASE ENTER RECIPIENT EMAIL");
+      return;
+    }
+
+    isLoadingEmail = true;
+    update();
+
+    try {
+      var mainData = customerInvoiceByIdModel?.customerInvoice;
+
+      if (mainData == null) {
+        BotToast.showText(text: "NO INVOICE DATA FOUND TO SEND");
+        return;
+      }
+
+      if (selectedSubsidiary == null) {
+        await getSubsidiary();
+      }
+
+      final subsidiaryData = selectedSubsidiary ??
+          (subsDiaryModel?.subsidiaries?.isNotEmpty ?? false
+              ? subsDiaryModel!.subsidiaries!.first
+              : null);
+
+      // final String invoiceHtml = _buildInvoiceHtml(
+      //   mainData: mainData,
+      //   subsidiaryData: subsidiaryData,
+      // );
+
+      final formData = {
+        "subsidiary_id": selectedSubsidiary?.id ?? subsidiaryData?.id,
+        "to": cleanEmail,
+        "subject": "Customer Invoice #${mainData.invoiceNumber ?? ''}",
+        // "html": invoiceHtml,
+      };
+
+      var response = await Api().post(
+          formData,
+          "emails/send",
+          sendCompanyId: true, auth: true);
+
+      if (response.statusCode == 200) {
+        BotToast.showText(text: "INVOICE EMAIL SENT SUCCESSFULLY!");
+      } else {
+        BotToast.showText(text: "FAILED TO SEND EMAIL");
+      }
+    } catch (e) {
+      print("Send Email Error: $e");
+      BotToast.showText(text: "SOMETHING WENT WRONG WHILE SENDING EMAIL");
+    } finally {
+      isLoadingEmail = false;
+      update();
+    }
+  }
 }
