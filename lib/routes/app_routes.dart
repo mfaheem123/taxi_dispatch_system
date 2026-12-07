@@ -6,6 +6,7 @@ abstract class Routes {
   static const loginScreen = _Paths.loginScreen;
   static const createBooking = _Paths.createBooking;
   static const viewDriversMap = _Paths.viewDriversMap;
+  static const bookingRoutes = _Paths.bookingRoutes;
   static const createVehicle = _Paths.createVehicle;
   static const ResponsivePassengerScreen = _Paths.ResponsivePassengerScreen;
   static const completeBookingsScreen = _Paths.completeBookingsScreen;
@@ -32,6 +33,7 @@ abstract class _Paths {
   static const updateBooking = '/UpdateBooking';
   static const editJobs = '/EditJobs';
   static const viewDriversMap = '/ViewDriversMap';
+  static const bookingRoutes = '/BookingRoutes';
   static const createVehicle = '/ViewDriversMap';
   static const ResponsivePassengerScreen = '/ResponsivePassengerScreen';
   static const completeBookingsScreen = '/CompleteBookingsScreen';
