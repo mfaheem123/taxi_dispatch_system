@@ -449,20 +449,20 @@ class _BookingTableState extends State<BookingTable> {
     final lastIndex = data.length - 1;
 
     if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-      if (selectedRowIndex >= lastIndex) {
-        final scrollable = Scrollable.maybeOf(context);
-        if (scrollable != null) {
-          final position = scrollable.position;
-          if (position.pixels < position.maxScrollExtent) {
-            position.animateTo(
-              (position.pixels + 200).clamp(position.minScrollExtent, position.maxScrollExtent),
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-            );
-            return KeyEventResult.handled;
-          }
-        }
-      }
+      // if (selectedRowIndex >= lastIndex) {
+      //   final scrollable = Scrollable.maybeOf(context);
+      //   if (scrollable != null) {
+      //     final position = scrollable.position;
+      //     if (position.pixels < position.maxScrollExtent) {
+      //       position.animateTo(
+      //         (position.pixels + 200).clamp(position.minScrollExtent, position.maxScrollExtent),
+      //         duration: const Duration(milliseconds: 200),
+      //         curve: Curves.easeOut,
+      //       );
+      //       return KeyEventResult.handled;
+      //     }
+      //   }
+      // }
 
       final next = selectedRowIndex < 0 ? 0 : (selectedRowIndex + 1).clamp(0, lastIndex);
       setState(() => selectedRowIndex = next);
