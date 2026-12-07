@@ -762,6 +762,7 @@ void _saveRoute(Routing? routing) {
   // Same for the big drivers map, which opens in its own tab from the map
   // button: saving it would make the dashboard tab reopen on the map.
   if ((Uri.tryParse(name)?.path ?? name) == Routes.viewDriversMap) return;
+  if ((Uri.tryParse(name)?.path ?? name) == Routes.driverAuditReport) return;
   // Stored whole, query string included — Get.parameters is rebuilt from it on
   // the way back in, so the restored screen opens the same record.
   GetStorage().write(_kLastRouteKey, name);

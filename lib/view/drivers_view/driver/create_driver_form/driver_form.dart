@@ -3,6 +3,7 @@ import 'package:dashboard_new1/component/text_widget.dart';
 import 'package:dashboard_new1/view/drivers_view/driver/create_driver_form/personal_info.dart';
 import 'package:dashboard_new1/view/drivers_view/driver/create_driver_form/vehicle_information.dart';
 import 'package:dashboard_new1/view/page_scroller.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../Model/image_model.dart';
@@ -21,7 +22,8 @@ import '../../../dashboard_view/Controller/dashboard_controller.dart';
 import '../../../dashboard_view/booking_table.dart';
 import '../../../dashboard_view/widgets/time_picker_widget.dart';
 import '../../controller/driver_controller.dart';
-import '../../../../utils/open_new_tab_web.dart';
+import '../../../../routes/app_pages.dart';
+import '../../../../utils/open_new_window.dart';
 
 class DriverForm extends StatefulWidget {
   DriverForm({Key? key, this.driverUpdateFlow = false}) : super(key: key);
@@ -227,8 +229,16 @@ class _DriverFormState extends State<DriverForm> {
                                               ?.toString() ??
                                           '';
                                       if (driverId.isNotEmpty) {
-                                        openInNewTab(
-                                            '#/view/driver_audit_report?id=$driverId');
+                                        if (kIsWeb) {
+                                          openInNewWindow(
+                                            '${Uri.base.origin}/#${Routes.driverAuditReport}?id=$driverId',
+                                            width: 1300,
+                                            height: 860,
+                                          );
+                                        } else {
+                                          Get.toNamed(
+                                              '${Routes.driverAuditReport}?id=$driverId');
+                                        }
                                       }
                                     },
                                     style: mozillaTextRegularText(
