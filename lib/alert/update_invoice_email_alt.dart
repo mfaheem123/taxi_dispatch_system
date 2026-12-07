@@ -64,7 +64,7 @@ class EmailInvoiceAlert {
               Padding(
                   padding: EdgeInsets.symmetric(horizontal: 26),
                   child: CustomTextField(
-                    hintText: "NAME OR EMAIL...",
+                    hintText: "ENTER EMAIL...",
                     hintStyle: outFitRegular(fontSize: 11),
                     controller: emailCtrl,
                     borderRadius: 6,

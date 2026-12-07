@@ -153,9 +153,23 @@ class DriverCommissionAlt {
                                                   color: Colors.red,
                                                   size: iconSize,
                                                   onPressed: () {
-                                                    Get.back();
-                                                    controller.driverCommissionDelete(item.id);
-                                                    controller.getDriverCommission();
+                                                    Get.defaultDialog(
+                                                      title: "CONFIRM DELETE",
+                                                      middleText: "ARE YOU SURE YOU WANT TO DELETE THIS BOOKING?",
+                                                      textCancel: "NO",
+                                                      textConfirm: "YES",
+                                                      confirmTextColor: DynamicColors.whiteClr,
+                                                      buttonColor: Colors.red,
+                                                      onConfirm: () async {
+                                                        Get.back();
+                                                        await  controller.driverCommissionDelete(item.id);
+                                                        controller.getDriverCommission();
+
+                                                        controller.driverCommissionAlert?.driverCommissions
+                                                            ?.removeWhere((e) => e.id == item.id);
+                                                        controller.update();
+                                                      },
+                                                    );
                                                   }),
                                             Text("|"),
                                             ActionIconButton(

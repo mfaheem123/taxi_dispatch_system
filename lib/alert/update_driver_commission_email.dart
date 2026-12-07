@@ -58,21 +58,14 @@ class EmailDriverCommissionAlt {
               const SizedBox(height: 8),
               Padding(
                   padding: EdgeInsets.symmetric(horizontal: 26),
-                  child: TextField(
+                  child: CustomTextField(
+                    hintText: "ENTER EMAIL...",
+                    hintStyle: outFitRegular(fontSize: 11),
                     controller: emailCtrl,
+                    borderRadius: 6,
                     inputFormatters: [UpperCaseTextFormatter()],
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: const BorderSide(color: Colors.grey, width: 2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: DynamicColors.primaryClr, width: 2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  )),
+                  ),
+              ),
 
               const SizedBox(height: 20),
               const Divider(),
