@@ -185,99 +185,99 @@ class _BookingTableState extends State<BookingTable> {
   /// stay pinned while the body scrolls.
   List<DataColumn> _headerColumns(double widthss) {
     return [
-                          buildHeaderWithSearch(widget: SizedBox(
-                            width: 20,
-                            child: Builder(builder: (_) {
-                              final rows = controller.dashboardTableModelData?.data ?? [];
-                              final selected = controller.selectedDeletesItems ?? [];
-                              final count =
-                                  rows.where((r) => selected.contains(r)).length;
-                              final all = rows.isNotEmpty && count == rows.length;
-                              return Checkbox(
-                                tristate: true,
-                                value: all ? true : (count == 0 ? false : null),
-                                onChanged: rows.isEmpty
-                                    ? null
-                                    : (_) {
-                                        setState(() {
-                                          controller.selectedDeletesItems ??= [];
-                                          final sel = controller.selectedDeletesItems!;
-                                          if (all) {
-                                            sel.removeWhere(rows.contains);
-                                          } else {
-                                            for (final r in rows) {
-                                              if (!sel.contains(r)) sel.add(r);
-                                            }
-                                          }
-                                        });
-                                      },
-                              );
-                            }),
-                          )),
-                          buildHeaderWithSearch(title: "TYPE"),
-                          buildHeaderWithSearch(
-                              widhtss: widthss/20.5,
-                              title: "REF #", onChanged: (v){
-                            controller.referenceNumber.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(
-                              widhtss: widthss/20.5,
-                              title: "DATETIME", onChanged: (v){
-                            controller.pickupDate.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(
-                              widhtss: widthss/20.5,
-                              title: "CUS", onChanged: (v){
-                            controller.name.text = v;
-                            controller.getDashboardTableData(tableId: controller.selectedTabId);
-                          }),
-                          buildHeaderWithSearch(
-                              widhtss: widthss/20.5,
-                              title: "PICKUP", onChanged: (v){
-                            controller.pickup.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(
-                              widhtss: widthss/20.5,
-                              title: "DROPOFF", onChanged: (v){
-                            controller.dropOff.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(widhtss: widthss/20.5,title: "ACC", onChanged: (v){
-                            controller.accountName.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(widhtss: widthss/20.5,title: "DRV", onChanged: (v){
-                            controller.driverName.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(widhtss: widthss/20.5,title: "VEH", onChanged: (v){
-                            controller.vehicleTypeName.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(widhtss: widthss/20.5,title: "NOTE", onChanged: (v){
-                            controller.notes.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(widhtss: widthss/20.5,title: "FARE", onChanged: (v){
-                            controller.fares.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(widhtss: widthss/20.5,title: "STATUS", onChanged: (v){
-                            controller.bookingStatus.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(widhtss: widthss/20.5,title: "J/T", onChanged: (v){
-                            controller.journeyType.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(widhtss: widthss/20.5,title: "P/T", onChanged: (v){
-                            controller.paymentType.text = v;
-                            controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
-                          }),
-                          buildHeaderWithSearch(widhtss: widthss/20.5,title: "Action"),
+      buildHeaderWithSearch(widget: SizedBox(
+        width: 20,
+        child: Builder(builder: (_) {
+          final rows = controller.dashboardTableModelData?.data ?? [];
+          final selected = controller.selectedDeletesItems ?? [];
+          final count =
+              rows.where((r) => selected.contains(r)).length;
+          final all = rows.isNotEmpty && count == rows.length;
+          return Checkbox(
+            tristate: true,
+            value: all ? true : (count == 0 ? false : null),
+            onChanged: rows.isEmpty
+                ? null
+                : (_) {
+              setState(() {
+                controller.selectedDeletesItems ??= [];
+                final sel = controller.selectedDeletesItems!;
+                if (all) {
+                  sel.removeWhere(rows.contains);
+                } else {
+                  for (final r in rows) {
+                    if (!sel.contains(r)) sel.add(r);
+                  }
+                }
+              });
+            },
+          );
+        }),
+      )),
+      buildHeaderWithSearch(title: "TYPE"),
+      buildHeaderWithSearch(
+          widhtss: widthss/20.5,
+          title: "REF #", onChanged: (v){
+        controller.referenceNumber.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(
+          widhtss: widthss/20.5,
+          title: "DATETIME", onChanged: (v){
+        controller.pickupDate.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(
+          widhtss: widthss/20.5,
+          title: "CUS", onChanged: (v){
+        controller.name.text = v;
+        controller.getDashboardTableData(tableId: controller.selectedTabId);
+      }),
+      buildHeaderWithSearch(
+          widhtss: widthss/20.5,
+          title: "PICKUP", onChanged: (v){
+        controller.pickup.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(
+          widhtss: widthss/20.5,
+          title: "DROPOFF", onChanged: (v){
+        controller.dropOff.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(widhtss: widthss/20.5,title: "ACC", onChanged: (v){
+        controller.accountName.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(widhtss: widthss/20.5,title: "DRV", onChanged: (v){
+        controller.driverName.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(widhtss: widthss/20.5,title: "VEH", onChanged: (v){
+        controller.vehicleTypeName.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(widhtss: widthss/20.5,title: "NOTE", onChanged: (v){
+        controller.notes.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(widhtss: widthss/20.5,title: "FARE", onChanged: (v){
+        controller.fares.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(widhtss: widthss/20.5,title: "STATUS", onChanged: (v){
+        controller.bookingStatus.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(widhtss: widthss/20.5,title: "J/T", onChanged: (v){
+        controller.journeyType.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(widhtss: widthss/20.5,title: "P/T", onChanged: (v){
+        controller.paymentType.text = v;
+        controller.onTableChangeHandler(tableId: controller.selectedTabId.toString(),);
+      }),
+      buildHeaderWithSearch(widhtss: widthss/20.5,title: "Action"),
     ];
   }
 
@@ -285,22 +285,22 @@ class _BookingTableState extends State<BookingTable> {
   /// collapsed to zero height; the pinned header table shows the real one).
   List<DataColumn> _blankColumns() => List.generate(
       _colWidths!.length,
-      (i) => DataColumn(label: SizedBox(width: _colWidths![i])));
+          (i) => DataColumn(label: SizedBox(width: _colWidths![i])));
 
   /// Pinned header + scrolling body, both inside ONE horizontal scroller so
   /// they move sideways together; only the body scrolls vertically.
+  /// Header + body ab ek hi column mein hain. Body ka koi apna vertical scroller
+  /// nahi hai, isliye poora page (BookingTable wala SingleChildScrollView) scroll hota hai.
   Widget _stickyHeaderTable(double widthss, {required DataTable bodyTable}) {
     final total = _colWidths!.fold<double>(0, (a, b) => a + b);
-    final bodyHeight =
-        (MediaQuery.of(context).size.height * 0.55).clamp(280.0, 900.0);
     return LayoutBuilder(builder: (context, box) {
       _fitColumnsTo(box.maxWidth);
-      return _stickyHeaderBody(widthss, bodyTable, total, bodyHeight);
+      return _stickyHeaderBody(widthss, bodyTable, total);
     });
   }
+  final GlobalKey _tableTopKey = GlobalKey();
+  Widget _stickyHeaderBody(double widthss, DataTable bodyTable, double total) {
 
-  Widget _stickyHeaderBody(
-      double widthss, DataTable bodyTable, double total, double bodyHeight) {
     return SingleChildScrollView(
       // Columns can be dragged wider than the screen.
       scrollDirection: Axis.horizontal,
@@ -308,25 +308,26 @@ class _BookingTableState extends State<BookingTable> {
         width: total,
         child: Column(
           children: [
-            DataTable(
-              horizontalMargin: 0,
-              columnSpacing: 0,
-              headingRowColor: MaterialStateProperty.all(Colors.grey[200]),
-              headingTextStyle:
-                  const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-              dataRowMinHeight: 0,
-              dataRowMaxHeight: 0,
-              border: TableBorder(
-                verticalInside: BorderSide(width: 0.5, color: Colors.grey.shade400),
-                borderRadius: BorderRadius.circular(4),
+            KeyedSubtree(
+              key: _tableTopKey,
+              child: DataTable(
+                horizontalMargin: 0,
+                columnSpacing: 0,
+                headingRowColor: MaterialStateProperty.all(Colors.grey[200]),
+                headingTextStyle:
+                const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                dataRowMinHeight: 0,
+                dataRowMaxHeight: 0,
+                border: TableBorder(
+                  verticalInside: BorderSide(width: 0.5, color: Colors.grey.shade400),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                columns: _resizableColumns(_headerColumns(widthss)),
+                rows: const [],
               ),
-              columns: _resizableColumns(_headerColumns(widthss)),
-              rows: const [],
             ),
-            SizedBox(
-              height: bodyHeight,
-              child: SingleChildScrollView(child: bodyTable),
-            ),
+            // Yahan koi SizedBox(height) ya vertical scroller nahi hai.
+            bodyTable,
           ],
         ),
       ),
@@ -416,10 +417,18 @@ class _BookingTableState extends State<BookingTable> {
   void _ensureRowVisible(int index, {required bool movingDown}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || index < 0 || index >= _rowFocusNodes.length) return;
-      final rowContext = _rowFocusNodes[index].context;
-      if (rowContext == null || !rowContext.mounted) return;
+
+      // First row par upar jaate waqt header bhi dikhna chahiye,
+      // isliye header ko target karein.
+      final BuildContext? targetCtx =
+      (index == 0 && !movingDown)
+          ? _tableTopKey.currentContext
+          : _rowFocusNodes[index].context;
+
+      if (targetCtx == null || !targetCtx.mounted) return;
+
       Scrollable.ensureVisible(
-        rowContext,
+        targetCtx,
         duration: const Duration(milliseconds: 150),
         curve: Curves.easeOut,
         alignmentPolicy: movingDown
@@ -440,6 +449,21 @@ class _BookingTableState extends State<BookingTable> {
     final lastIndex = data.length - 1;
 
     if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      if (selectedRowIndex >= lastIndex) {
+        final scrollable = Scrollable.maybeOf(context);
+        if (scrollable != null) {
+          final position = scrollable.position;
+          if (position.pixels < position.maxScrollExtent) {
+            position.animateTo(
+              (position.pixels + 200).clamp(position.minScrollExtent, position.maxScrollExtent),
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+            );
+            return KeyEventResult.handled;
+          }
+        }
+      }
+
       final next = selectedRowIndex < 0 ? 0 : (selectedRowIndex + 1).clamp(0, lastIndex);
       setState(() => selectedRowIndex = next);
       // Move actual keyboard focus to the new row's checkbox
@@ -449,6 +473,21 @@ class _BookingTableState extends State<BookingTable> {
     }
 
     if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+      if (selectedRowIndex <= 0) {
+        final scrollable = Scrollable.maybeOf(context);
+        if (scrollable != null) {
+          final position = scrollable.position;
+          if (position.pixels > position.minScrollExtent) {
+            position.animateTo(
+              (position.pixels - 200).clamp(position.minScrollExtent, position.maxScrollExtent),
+              duration: const Duration(milliseconds: 50),
+              curve: Curves.easeOut,
+            );
+            return KeyEventResult.handled;
+          }
+        }
+      }
+
       final prev = selectedRowIndex <= 0 ? 0 : (selectedRowIndex - 1).clamp(0, lastIndex);
       setState(() => selectedRowIndex = prev);
       // Move actual keyboard focus to the new row's checkbox
@@ -525,84 +564,84 @@ class _BookingTableState extends State<BookingTable> {
                               return FocusTraversalOrder(
                                 order: NumericFocusOrder(index.toDouble()),
                                 child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                          // ONE focus ring for BOTH kinds of tab in this strip, so
-                          // the indicator does not depend on CustomButton's internals.
-                          child: _FocusRing(
-                                  child: (controller.bookingTabsList![index].dropDownList?.isEmpty ?? true)? CustomButton(
-                            focusNode: index == 0 ? _firstTabFocusNode : null,
-                            width: widthss/11.5,
-                            verticalPadding: 0,
-                            borderRadius: 4,
-                            // Transparent, not null: a non-null focusBorderColor is
-                            // what suppresses CustomButton's default zoom cue (which
-                            // this 40px strip crops). Transparent suppresses the zoom
-                            // without drawing a second ring inside the one above.
-                            focusBorderColor: Colors.transparent,
-                            style: mozillaTextRegularText(
-                              fontSize: widthss/135,
-                              color: controller.bookingTabsList![index].deletedClr!.value == true?DynamicColors.whiteClr: DynamicColors.textClr,
-                            ),
-                            btnText: controller.bookingTabsList![index].deletedClr!.value == true ?controller.bookingTabsList![index].bookingTabs:
-                            "${controller.bookingTabsList![index].bookingTabs}(${controller.bookingTabsList![index].bookingCount.toString()})",
-                            btnColor: controller.bookingTabsList![index].deletedClr!.value == true ? DynamicColors.redClr:
-                            controller.bookingTabsList![index].selectedClr!.value == true ? DynamicColors.primaryClr.withOpacity(0.4) : DynamicColors.secondaryClr,
-                            onTap: () {
-                              controller.dropDownShow.value = false;
-                              if(controller.bookingTabsList![index].deletedClr!.value == true){
-                                controller.deleteJobs();
-                              }else{
-                                controller.selectionIndex = index;
-                                controller.temSelectedTab = index;
-                                controller.getTableDataStatus(index: index);
-                              }
-                            },
-                          ):
-
-                          SizedBox(
-                            width: widthss/11.5,
-                            // The ring for this branch comes from the shared observer
-                            // above; this only supplies the tab's background.
-                            child: Container(
-                              color: DynamicColors.secondaryClr,
-                                    child: Focus(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                                  // ONE focus ring for BOTH kinds of tab in this strip, so
+                                  // the indicator does not depend on CustomButton's internals.
+                                  child: _FocusRing(
+                                    child: (controller.bookingTabsList![index].dropDownList?.isEmpty ?? true)? CustomButton(
                                       focusNode: index == 0 ? _firstTabFocusNode : null,
-                                      child: DropdownButton<String>(
-                                        value: controller.bookingTabsList![index].selectedDropDownValue,
-                                        icon: const Icon(Icons.arrow_drop_down),
-                                      isExpanded: true,
-                                      hint: Text("JOB DUE BY",
-                                        style: mozillaTextRegularText(
-                                            fontSize: widthss/135,
-                                            color: DynamicColors.textClr
+                                      width: widthss/11.5,
+                                      verticalPadding: 0,
+                                      borderRadius: 4,
+                                      // Transparent, not null: a non-null focusBorderColor is
+                                      // what suppresses CustomButton's default zoom cue (which
+                                      // this 40px strip crops). Transparent suppresses the zoom
+                                      // without drawing a second ring inside the one above.
+                                      focusBorderColor: Colors.transparent,
+                                      style: mozillaTextRegularText(
+                                        fontSize: widthss/135,
+                                        color: controller.bookingTabsList![index].deletedClr!.value == true?DynamicColors.whiteClr: DynamicColors.textClr,
+                                      ),
+                                      btnText: controller.bookingTabsList![index].deletedClr!.value == true ?controller.bookingTabsList![index].bookingTabs:
+                                      "${controller.bookingTabsList![index].bookingTabs}(${controller.bookingTabsList![index].bookingCount.toString()})",
+                                      btnColor: controller.bookingTabsList![index].deletedClr!.value == true ? DynamicColors.redClr:
+                                      controller.bookingTabsList![index].selectedClr!.value == true ? DynamicColors.primaryClr.withOpacity(0.4) : DynamicColors.secondaryClr,
+                                      onTap: () {
+                                        controller.dropDownShow.value = false;
+                                        if(controller.bookingTabsList![index].deletedClr!.value == true){
+                                          controller.deleteJobs();
+                                        }else{
+                                          controller.selectionIndex = index;
+                                          controller.temSelectedTab = index;
+                                          controller.getTableDataStatus(index: index);
+                                        }
+                                      },
+                                    ):
+
+                                    SizedBox(
+                                      width: widthss/11.5,
+                                      // The ring for this branch comes from the shared observer
+                                      // above; this only supplies the tab's background.
+                                      child: Container(
+                                        color: DynamicColors.secondaryClr,
+                                        child: Focus(
+                                          focusNode: index == 0 ? _firstTabFocusNode : null,
+                                          child: DropdownButton<String>(
+                                            value: controller.bookingTabsList![index].selectedDropDownValue,
+                                            icon: const Icon(Icons.arrow_drop_down),
+                                            isExpanded: true,
+                                            hint: Text("JOB DUE BY",
+                                              style: mozillaTextRegularText(
+                                                  fontSize: widthss/135,
+                                                  color: DynamicColors.textClr
+                                              ),
+                                            ),
+                                            underline: const SizedBox(),
+                                            items: controller.bookingTabsList![index].dropDownList!.map((item) {
+                                              return DropdownMenuItem<String>(
+                                                value: item,
+                                                child: Text(item,
+                                                  style: mozillaTextRegularText(
+                                                      fontSize: 13,
+                                                      color: DynamicColors.textClr
+                                                  ),
+                                                ),
+                                              );
+                                            }).toList(),
+                                            onChanged: (value) {
+                                              controller.dropDownShow.value = false;
+                                              print(controller.bookingTabsList![index].id);
+                                              print(index);
+                                              controller.selectionIndex = index;
+                                              controller.getTableDataStatus(index: index, value: value);
+                                              // });
+                                            },
+                                          ),
                                         ),
                                       ),
-                                      underline: const SizedBox(),
-                                      items: controller.bookingTabsList![index].dropDownList!.map((item) {
-                                        return DropdownMenuItem<String>(
-                                          value: item,
-                                          child: Text(item,
-                                            style: mozillaTextRegularText(
-                                                fontSize: 13,
-                                                color: DynamicColors.textClr
-                                            ),
-                                          ),
-                                        );
-                                      }).toList(),
-                                      onChanged: (value) {
-                                        controller.dropDownShow.value = false;
-                                        print(controller.bookingTabsList![index].id);
-                                        print(index);
-                                        controller.selectionIndex = index;
-                                        controller.getTableDataStatus(index: index, value: value);
-                                        // });
-                                      },
-                                    ),
                                     ),
                                   ),
                                 ),
-                          ),
-                        ),
                               );
                             }),
                           ),
@@ -617,19 +656,19 @@ class _BookingTableState extends State<BookingTable> {
 
 
                   if(permissions.contains('read_booking'))
-                    // controller.isTableLoading
-                    //     ? Container(
-                    //         height: 150,
-                    //         alignment: Alignment.topCenter,
-                    //         padding: const EdgeInsets.only(top: 20),
-                    //         child: const CircularProgressIndicator(),
-                    //       )
-                    //     :
+                  // controller.isTableLoading
+                  //     ? Container(
+                  //         height: 150,
+                  //         alignment: Alignment.topCenter,
+                  //         padding: const EdgeInsets.only(top: 20),
+                  //         child: const CircularProgressIndicator(),
+                  //       )
+                  //     :
                     controller.dashboardTableModelData == null
-                            ? SizedBox()
-                            : _stickyHeaderTable(
-                                widthss,
-                                bodyTable: DataTable(
+                        ? SizedBox()
+                        : _stickyHeaderTable(
+                      widthss,
+                      bodyTable: DataTable(
                         horizontalMargin: 0,
                         headingRowHeight: 0,
                         columnSpacing: 0,
@@ -712,9 +751,9 @@ class _BookingTableState extends State<BookingTable> {
                                             return Container(
                                               decoration: hasFocus
                                                   ? BoxDecoration(
-                                                      border: Border.all(color: Colors.blue, width: 2),
-                                                      borderRadius: BorderRadius.circular(4),
-                                                    )
+                                                border: Border.all(color: Colors.blue, width: 2),
+                                                borderRadius: BorderRadius.circular(4),
+                                              )
                                                   : null,
                                               child: Checkbox(
                                                 focusNode: FocusNode(skipTraversal: true),
@@ -1218,7 +1257,7 @@ class _BookingTableState extends State<BookingTable> {
                                                           crossAxisAlignment: CrossAxisAlignment.start,
                                                           mainAxisSize: MainAxisSize.min,
                                                           children: [
-                                                             Text("CHILD SEATS", style: mozillaTextRegularText(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                            Text("CHILD SEATS", style: mozillaTextRegularText(fontWeight: FontWeight.bold, fontSize: 12)),
                                                             const Divider(height: 8),
                                                             ...item.childSeat!.map((cs) => Padding(
                                                               padding: const EdgeInsets.symmetric(vertical: 2.0),
@@ -1276,7 +1315,7 @@ class _BookingTableState extends State<BookingTable> {
                                               //   ),
                                               //   const SizedBox(width: 4),
                                               // ],
-                                                if (item.notes != null && item.notes!.isNotEmpty) ...[
+                                              if (item.notes != null && item.notes!.isNotEmpty) ...[
                                                 SizedBox(
                                                   height: 20,
                                                   width: 20,
@@ -1300,7 +1339,7 @@ class _BookingTableState extends State<BookingTable> {
                                                           crossAxisAlignment: CrossAxisAlignment.start,
                                                           mainAxisSize: MainAxisSize.min,
                                                           children: [
-                                                             Text("NOTES", style: mozillaTextRegularText(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                            Text("NOTES", style: mozillaTextRegularText(fontWeight: FontWeight.bold, fontSize: 12)),
                                                             const Divider(height: 8),
                                                             ...item.notes!.map((e) => Padding(
                                                               padding: const EdgeInsets.symmetric(vertical: 2.0),
@@ -1482,9 +1521,9 @@ class _BookingTableState extends State<BookingTable> {
                                         constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
                                         visualDensity: VisualDensity.compact,
                                         icon:  Icon(Icons.more_horiz, color: Colors.green, size: 16),
-                                       // onPressed: (){
-                                       //   controller.dashBoardDataBinding(id: item.id!);
-                                       // },
+                                        // onPressed: (){
+                                        //   controller.dashBoardDataBinding(id: item.id!);
+                                        // },
                                         onPressed: () {
                                           setState(() => openEditBookingTab(item.id));
                                         },
@@ -1542,7 +1581,7 @@ class _BookingTableState extends State<BookingTable> {
                                                       ),
                                                     ),
                                                     const Divider(height: 8),
-                                                     Padding(
+                                                    Padding(
                                                       padding: const EdgeInsets.symmetric(vertical: 2.0),
                                                       child: Column(
                                                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1556,28 +1595,28 @@ class _BookingTableState extends State<BookingTable> {
                                                             ),
                                                           Divider(thickness: 1,),
                                                           Text(
-                                                              "${"CUSTOMER:"} ${item.name ?? ""}".trim().toUpperCase(),
+                                                            "${"CUSTOMER:"} ${item.name ?? ""}".trim().toUpperCase(),
                                                             style: mozillaTextRegularText(fontWeight: FontWeight.normal, fontSize: 12),
-                                                            ),
+                                                          ),
                                                           Divider(thickness: 1,),
                                                           Text(
-                                                              "${"PICKUP:"} ${item.pickup ?? ""}".trim().toUpperCase(),
+                                                            "${"PICKUP:"} ${item.pickup ?? ""}".trim().toUpperCase(),
                                                             style: mozillaTextRegularText(fontWeight: FontWeight.normal, fontSize: 12),
-                                                            ),    Divider(thickness: 1,),
+                                                          ),    Divider(thickness: 1,),
                                                           Text(
-                                                              "${"DROPOFF:"} ${item.dropoff ?? ""}".trim().toUpperCase(),
+                                                            "${"DROPOFF:"} ${item.dropoff ?? ""}".trim().toUpperCase(),
                                                             style: mozillaTextRegularText(fontWeight: FontWeight.normal, fontSize: 12),
-                                                            ),
+                                                          ),
                                                           Divider(thickness: 1,),
                                                           Text(
-                                                              "${"ACCOUNT:"} ${item.account?.name ?? ""}".trim().toUpperCase(),
+                                                            "${"ACCOUNT:"} ${item.account?.name ?? ""}".trim().toUpperCase(),
                                                             style: mozillaTextRegularText(fontWeight: FontWeight.normal, fontSize: 12),
-                                                            ),
+                                                          ),
                                                           Divider(thickness: 1,),
                                                           Text(
-                                                              "${"INSTRUCTION:"} ${item.specialInstructions ?? ""}".trim().toUpperCase(),
+                                                            "${"INSTRUCTION:"} ${item.specialInstructions ?? ""}".trim().toUpperCase(),
                                                             style: mozillaTextRegularText(fontWeight: FontWeight.normal, fontSize: 12),
-                                                            ),
+                                                          ),
                                                         ],
                                                       ),
                                                     ),
