@@ -1,17 +1,23 @@
+import 'dart:convert';
+
+import 'package:dashboard_new1/component/time_duration_method.dart';
 import 'package:dashboard_new1/view/vehicles_view/create_vehicle_types.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:latlong2/latlong.dart';
 import '../utils/new_window.dart';
 import '../view/auth/edit_jobs.dart';
 import '../view/auth/new_login_screen.dart';
 import '../view/auth/receipt_details.dart';
+import '../view/booking_routes_screen.dart';
 import '../view/booking_view/complete_bookingview.dart';
 import '../view/booking_view/create_new_booking_form.dart';
 import '../view/customer/add_customerScreen.dart';
 import '../view/customer/create_complaint.dart';
 import '../view/customer/create_lost_propertyScreen.dart';
 import '../view/dashboard_view/Controller/dashboard_controller.dart';
+import '../view/dashboard_view/utils/booking_routes_window.dart';
 import '../view/dashboard_view/widgets/view_drivers_map.dart';
 import '../view/drivers_view/driver/driver_commission/driver_commission_preview_screen.dart';
 import '../view/drivers_view/driver/driver_commission/driver_rent_preview_screen.dart';
@@ -84,6 +90,70 @@ class AppPages {
     GetPage(
       name: _Paths.CustomerFormScreen,
       page: () => CustomerFormScreen(),
+    ),
+    GetPage(
+      name: _Paths.bookingRoutes,
+      page: () {
+        final fragQuery =
+            Uri.tryParse(Uri.base.fragment)?.queryParameters ?? const {};
+        final q = <String, String>{
+          ...Uri.base.queryParameters,
+          ...fragQuery,
+          for (final entry in Get.parameters.entries)
+            if (entry.value != null) entry.key: entry.value!,
+        };
+        double? d(String k) => double.tryParse(q[k] ?? '');
+        int? n(String k) => int.tryParse(q[k] ?? '');
+        String? s(String k) {
+          final v = q[k];
+          return (v != null && v.trim().isNotEmpty) ? v : null;
+        }
+        final plat = d('plat'), plng = d('plng'), dlat = d('dlat'), dlng = d('dlng');
+        final pickupAddress = q['pickup'];
+        final dropoffAddress = q['drop'];
+        return BookingRoutesScreen(
+          pickupLatLng: plat != null && plng != null ? LatLng(plat, plng) : null,
+          dropoffLatLng: dlat != null && dlng != null ? LatLng(dlat, dlng) : null,
+          pickupAddress: pickupAddress,
+          dropoffAddress: dropoffAddress,
+          fareCalculator: (miles, minutes) async {
+            final now = DateTime.now();
+            final raw = await getFares(
+              silent: true,
+              journeyTypeId: n('jtid'),
+              pickup: pickupAddress,
+              dropOff: dropoffAddress,
+              miles: miles.toStringAsFixed(2),
+              pickUpPlotId: n('pplot'),
+              dropoffPlotId: n('dplot'),
+              pickupDate: s('pdate') ?? '${now.year}-${now.month}-${now.day}',
+              pickupTime: s('ptime') ?? '',
+              vehicleTypeId: n('vtid'),
+              congestionCharges: s('cong'),
+              partingCharges: s('park'),
+              meetGreet: s('meet'),
+              waitingCharges: s('wait'),
+              extraDropCharges: s('edrop'),
+              creditCardCharges: s('cc'),
+              companyPrice: s('cprice'),
+              isOneWay: true,
+            );
+            try {
+              final decoded = jsonDecode(raw);
+              if (decoded is Map) {
+                final total =
+                    double.tryParse(decoded['total_fare']?.toString() ?? '') ??
+                        0.0;
+                final base =
+                    double.tryParse(decoded['fare']?.toString() ?? '') ?? total;
+                return (totalFare: total, baseFare: base);
+              }
+            } catch (_) {}
+            return (totalFare: 0.0, baseFare: 0.0);
+          },
+          onRouteSelected: postSelectedRoute,
+        );
+      },
     ),
     GetPage(
       name: _Paths.viewDriversMap,

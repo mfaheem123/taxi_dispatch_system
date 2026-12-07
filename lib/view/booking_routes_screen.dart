@@ -21,6 +21,8 @@ class BookingRouteOption {
   final bool avoidTolls;
   final double distanceMiles;
   final double durationMinutes;
+  final double fareAmount;
+  final double baseFareAmount;
 
   const BookingRouteOption({
     required this.id,
@@ -35,11 +37,36 @@ class BookingRouteOption {
     this.avoidTolls = false,
     this.distanceMiles = 0,
     this.durationMinutes = 0,
+    this.fareAmount = 0,
+    this.baseFareAmount = 0,
+  });
+}
+
+typedef AsyncRouteFareCalculator =
+    Future<({double totalFare, double baseFare})> Function(
+      double miles,
+      double minutes,
+    );
+
+class _RawRouteData {
+  final double distanceMeters;
+  final double durationSeconds;
+  final List<LatLng> points;
+
+  const _RawRouteData({
+    required this.distanceMeters,
+    required this.durationSeconds,
+    required this.points,
   });
 }
 
 class OsmRouteService {
-  static final Dio _dio = Dio();
+  static final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+    ),
+  );
 
   /// Most routes listed per section.
   static const int maxRoutes = 3;
@@ -62,6 +89,68 @@ class OsmRouteService {
     Color(0xFF92400E),
   ];
 
+  /// Decodes a Valhalla polyline6 string into [LatLng] coordinates.
+  static List<LatLng> _decodePolyline6(String encoded) {
+    final points = <LatLng>[];
+    int index = 0;
+    int lat = 0;
+    int lng = 0;
+
+    while (index < encoded.length) {
+      int shift = 0;
+      int result = 0;
+      int b;
+      do {
+        b = encoded.codeUnitAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20 && index < encoded.length);
+      lat += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+
+      if (index >= encoded.length) break;
+      shift = 0;
+      result = 0;
+      do {
+        b = encoded.codeUnitAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20 && index < encoded.length);
+      lng += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+
+      points.add(LatLng(lat / 1e6, lng / 1e6));
+    }
+    return points;
+  }
+
+  static _RawRouteData? _parseValhallaTrip(Map<String, dynamic> trip) {
+    final summary = trip['summary'] as Map<String, dynamic>?;
+    final legs = (trip['legs'] as List?) ?? const [];
+    if (summary == null || legs.isEmpty) return null;
+
+    final points = <LatLng>[];
+    for (final leg in legs) {
+      if (leg is! Map<String, dynamic>) continue;
+      final shape = (leg['shape'] as String?) ?? '';
+      if (shape.isEmpty) continue;
+      final decoded = _decodePolyline6(shape);
+      if (decoded.isEmpty) continue;
+      if (points.isNotEmpty && points.last == decoded.first) {
+        points.addAll(decoded.skip(1));
+      } else {
+        points.addAll(decoded);
+      }
+    }
+    if (points.length < 2) return null;
+
+    final lengthMiles = ((summary['length'] as num?) ?? 0).toDouble();
+    final timeSeconds = ((summary['time'] as num?) ?? 0).toDouble();
+    return _RawRouteData(
+      distanceMeters: lengthMiles * 1609.344,
+      durationSeconds: timeSeconds,
+      points: points,
+    );
+  }
+
   static Future<({
   List<BookingRouteOption> normal,
   List<BookingRouteOption> avoidHighwayTolls,
@@ -70,21 +159,34 @@ class OsmRouteService {
     required LatLng dropoffLatLng,
     required String pickupAddress,
     required String dropoffAddress,
-    double Function(double miles, double minutes)? fareCalculator,
+    AsyncRouteFareCalculator? fareCalculator,
     String osrmBaseUrl = 'https://router.project-osrm.org',
+    String valhallaUrl = 'https://valhalla1.openstreetmap.de/route',
   }) async {
     final coords =
         '${pickupLatLng.longitude},${pickupLatLng.latitude};${dropoffLatLng.longitude},${dropoffLatLng.latitude}';
 
-    List<BookingRouteOption> normalRoutes = [];
-    List<BookingRouteOption> avoidRoutes = [];
+    _RawRouteData? parseOsrm(Map<String, dynamic> r) {
+      final List rawCoords = ((r['geometry']?['coordinates']) as List?) ?? [];
+      final points = rawCoords
+          .map((c) => LatLng(
+        ((c as List)[1] as num).toDouble(),
+        (c[0] as num).toDouble(),
+      ))
+          .toList();
+      if (points.length < 2) return null;
+      return _RawRouteData(
+        distanceMeters: ((r['distance'] as num?) ?? 0).toDouble(),
+        durationSeconds: ((r['duration'] as num?) ?? 0).toDouble(),
+        points: points,
+      );
+    }
 
-    // One OSRM call; null when the server refuses or finds nothing.
-    Future<List<Map<String, dynamic>>> osrm(
-        String coordinates,
-        String alternatives, [
-          Map<String, dynamic> extra = const {},
-        ]) async {
+    Future<List<_RawRouteData>> osrm(
+      String coordinates,
+      String alternatives, [
+      Map<String, dynamic> extra = const {},
+    ]) async {
       try {
         final r = await _dio.get(
           '$osrmBaseUrl/route/v1/driving/$coordinates',
@@ -95,55 +197,71 @@ class OsmRouteService {
             ...extra,
           },
         );
-        return ((r.data?['routes'] as List?) ?? const [])
+        final list = ((r.data?['routes'] as List?) ?? const [])
             .cast<Map<String, dynamic>>();
+        return [
+          for (final item in list)
+            if (parseOsrm(item) != null) parseOsrm(item)!,
+        ];
       } catch (_) {
         return const [];
       }
     }
 
-    BookingRouteOption toOption(
-        Map<String, dynamic> r,
-        int index,
-        String prefix,
-        List<Color> palette,
-        bool avoid,
-        ) {
-      final miles = ((r['distance'] as num?) ?? 0).toDouble() / 1609.344;
-      final mins = ((r['duration'] as num?) ?? 0).toDouble() / 60.0;
-      final List rawCoords = ((r['geometry']?['coordinates']) as List?) ?? [];
-      final points = rawCoords
-          .map((c) => LatLng(
-        ((c as List)[1] as num).toDouble(),
-        (c[0] as num).toDouble(),
-      ))
-          .toList();
-      final fare = fareCalculator != null
-          ? fareCalculator(miles, mins)
-          : (miles * 2.015);
-      return BookingRouteOption(
-        id: '${prefix}_${index + 1}',
-        title: 'ROUTE #: ${index + 1}',
-        pickup: pickupAddress,
-        dropoff: dropoffAddress,
-        timeText: 'TIME: ${mins.round()} MIN',
-        distanceText: 'DISTANCE: ${miles.toStringAsFixed(1)} MI',
-        fareText: 'FARES: ${fare.toStringAsFixed(2)}',
-        routeColor: palette[index % palette.length],
-        points: points,
-        avoidTolls: avoid,
-        distanceMiles: miles,
-        durationMinutes: mins,
-      );
+    Future<List<_RawRouteData>> valhalla({
+      required bool avoidHighwaysAndTolls,
+    }) async {
+      try {
+        final r = await _dio.post(
+          valhallaUrl,
+          data: {
+            'locations': [
+              {'lat': pickupLatLng.latitude, 'lon': pickupLatLng.longitude},
+              {'lat': dropoffLatLng.latitude, 'lon': dropoffLatLng.longitude},
+            ],
+            'costing': 'auto',
+            if (avoidHighwaysAndTolls)
+              'costing_options': {
+                'auto': {
+                  'use_highways': 0.0,
+                  'use_tolls': 0.0,
+                },
+              },
+            'alternates': 2,
+            'shape_format': 'polyline6',
+            'directions_options': {'units': 'miles'},
+          },
+        );
+        final data = r.data;
+        if (data is! Map<String, dynamic>) return const [];
+
+        final out = <_RawRouteData>[];
+        final primary = data['trip'];
+        if (primary is Map<String, dynamic>) {
+          final parsed = _parseValhallaTrip(primary);
+          if (parsed != null) out.add(parsed);
+        }
+        final alternates =
+            (data['alternates'] as List?) ??
+            (primary is Map<String, dynamic>
+                ? (primary['alternates'] as List?)
+                : null) ??
+            const [];
+        for (final alt in alternates) {
+          if (alt is! Map<String, dynamic>) continue;
+          final trip = (alt['trip'] as Map<String, dynamic>?) ?? alt;
+          final parsed = _parseValhallaTrip(trip);
+          if (parsed != null) out.add(parsed);
+        }
+        return out;
+      } catch (_) {
+        return const [];
+      }
     }
 
-    // The public OSRM server returns at most 3 routes (often 2), so more are
-    // made by routing through a waypoint pushed sideways from the middle of
-    // the journey. [seen] drops routes that match one already listed.
-    final seen = <String>[];
-    bool isNew(Map<String, dynamic> r) {
-      final d = ((r['distance'] as num?) ?? 0).toDouble();
-      final t = ((r['duration'] as num?) ?? 0).toDouble();
+    bool isNew(_RawRouteData r, List<String> seen) {
+      final d = r.distanceMeters;
+      final t = r.durationSeconds;
       for (final k in seen) {
         final p = k.split('|');
         if ((d - double.parse(p[0])).abs() < d * 0.02 &&
@@ -155,89 +273,158 @@ class OsmRouteService {
       return true;
     }
 
-    // A detour is only useful if it is a believable road trip. The side
-    // waypoint can land in the sea or another country, and OSRM then "solves"
-    // it with a ferry (a ruler-straight line across water) or a huge loop.
-    // Reject a route that has a long gap between two consecutive points
-    // (ferry / missing road) or is far longer than the best direct route.
     double baseDist = 0;
-    bool isSane(Map<String, dynamic> r) {
-      final d = ((r['distance'] as num?) ?? 0).toDouble();
-      if (baseDist > 0 && d > baseDist * 1.7) return false;
-      final List c = ((r['geometry']?['coordinates']) as List?) ?? const [];
+    bool isSane(_RawRouteData r, {double maxRatio = 1.35}) {
+      final d = r.distanceMeters;
+      if (baseDist > 0 && d > baseDist * maxRatio) return false;
       const maxGapDeg2 = 0.08 * 0.08; // ~9 km between consecutive points
-      for (var i = 1; i < c.length; i++) {
-        final dx = ((c[i][0] as num) - (c[i - 1][0] as num)).toDouble();
-        final dy = ((c[i][1] as num) - (c[i - 1][1] as num)).toDouble();
+      for (var i = 1; i < r.points.length; i++) {
+        final dx = r.points[i].longitude - r.points[i - 1].longitude;
+        final dy = r.points[i].latitude - r.points[i - 1].latitude;
         if (dx * dx + dy * dy > maxGapDeg2) return false;
       }
       return true;
     }
 
-    Future<List<Map<String, dynamic>>> viaRoutes(List<double> offsets) async {
+    // Mild cos(lat)-scaled perpendicular waypoints used only when the router
+    // cannot return enough genuine alternatives on its own.
+    Future<List<_RawRouteData>> viaRoutes(
+      List<double> offsets,
+      List<String> seen, {
+      double maxRatio = 1.35,
+    }) async {
       final midLat = (pickupLatLng.latitude + dropoffLatLng.latitude) / 2;
       final midLng = (pickupLatLng.longitude + dropoffLatLng.longitude) / 2;
-      // Perpendicular to the pickup->drop line.
+      final cosLat = math.cos(midLat * math.pi / 180.0).clamp(0.2, 1.0);
       final dLat = dropoffLatLng.latitude - pickupLatLng.latitude;
-      final dLng = dropoffLatLng.longitude - pickupLatLng.longitude;
-      final out = <Map<String, dynamic>>[];
+      final dLngScaled =
+          (dropoffLatLng.longitude - pickupLatLng.longitude) * cosLat;
+      final out = <_RawRouteData>[];
       for (final o in offsets) {
-        final wLat = midLat + (-dLng) * o;
-        final wLng = midLng + dLat * o;
+        final wLat = midLat + (-dLngScaled) * o;
+        final wLng = midLng + (dLat * o) / cosLat;
         final routes = await osrm(
           '${pickupLatLng.longitude},${pickupLatLng.latitude};'
               '$wLng,$wLat;'
               '${dropoffLatLng.longitude},${dropoffLatLng.latitude}',
           'false',
         );
-        if (routes.isNotEmpty && isSane(routes.first) && isNew(routes.first)) {
+        if (routes.isNotEmpty &&
+            isSane(routes.first, maxRatio: maxRatio) &&
+            isNew(routes.first, seen)) {
           out.add(routes.first);
         }
       }
       return out;
     }
 
-    // NORMAL: OSRM's own alternatives first, then side-waypoint routes.
-    var normalRaw = await osrm(coords, 'true');
-    if (normalRaw.isNotEmpty) {
-      baseDist = normalRaw
-          .map((r) => ((r['distance'] as num?) ?? 0).toDouble())
-          .reduce(math.min);
+    // 1. NORMAL ROUTES: OSRM alternatives, then Valhalla alternatives, then mild detours.
+    final normalSeen = <String>[];
+    var osrmNormal = await osrm(coords, 'true');
+    if (osrmNormal.isNotEmpty) {
+      baseDist = osrmNormal.map((r) => r.distanceMeters).reduce(math.min);
     }
-    final firstRoute = normalRaw.isEmpty ? null : normalRaw.first;
-    normalRaw = [for (final r in normalRaw) if (isSane(r) && isNew(r)) r];
-    // Always keep OSRM's own best route, even if it looks odd (e.g. a trip
-    // that genuinely needs a ferry).
-    if (normalRaw.isEmpty && firstRoute != null) normalRaw = [firstRoute];
+    final firstNormal = osrmNormal.isEmpty ? null : osrmNormal.first;
+    var normalRaw = [
+      for (final r in osrmNormal)
+        if (isSane(r) && isNew(r, normalSeen)) r,
+    ];
+    if (normalRaw.isEmpty && firstNormal != null) {
+      normalRaw = [firstNormal];
+      isNew(firstNormal, normalSeen);
+    }
+    if (normalRaw.length < maxRoutes) {
+      final valhallaNormal = await valhalla(avoidHighwaysAndTolls: false);
+      if (baseDist == 0 && valhallaNormal.isNotEmpty) {
+        baseDist =
+            valhallaNormal.map((r) => r.distanceMeters).reduce(math.min);
+      }
+      for (final r in valhallaNormal) {
+        if (normalRaw.length >= maxRoutes) break;
+        if (isSane(r) && isNew(r, normalSeen)) {
+          normalRaw.add(r);
+        }
+      }
+    }
     if (normalRaw.length < maxRoutes) {
       normalRaw = [
         ...normalRaw,
-        ...await viaRoutes(const [0.12, -0.12, 0.22, -0.22, 0.32, -0.32]),
+        ...await viaRoutes(const [0.06, -0.06, 0.12, -0.12], normalSeen),
       ].take(maxRoutes).toList();
     }
-    normalRoutes = [
-      for (var i = 0; i < normalRaw.length; i++)
-        toOption(normalRaw[i], i, 'normal', _normalPalette, false),
-    ];
 
-    // AVOID HIGHWAY & TOLLS: ask OSRM to exclude them. The demo server rejects
-    // every exclude combination, so when it does, fall back to wider detours
-    // that are not already listed above.
-    var avoidRaw = <Map<String, dynamic>>[];
-    for (final exclude in const ['motorway,toll', 'motorway', 'toll']) {
-      avoidRaw = await osrm(coords, 'true', {'exclude': exclude});
-      avoidRaw = [for (final r in avoidRaw) if (isSane(r)) r];
-      if (avoidRaw.isNotEmpty) break;
+    // 2. AVOID HIGHWAY & TOLLS ROUTES:
+    // Prefer Valhalla (supports use_highways=0 & use_tolls=0 on OSM roads),
+    // then OSRM exclude (for self-hosted OSRM), then mild fallback only if both fail.
+    final avoidSeen = <String>[];
+    var avoidRaw = <_RawRouteData>[];
+    final valhallaAvoid = await valhalla(avoidHighwaysAndTolls: true);
+    for (final r in valhallaAvoid) {
+      if (avoidRaw.length >= maxRoutes) break;
+      if (isSane(r, maxRatio: 1.5) && isNew(r, avoidSeen)) {
+        avoidRaw.add(r);
+      }
     }
     if (avoidRaw.isEmpty) {
-      avoidRaw = (await viaRoutes(const [0.42, -0.42, 0.55, -0.55, 0.7, -0.7]))
-          .take(maxRoutes)
-          .toList();
+      for (final exclude in const ['motorway,toll', 'motorway', 'toll']) {
+        final excluded = await osrm(coords, 'true', {'exclude': exclude});
+        avoidRaw = [
+          for (final r in excluded)
+            if (isSane(r, maxRatio: 1.5) && isNew(r, avoidSeen)) r,
+        ].take(maxRoutes).toList();
+        if (avoidRaw.isNotEmpty) break;
+      }
     }
-    avoidRoutes = [
+    if (avoidRaw.isEmpty) {
+      avoidRaw = (await viaRoutes(
+        const [0.08, -0.08, 0.14, -0.14],
+        avoidSeen,
+        maxRatio: 1.4,
+      )).take(maxRoutes).toList();
+    }
+
+    Future<BookingRouteOption> toOption(
+      _RawRouteData r,
+      int index,
+      String prefix,
+      List<Color> palette,
+      bool avoid,
+    ) async {
+      final miles = r.distanceMeters / 1609.344;
+      final mins = r.durationSeconds / 60.0;
+      double totalFare = miles * 2.015;
+      double baseFare = totalFare;
+      if (fareCalculator != null) {
+        final computed = await fareCalculator(miles, mins);
+        totalFare = computed.totalFare;
+        baseFare = computed.baseFare;
+      }
+      return BookingRouteOption(
+        id: '${prefix}_${index + 1}',
+        title: 'ROUTE #: ${index + 1}',
+        pickup: pickupAddress,
+        dropoff: dropoffAddress,
+        timeText: 'TIME: ${mins.round()} MIN',
+        distanceText: 'DISTANCE: ${miles.toStringAsFixed(1)} MI',
+        fareText: 'FARES: ${totalFare.toStringAsFixed(2)}',
+        routeColor: palette[index % palette.length],
+        points: r.points,
+        avoidTolls: avoid,
+        distanceMiles: miles,
+        durationMinutes: mins,
+        fareAmount: totalFare,
+        baseFareAmount: baseFare,
+      );
+    }
+
+    final normalRoutes = await Future.wait([
+      for (var i = 0; i < normalRaw.length; i++)
+        toOption(normalRaw[i], i, 'normal', _normalPalette, false),
+    ]);
+    final avoidRoutes = await Future.wait([
       for (var i = 0; i < avoidRaw.length; i++)
         toOption(avoidRaw[i], i, 'avoid', _avoidPalette, true),
-    ];
+    ]);
 
     return (normal: normalRoutes, avoidHighwayTolls: avoidRoutes);
   }
@@ -463,7 +650,7 @@ class BookingRoutesScreen extends StatefulWidget {
   final LatLng? dropoffLatLng;
   final String? pickupAddress;
   final String? dropoffAddress;
-  final double Function(double miles, double minutes)? fareCalculator;
+  final AsyncRouteFareCalculator? fareCalculator;
   final ValueChanged<BookingRouteOption>? onRouteSelected;
 
   const BookingRoutesScreen({
@@ -593,6 +780,7 @@ class _BookingRoutesScreenState extends State<BookingRoutesScreen> {
   void _handleDoubleTapRoute(BookingRouteOption route) {
     setState(() {
       _isolatedRouteId = route.id;
+      _highlightedRouteId = null;
       _activePopupPoint = null;
     });
     widget.onRouteSelected?.call(route);
@@ -665,76 +853,58 @@ class _BookingRoutesScreenState extends State<BookingRoutesScreen> {
     final pickupPoint = anchor?.points.first ?? _pickupLatLng;
     final dropoffPoint = anchor?.points.last ?? _dropoffLatLng;
 
-    if (pickupPoint != null) {
+    void addPin(String letter, LatLng point, String address) {
       markers.add(
         Marker(
-          point: pickupPoint,
+          point: point,
           width: 32,
           height: 42,
           alignment: Alignment.topCenter,
-          child: GestureDetector(
-            onTap: () {
-              setState(() {
-                _activePopupPoint = _activePopupPoint == 'A' ? null : 'A';
-              });
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) {
+              if (_activePopupPoint != letter) {
+                setState(() => _activePopupPoint = letter);
+              }
+            },
+            onExit: (_) {
+              if (_activePopupPoint == letter) {
+                setState(() => _activePopupPoint = null);
+              }
             },
             child: _PinMarker(
-              letter: 'A',
+              letter: letter,
               color: DynamicColors.redClr,
             ),
           ),
         ),
       );
-      if (_activePopupPoint == 'A' && _pickupText.isNotEmpty) {
+      if (_activePopupPoint == letter && address.isNotEmpty) {
         markers.add(
           Marker(
-            point: pickupPoint,
+            point: point,
             width: 240,
-            height: 64,
-            alignment: Alignment.bottomCenter,
-            child: Transform.translate(
-              offset: const Offset(0, -46),
-              child: _AddressCalloutBubble(address: _pickupText),
+            height: 60,
+            alignment: Alignment.topCenter,
+            child: IgnorePointer(
+              child: Transform.translate(
+                offset: const Offset(0, -48),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: _AddressCalloutBubble(address: address),
+                ),
+              ),
             ),
           ),
         );
       }
     }
 
+    if (pickupPoint != null) {
+      addPin('A', pickupPoint, _pickupText);
+    }
     if (dropoffPoint != null) {
-      markers.add(
-        Marker(
-          point: dropoffPoint,
-          width: 32,
-          height: 42,
-          alignment: Alignment.topCenter,
-          child: GestureDetector(
-            onTap: () {
-              setState(() {
-                _activePopupPoint = _activePopupPoint == 'B' ? null : 'B';
-              });
-            },
-            child: _PinMarker(
-              letter: 'B',
-              color: DynamicColors.redClr,
-            ),
-          ),
-        ),
-      );
-      if (_activePopupPoint == 'B' && _dropoffText.isNotEmpty) {
-        markers.add(
-          Marker(
-            point: dropoffPoint,
-            width: 240,
-            height: 64,
-            alignment: Alignment.bottomCenter,
-            child: Transform.translate(
-              offset: const Offset(0, -46),
-              child: _AddressCalloutBubble(address: _dropoffText),
-            ),
-          ),
-        );
-      }
+      addPin('B', dropoffPoint, _dropoffText);
     }
 
     return markers;
@@ -809,6 +979,9 @@ class _BookingRoutesScreenState extends State<BookingRoutesScreen> {
                 builder: (context, constraints) {
                   final bool isWide = constraints.maxWidth >= 820;
 
+                  final String? activeRouteId =
+                      _isolatedRouteId ?? _highlightedRouteId;
+
                   final Widget leftListPanel = Container(
                     margin: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -839,8 +1012,7 @@ class _BookingRoutesScreenState extends State<BookingRoutesScreen> {
                           ..._normalRoutes.map(
                                 (route) => _RouteOptionTile(
                               route: route,
-                              isIsolated: _isolatedRouteId == route.id ||
-                                  _highlightedRouteId == route.id,
+                              isIsolated: activeRouteId == route.id,
                               onTap: () => _handleTapRoute(route),
                               onDoubleTap: () => _handleDoubleTapRoute(route),
                             ),
@@ -865,8 +1037,7 @@ class _BookingRoutesScreenState extends State<BookingRoutesScreen> {
                           ..._avoidTollsRoutes.map(
                                 (route) => _RouteOptionTile(
                               route: route,
-                              isIsolated: _isolatedRouteId == route.id ||
-                                  _highlightedRouteId == route.id,
+                              isIsolated: activeRouteId == route.id,
                               onTap: () => _handleTapRoute(route),
                               onDoubleTap: () => _handleDoubleTapRoute(route),
                             ),
@@ -1206,12 +1377,11 @@ class _AddressCalloutBubble extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFDCE2E8)),
+        color: const Color(0xE6111111),
+        borderRadius: BorderRadius.circular(5),
         boxShadow: const [
           BoxShadow(
-            color: Colors.black26,
+            color: Colors.black38,
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -1221,10 +1391,11 @@ class _AddressCalloutBubble extends StatelessWidget {
         address,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF1F2937),
+          color: Colors.white,
           height: 1.3,
         ),
       ),

@@ -6,9 +6,9 @@ import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 import 'dart:html' as html;
 import '../../../routes/app_pages.dart';
-import '../../booking_routes_screen.dart';
 import '../booking_form_scope.dart';
 import '../Controller/dashboard_controller.dart';
+import '../utils/booking_routes_window.dart';
 import '../widgets/view_drivers_map.dart';
 
 class MapViewWidget extends StatefulWidget {
@@ -365,29 +365,15 @@ class _MapViewWidgetState extends State<MapViewWidget> {
                             final dropItem = controller.polyLineMarkerInfo.firstWhereOrNull(
                                   (e) => e.markerType == "DROP LOCATION" || e.markerType == "Create Booking DROP LOCATION",
                             );
+                            if (pickupItem == null || dropItem == null) return;
 
-                            Get.to(() => BookingRoutesScreen(
-                              pickupLatLng: pickupItem != null ? LatLng(pickupItem.lat, pickupItem.lng) : null,
-                              dropoffLatLng: dropItem != null ? LatLng(dropItem.lat, dropItem.lng) : null,
+                            openBookingRoutesWindow(
+                              controller: controller,
+                              pickup: LatLng(pickupItem.lat, pickupItem.lng),
+                              dropoff: LatLng(dropItem.lat, dropItem.lng),
                               pickupAddress: controller.pickupController.text,
                               dropoffAddress: controller.dropOffController.text,
-                              onRouteSelected: (selectedRoute) {
-                                controller.polylinePointsCoordinate = List<LatLng>.from(selectedRoute.points);
-                                controller.polylines = [
-                                  Polyline(
-                                    points: selectedRoute.points,
-                                    color: selectedRoute.routeColor,
-                                    strokeWidth: 4.0,
-                                  ),
-                                ];
-                                controller.totalDistance.value = selectedRoute.distanceMiles.toStringAsFixed(2);
-                                controller.totalTimeDuration.value = "${selectedRoute.durationMinutes.round()} min";
-                                controller.fixedFare.value = selectedRoute.fareText.replaceAll("FARES:", "").trim();
-                                controller.mapFocusPoints = List<LatLng>.from(selectedRoute.points);
-                                controller.focusMapOnJourney();
-                                controller.update();
-                              },
-                            ));
+                            );
                           },
                         ),
                       ),
