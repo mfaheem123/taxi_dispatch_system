@@ -148,9 +148,22 @@ class DriverRentAlt {
                                                 size: iconSize,
                                                 color: Colors.red,
                                                 onPressed: () {
-                                                  Get.back();
-                                                  controller.driverRentDelete(
-                                                      item.id);
+                                                  Get.defaultDialog(
+                                                    title: "CONFIRM DELETE",
+                                                    middleText: "ARE YOU SURE YOU WANT TO DELETE THIS BOOKING?",
+                                                    textCancel: "NO",
+                                                    textConfirm: "YES",
+                                                    confirmTextColor: DynamicColors.whiteClr,
+                                                    buttonColor: Colors.red,
+                                                    onConfirm: () async {
+                                                      Get.back();
+                                                      await controller.driverRentDelete(item.id);
+
+                                                      controller.driverRentAlert?.driverRents
+                                                          ?.removeWhere((e) => e.id == item.id);
+                                                      controller.update();
+                                                    },
+                                                  );
                                                 }),
                                             Text("|"),
                                             ActionIconButton(
