@@ -65,22 +65,24 @@ class _BookingTableState extends State<BookingTable> {
   List<double>? _colWidths;
 
   /// True once the starting widths have been stretched to the available width.
-  bool _fittedToWidth = false;
+  double? _fittedWidth;
+
+  /// Once the user drags a column edge, stop re-fitting automatically.
+  bool _userResized = false;
 
   /// One-off: scales the starting widths so the columns fill the whole width
   /// instead of leaving a gap on the right. After this, only dragging changes
   /// the widths.
   void _fitColumnsTo(double available) {
     final w = _colWidths;
-    if (_fittedToWidth || w == null || !available.isFinite || available <= 0) {
-      return;
-    }
-    _fittedToWidth = true;
+    if (w == null || !available.isFinite || available <= 0) return;
+    if (_userResized || _fittedWidth == available) return;
+    _fittedWidth = available;
     // Checkbox and TYPE are narrow; every other column shares the rest equally.
     const checkboxW = 48.0;
     const typeW = 56.0;
     final each = ((available - checkboxW - typeW) / (w.length - 2))
-        .clamp(90.0, _kMaxColWidth);
+        .clamp(70.0, _kMaxColWidth);
     w[0] = checkboxW;
     w[1] = typeW;
     for (var i = 2; i < w.length; i++) {
@@ -96,7 +98,8 @@ class _BookingTableState extends State<BookingTable> {
   void reassemble() {
     super.reassemble();
     _colWidths = null;
-    _fittedToWidth = false;
+    _fittedWidth = null;
+    _userResized = false;
   }
 
   static const double _kMinColWidth = 48;
@@ -129,6 +132,7 @@ class _BookingTableState extends State<BookingTable> {
   void _resizeColumn(int i, double dx) {
     final w = _colWidths;
     if (w == null || i >= w.length) return;
+    _userResized = true;
     setState(() => w[i] = (w[i] + dx).clamp(_kMinColWidth, _kMaxColWidth));
   }
 
@@ -292,9 +296,9 @@ class _BookingTableState extends State<BookingTable> {
   /// Header + body ab ek hi column mein hain. Body ka koi apna vertical scroller
   /// nahi hai, isliye poora page (BookingTable wala SingleChildScrollView) scroll hota hai.
   Widget _stickyHeaderTable(double widthss, {required DataTable bodyTable}) {
-    final total = _colWidths!.fold<double>(0, (a, b) => a + b);
     return LayoutBuilder(builder: (context, box) {
       _fitColumnsTo(box.maxWidth);
+      final total = _colWidths!.fold<double>(0, (a, b) => a + b);
       return _stickyHeaderBody(widthss, bodyTable, total);
     });
   }
@@ -342,6 +346,13 @@ class _BookingTableState extends State<BookingTable> {
       final loose = i <= 1; // checkbox + TYPE icon stay centred, not stretched
       Widget child = cells[i].child;
       if (loose) child = Center(child: child);
+      // Action: shrink the icon row to the column so every icon stays visible.
+      if (i == cells.length - 1) {
+        child = FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: child);
+      }
       return DataCell(SizedBox(
         width: w[i],
         child: Padding(
