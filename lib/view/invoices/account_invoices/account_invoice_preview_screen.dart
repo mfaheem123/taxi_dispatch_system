@@ -1,104 +1,80 @@
+import 'package:dashboard_new1/component/textStyle.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-
 import '../../../component/color.dart';
 import '../controller/account_invoice_controller.dart';
 import '../model/update_account_invoice_model.dart'
     show AccountInvoiceAccountInvoice;
 
-class InvoicePreviewWindowWrapper extends StatefulWidget {
-  @override
-  _InvoicePreviewWindowWrapperState createState() =>
-      _InvoicePreviewWindowWrapperState();
-}
-
-class _InvoicePreviewWindowWrapperState
-    extends State<InvoicePreviewWindowWrapper> {
-  bool isFullScreen = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Material(
-        color: Colors.transparent,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          width: isFullScreen
-              ? MediaQuery.of(context).size.width
-              : MediaQuery.of(context).size.width * 0.9,
-          height: isFullScreen
-              ? MediaQuery.of(context).size.height
-              : MediaQuery.of(context).size.height * 0.9,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius:
-                isFullScreen ? BorderRadius.zero : BorderRadius.circular(10),
-            boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 15)],
-          ),
-          child: Column(
-            children: [
-              // Header Bar
-              Container(
-                height: 45,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text("",
-                        style: TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.bold)),
-                    Row(
-                      children: [
-                        IconButton(
-                          padding: EdgeInsets.zero,
-                          icon: Icon(
-                              isFullScreen
-                                  ? Icons.fullscreen_exit
-                                  : Icons.crop_square,
-                              color: Colors.black,
-                              size: 20),
-                          onPressed: () =>
-                              setState(() => isFullScreen = !isFullScreen),
-                        ),
-                        IconButton(
-                          padding: EdgeInsets.zero,
-                          icon: const Icon(Icons.close,
-                              color: Colors.black, size: 20),
-                          onPressed: () => Get.back(),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Main Content
-              Expanded(child: AccountInvoiceViewScreen()),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class AccountInvoiceViewScreen extends StatelessWidget {
+class AccountInvoiceViewScreen extends StatefulWidget {
   /// The invoice to show. Passed in when the screen is opened in its own
   /// window (see utils/new_window.dart), where no InvoiceController exists;
   /// otherwise read from the controller as before.
   final AccountInvoiceAccountInvoice? invoice;
 
   const AccountInvoiceViewScreen({super.key, this.invoice});
+  @override
+  State<AccountInvoiceViewScreen> createState() => _AccountInvoiceViewScreenState();
+}
+
+class _AccountInvoiceViewScreenState extends State<AccountInvoiceViewScreen> {
+  final ScrollController _scrollController = ScrollController();
+  final FocusNode _focusNode = FocusNode();
+  static const double _scrollStep = 80.0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_focusNode.hasFocus) {
+        _focusNode.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleArrowKeys(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (!_scrollController.hasClients) {
+      return KeyEventResult.ignored;
+    }
+
+    final currentOffset = _scrollController.offset;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      _scrollController.jumpTo(
+        (currentOffset + _scrollStep).clamp(0.0, maxScroll),
+      );
+      return KeyEventResult.handled;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+      _scrollController.jumpTo(
+        (currentOffset - _scrollStep).clamp(0.0, maxScroll),
+      );
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final mainData = invoice ??
+    final mainData = widget.invoice ??
         (Get.isRegistered<InvoiceController>()
             ? Get.find<InvoiceController>()
-                .updateInvoiceByIdModel
-                ?.accountInvoice
-                ?.accountInvoice
+                .updateInvoiceByIdModel?.accountInvoice?.accountInvoice
             : null);
 
     if (mainData == null) {
@@ -134,172 +110,182 @@ class AccountInvoiceViewScreen extends StatelessWidget {
     double adminFees = double.tryParse(accountData?.adminFees?.toString() ?? "0") ?? 0.0;
 
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(25),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Center(
-              child: Text("ACCOUNT INVOICE",
-                  style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2)),
-            ),
-            const SizedBox(height: 30),
-
-            // Header Info Section
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _infoColumn([
-                    {"EMAIL": "${(subsidiaryData?.email ?? "").toUpperCase()}"},
-                    {"MOBILE": "${accountData?.mobile ?? ""}"},
-                    {"TELEPHONE": "${subsidiaryData?.telephoneNumber ?? ""}"},
-                    { "PERIOD": "(${mainData.fromDate.toString().split(' ').first} TO ${mainData.toDate.toString().split(' ').first})"},
-                  ]),
-                  _infoColumn([
-                    {"ACCOUNT": "${(accountData?.name ?? "").toUpperCase()}"},
-                    {"ORDER #": "${(mainData.orderNumber ?? "-").toUpperCase()}"},
-                    {"DATE": "${mainData.invoiceDate.toString().split(' ').first}"},
-                    {"DUE DATE": "${mainData.invoiceDueDate.toString().split(' ').first}"},
-                  ], isRight: true),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            // Main Table
-            Table(
-              border: TableBorder.all(color: Colors.grey.shade400, width: 1),
-              columnWidths: const {
-                0: FlexColumnWidth(1.2),
-                1: FlexColumnWidth(1.5),
-                4: FlexColumnWidth(2),
-                5: FlexColumnWidth(2),
-              },
-              children: [
-                // 1. HEADER ROW
-                TableRow(
-                  decoration: BoxDecoration(color: DynamicColors.primaryClr),
-                  children: [
-                    _cell("REF #", isHeader: true),
-                    _cell("DATETIME", isHeader: true),
-                    _cell("VEH", isHeader: true),
-                    _cell("CUSTOMER", isHeader: true),
-                    _cell("PICKUP", isHeader: true),
-                    _cell("DROPOFF", isHeader: true),
-                    _cell("FARE", isHeader: true),
-                    _cell("PC", isHeader: true),
-                    _cell("WC", isHeader: true),
-                    _cell("EDC", isHeader: true),
-                    _cell("M&G", isHeader: true),
-                    _cell("CC", isHeader: true),
-                    _cell("TOTAL", isHeader: true),
-                  ],
-                ),
-
-                ...lineItems.map((item) {
-                  final b = item.booking;
-                  return TableRow(
-                    children: [
-                      _cell(b?.referenceNumber ?? ""),
-                      _cell("${b?.pickupDate ?? ""}\n${b?.pickupTime ?? ""}"),
-                      _cell(b?.vehicleType?.name ?? ""),
-                      _cell(b?.name ?? ""),
-                      _cell(b?.pickup ?? ""),
-                      _cell(b?.dropoff ?? ""),
-                      _cell("£${(b?.fares ?? 0).toStringAsFixed(2)}"),
-                      _cell("£${(b?.parkingCharges ?? 0).toStringAsFixed(2)}"),
-                      _cell("£${(b?.waitingCharges ?? 0).toStringAsFixed(2)}"),
-                      _cell(
-                          "£${(b?.extraDropCharges ?? 0).toStringAsFixed(2)}"),
-                      _cell("£${(b?.meetAndGreet ?? 0).toStringAsFixed(2)}"),
-                      _cell(
-                          "£${(b?.congestionCharges ?? 0).toStringAsFixed(2)}"),
-                      _cell("£${(b?.totalCharges ?? 0).toStringAsFixed(2)}",
-                          isBold: true),
-                    ],
-                  );
-                }).toList(),
-
-                // 1. TOTAL ROW
-                TableRow(
-                  children: [
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell("TOTAL", isBold: true, align: TextAlign.right),
-                    _cell("£${totalFare.toStringAsFixed(2)}", isBold: true),
-                    _cell("£${totalPC.toStringAsFixed(2)}", isBold: true),
-                    _cell("£${totalWC.toStringAsFixed(2)}", isBold: true),
-                    _cell("£${totalEDC.toStringAsFixed(2)}", isBold: true),
-                    _cell("£${totalMG.toStringAsFixed(2)}", isBold: true),
-                    _cell("£${totalCC.toStringAsFixed(2)}", isBold: true),
-                    _cell("£${grandTotal.toStringAsFixed(2)}", isBold: true),
-                  ],
-                ),
-
-                // 2. ADMIN FEES ROW
-                TableRow(
-                  children: [
-                    _cell(""), _cell(""), _cell(""), _cell(""), _cell(""),
-                    _cell("ADMIN FEES",
-                        isBold: true, align: TextAlign.right),
-                    _cell(""), _cell(""), _cell(""), _cell(""), _cell(""),
-                    _cell(""),
-                    _cell("£${adminFees.toStringAsFixed(2)}", isBold: true),
-                  ],
-                ),
-
-                // 3. GRAND TOTAL ROW
-                TableRow(
-                  children: [
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell("GRAND TOTAL", isBold: true, align: TextAlign.right),
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell(""),
-                    _cell("£${mainData.amount}", isBold: true),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Container(
-                padding: const EdgeInsets.only(right: 5),
+    return Focus(
+        autofocus: true,
+        focusNode: _focusNode,
+        onKeyEvent: _handleArrowKeys,
+        child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => _focusNode.requestFocus(),
+            child: Scaffold(
+              backgroundColor: Colors.white,
+              body: SingleChildScrollView(
+                controller: _scrollController,
+                padding: const EdgeInsets.all(25),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  // mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _footer("PC: PARKING CHARGES"),
-                    _footer("WC: WAITING CHARGES"),
-                    _footer("EDC: EXTRA DROP CHARGES"),
-                    _footer("M&G: MEET AND GREET"),
-                    _footer("CC: CONGESTION CHARGES"),
+                    Image.asset('assets/cabflow_logo.png', height: 45),
+                    const SizedBox(height: 8),
+                    Center(
+                        child: Text("ACCOUNT INVOICE",
+                            style: outFitRegular(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ))
+                    ),
+                    const SizedBox(height: 30),
+
+                    // Header Info Section
+                    // Padding(
+                    //   padding: const EdgeInsets.symmetric(horizontal: 25),
+                    //   child:
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _infoColumn([
+                            {"EMAIL": (subsidiaryData?.email ?? "").toUpperCase()},
+                            {"MOBILE": accountData?.mobile ?? ""},
+                            {"TELEPHONE": subsidiaryData?.telephoneNumber ?? ""},
+                            { "PERIOD": "(${mainData.fromDate.toString().split(' ').first} TO ${mainData.toDate.toString().split(' ').first})"},
+                          ]),
+                          _infoColumn([
+                            {"ACCOUNT": (accountData?.name ?? "").toUpperCase()},
+                            {"ORDER #": (mainData.orderNumber ?? "-").toUpperCase()},
+                            {"DATE": mainData.invoiceDate.toString().split(' ').first},
+                            {"DUE DATE": mainData.invoiceDueDate.toString().split(' ').first},
+                          ], isRight: true),
+                        ],
+                      ),
+                    // ),
+
+                    const SizedBox(height: 15),
+
+                    // Main Table
+                    Table(
+                      border: TableBorder.all(color: Colors.grey.shade400, width: 1),
+                      columnWidths: const {
+                        0: FlexColumnWidth(1.2),
+                        1: FlexColumnWidth(1.5),
+                        4: FlexColumnWidth(2),
+                        5: FlexColumnWidth(2),
+                      },
+                      children: [
+                        // 1. HEADER ROW
+                        TableRow(
+                          decoration: BoxDecoration(color: DynamicColors.primaryClr),
+                          children: [
+                            _cell("REF #", isHeader: true),
+                            _cell("DATETIME", isHeader: true),
+                            _cell("VEH", isHeader: true),
+                            _cell("CUSTOMER", isHeader: true),
+                            _cell("PICKUP", isHeader: true),
+                            _cell("DROPOFF", isHeader: true),
+                            _cell("FARE", isHeader: true),
+                            _cell("PC", isHeader: true),
+                            _cell("WC", isHeader: true),
+                            _cell("EDC", isHeader: true),
+                            _cell("M&G", isHeader: true),
+                            _cell("CC", isHeader: true),
+                            _cell("TOTAL", isHeader: true),
+                          ],
+                        ),
+
+                        ...lineItems.map((item) {
+                          final b = item.booking;
+                          return TableRow(
+                            children: [
+                              _cell(b?.referenceNumber ?? ""),
+                              _cell("${b?.pickupDate ?? ""}  ${b?.pickupTime ?? ""}"),
+                              _cell(b?.vehicleType?.name ?? ""),
+                              _cell(b?.name ?? ""),
+                              _cell(b?.pickup ?? ""),
+                              _cell(b?.dropoff ?? ""),
+                              _cell("£${(b?.fares ?? 0).toStringAsFixed(2)}"),
+                              _cell("£${(b?.parkingCharges ?? 0).toStringAsFixed(2)}"),
+                              _cell("£${(b?.waitingCharges ?? 0).toStringAsFixed(2)}"),
+                              _cell("£${(b?.extraDropCharges ?? 0).toStringAsFixed(2)}"),
+                              _cell("£${(b?.meetAndGreet ?? 0).toStringAsFixed(2)}"),
+                              _cell("£${(b?.congestionCharges ?? 0).toStringAsFixed(2)}"),
+                              _cell("£${(b?.totalCharges ?? 0).toStringAsFixed(2)}", isBold: true),
+                            ],
+                          );
+                        }).toList(),
+
+                        // 1. TOTAL ROW
+                        TableRow(
+                          children: [
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell("TOTAL", isBold: true, align: TextAlign.right),
+                            _cell("£${totalFare.toStringAsFixed(2)}", isBold: true),
+                            _cell("£${totalPC.toStringAsFixed(2)}", isBold: true),
+                            _cell("£${totalWC.toStringAsFixed(2)}", isBold: true),
+                            _cell("£${totalEDC.toStringAsFixed(2)}", isBold: true),
+                            _cell("£${totalMG.toStringAsFixed(2)}", isBold: true),
+                            _cell("£${totalCC.toStringAsFixed(2)}", isBold: true),
+                            _cell("£${grandTotal.toStringAsFixed(2)}", isBold: true),
+                          ],
+                        ),
+
+                        // 2. ADMIN FEES ROW
+                        TableRow(
+                          children: [
+                            _cell(""), _cell(""), _cell(""), _cell(""), _cell(""),
+                            _cell("ADMIN FEES",
+                                isBold: true, align: TextAlign.right),
+                            _cell(""), _cell(""), _cell(""), _cell(""), _cell(""),
+                            _cell(""),
+                            _cell("£${adminFees.toStringAsFixed(2)}", isBold: true),
+                          ],
+                        ),
+
+                        // 3. GRAND TOTAL ROW
+                        TableRow(
+                          children: [
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell("GRAND TOTAL", isBold: true, align: TextAlign.right),
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell(""),
+                            _cell("£${mainData.amount}", isBold: true),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _footer("PC: PARKING CHARGES"),
+                            _footer("WC: WAITING CHARGES"),
+                            _footer("EDC: EXTRA DROP CHARGES"),
+                            _footer("M&G: MEET AND GREET"),
+                            _footer("CC: CONGESTION CHARGES"),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
+            )),
     );
   }
 
@@ -313,11 +299,11 @@ class AccountInvoiceViewScreen extends StatelessWidget {
             children: [
               TextSpan(
                   text: "${item.keys.first}: ",
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
+                  style: outFitRegular(fontWeight: FontWeight.bold, fontSize: 16)
               ),
               TextSpan(
                   text: item.values.first,
-                  style: const TextStyle(fontWeight: FontWeight.normal, fontSize: 16)
+                  style: outFitRegular(fontWeight: FontWeight.normal, fontSize: 16)
               ),
             ],
           ),
@@ -336,7 +322,7 @@ class AccountInvoiceViewScreen extends StatelessWidget {
           textAlign: align,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
+          style: outFitRegular(
             fontSize: isHeader ? 15 : 14,
             fontWeight:
                 (isHeader || isBold) ? FontWeight.bold : FontWeight.normal, color: isHeader ? Colors.white : Colors.black
@@ -348,10 +334,10 @@ class AccountInvoiceViewScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 4),
       child: Text(
         text,
-        style: const TextStyle(
+        style: outFitRegular(
           fontSize: 14,
           fontWeight: FontWeight.w500,
-          letterSpacing: 0.5,
+          // letterSpacing: 0.5,
         ),
       ),
     );
