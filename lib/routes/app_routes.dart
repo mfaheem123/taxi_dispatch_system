@@ -6,6 +6,7 @@ abstract class Routes {
   static const loginScreen = _Paths.loginScreen;
   static const createBooking = _Paths.createBooking;
   static const viewDriversMap = _Paths.viewDriversMap;
+  static const bookingRoutes = _Paths.bookingRoutes;
   static const createVehicle = _Paths.createVehicle;
   static const ResponsivePassengerScreen = _Paths.ResponsivePassengerScreen;
   static const completeBookingsScreen = _Paths.completeBookingsScreen;
@@ -21,6 +22,7 @@ abstract class Routes {
   static const driverCommissionView = _Paths.driverCommissionView;
   static const driverRentView = _Paths.driverRentView;
   static const bookingAuditReport = _Paths.bookingAuditReport;
+  static const driverAuditReport = _Paths.driverAuditReport;
   static const pcoView = _Paths.pcoView;
 }
 
@@ -31,6 +33,7 @@ abstract class _Paths {
   static const updateBooking = '/UpdateBooking';
   static const editJobs = '/EditJobs';
   static const viewDriversMap = '/ViewDriversMap';
+  static const bookingRoutes = '/BookingRoutes';
   static const createVehicle = '/ViewDriversMap';
   static const ResponsivePassengerScreen = '/ResponsivePassengerScreen';
   static const completeBookingsScreen = '/CompleteBookingsScreen';
@@ -44,5 +47,6 @@ abstract class _Paths {
   static const driverCommissionView = '/view/driverCommission';
   static const driverRentView = '/view/driverRent';
   static const bookingAuditReport = '/view/bookingAudit';
+  static const driverAuditReport = '/view/driver_audit_report';
   static const pcoView = '/view/pco';
 }

@@ -31,6 +31,7 @@ import '../../dashboard_view/Controller/dashboard_controller.dart';
 import '../driver/create_driver_form/driver_form.dart';
 import '../driver/driver_app_features/driver_app_future_model.dart';
 import '../model/driver_attribute_model.dart';
+import '../model/driver_audit_model.dart';
 import '../model/create_driver_rent_model.dart';
 import '../model/driver_commission_alert_model.dart';
 import '../model/driver_commission_payment_model.dart';
@@ -880,16 +881,52 @@ class DriverController extends GetxController {
   RxBool driverDataBindingLoading = false.obs;
 
   RxBool isAuditDriverLoading = false.obs;
+  RxString auditDriverError = ''.obs;
   Map<String, dynamic>? auditDriverData;
+  DriverAuditModel? driverAuditModel;
+
   Future<void> fetchAuditDriverData(String driverId) async {
     isAuditDriverLoading.value = true;
+    auditDriverError.value = '';
+    driverAuditModel = null;
+    auditDriverData = null;
+
     try {
-      var response = await Api().get("drivers/getbyid/$driverId");
-      if (response.statusCode == 200) {
-        auditDriverData = response.data['driver'];
+      final auditFuture = Api().get(
+        "audits/booking",
+        queryParameters: {
+          'driver_id': driverId,
+          'type': 'driver',
+        },
+      );
+      final driverFuture = Api().get("drivers/getbyid/$driverId");
+
+      final results = await Future.wait([auditFuture, driverFuture]);
+      final auditResponse = results[0];
+      final driverResponse = results[1];
+
+      if (auditResponse != null && auditResponse.statusCode == 200) {
+        final data = auditResponse.data;
+        if (data is Map<String, dynamic>) {
+          driverAuditModel = DriverAuditModel.fromJson(data);
+        } else if (data is Map) {
+          driverAuditModel =
+              DriverAuditModel.fromJson(Map<String, dynamic>.from(data));
+        }
+      } else {
+        auditDriverError.value = 'Failed to load driver audit report.';
+      }
+
+      if (driverResponse != null &&
+          driverResponse.statusCode == 200 &&
+          driverResponse.data is Map &&
+          driverResponse.data['driver'] is Map) {
+        auditDriverData =
+            Map<String, dynamic>.from(driverResponse.data['driver'] as Map);
       }
     } catch (e) {
-      print("Error fetching driver data: $e");
+      auditDriverError.value = 'Error loading driver audit report: $e';
+      print("Error fetching driver audit data: $e");
     } finally {
       isAuditDriverLoading.value = false;
     }

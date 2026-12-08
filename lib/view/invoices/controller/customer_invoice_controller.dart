@@ -664,36 +664,14 @@ class CustomerInvoiceController extends GetxController {
     update();
   }
 
-  /// Download PDF
-  // Future<void> downloadPdfFile() async {
-  //   if (customerInvoiceByIdModel?.customerInvoice == null) {
-  //     Get.snackbar("ERROR", "NO INVOICE DATA FOUND TO EXPORT.");
-  //     return;
-  //   }
-  //
-  //   final mainData = customerInvoiceByIdModel!.customerInvoice!;
-  Future<void> downloadPdfFile({int? invoiceId}) async {
-    var mainData = customerInvoiceByIdModel?.customerInvoice;
 
-    if (mainData == null && invoiceId != null) {
-      var response = await Api().get("customer-invoice/getbyid/$invoiceId");
-      if (response.statusCode == 200) {
-        mainData = CustomerInvoiceByIdModel.fromJson(response.data).customerInvoice;
-      }
-    }
 
-    if (mainData == null) {
-      Get.snackbar("ERROR", "NO INVOICE DATA FOUND TO EXPORT.");
-      return;
-    }
+  ///pdf work
 
-    if (selectedSubsidiary == null) {
-      await getSubsidiary();
-    }
-    final subsidiaryData = selectedSubsidiary ??
-        (subsDiaryModel?.subsidiaries?.isNotEmpty ?? false
-            ? subsDiaryModel!.subsidiaries!.first
-            : null);
+  String _buildInvoiceHtml({
+    required UpdateCustomerInvoice mainData,
+    Subsidiaries? subsidiaryData,
+  }) {
     final accountData = mainData.customer;
     final List lineItems = mainData.customerInvoiceLineitems ?? [];
 
@@ -733,7 +711,7 @@ class CustomerInvoiceController extends GetxController {
       if (b.pickupDate != null && b.pickupDate.toString().isNotEmpty) {
         try {
           DateTime parsedDate =
-          DateFormat("yyyy-M-d").parse(b.pickupDate.toString());
+              DateFormat("yyyy-M-d").parse(b.pickupDate.toString());
           formattedDate = DateFormat("yyyy-MM-dd").format(parsedDate);
         } catch (_) {
           formattedDate = b.pickupDate.toString();
@@ -742,7 +720,9 @@ class CustomerInvoiceController extends GetxController {
 
       String formattedTime = "-";
       if (b.pickupTime != null && b.pickupTime.toString().isNotEmpty) {
-        formattedTime = b.pickupTime.toString().split('.')[0].substring(0, 5);
+        final rawTime = b.pickupTime.toString().split('.')[0];
+        formattedTime =
+            rawTime.length >= 5 ? rawTime.substring(0, 5) : rawTime;
       }
 
       tableRows += """
@@ -765,7 +745,7 @@ class CustomerInvoiceController extends GetxController {
     """;
     }
 
-    final String finalHtml = """
+    return """
 <!DOCTYPE html>
 <html>
 <head>
@@ -778,9 +758,8 @@ th, td { border: 1px solid #ccc; padding: 6px; text-transform: uppercase; }
 th { background-color: #f2f2f2; }
 .right { text-align: right; }
 .no-border td { border: none; }
-.header { display: flex; justify-content: space-between; margin-bottom: 20px; }
 .footer-note { font-size: 11px; text-align: right; margin-top: 30px; }
-.header div, p b { 
+p b { 
   text-transform: uppercase; 
 }
 </style>
@@ -789,19 +768,26 @@ th { background-color: #f2f2f2; }
 
 <h2>CUSTOMER INVOICE</h2>
 
-<div class="header">
-  <div>
-    <b>EMAIL:</b> ${(subsidiaryData?.email ?? "").toUpperCase()}<br>
-    <b>MOBILE:</b> ${subsidiaryData?.emergencyContactNumber ?? ""}<br>
-    <b>TELEPHONE:</b> ${subsidiaryData?.telephoneNumber ?? ""}
-  </div>
-
-  <div>
-      <b>CUSTOMER</b> ${accountData?.name ?? ""}<br>
-    <b>DATE:</b> ${mainData.invoiceDate.toString().split(' ').first}<br>
-    <b>DUE DATE:</b> ${mainData.invoiceDueDate.toString().split(' ').first}
-  </div>
-</div>
+<table class="no-border" width="100%" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-top: 0; margin-bottom: 20px;">
+  <tr>
+    <td valign="top" align="left" style="border: none; padding: 0 20px 0 0; text-align: left; vertical-align: top; text-transform: uppercase;">
+      <b>EMAIL:</b> ${(subsidiaryData?.email ?? "").toUpperCase()}<br>
+      <b>MOBILE:</b> ${subsidiaryData?.emergencyContactNumber ?? ""}<br>
+      <b>TELEPHONE:</b> ${subsidiaryData?.telephoneNumber ?? ""}
+    </td>
+    <td valign="top" align="right" style="border: none; padding: 0 0 0 20px; text-align: right; vertical-align: top; text-transform: uppercase;">
+      <table class="no-border" cellpadding="0" cellspacing="0" align="right" style="width: auto; margin: 0 0 0 auto; border-collapse: collapse;">
+        <tr>
+          <td style="border: none; padding: 0; text-align: left; text-transform: uppercase;">
+            <b>CUSTOMER</b> ${accountData?.name ?? ""}<br>
+            <b>DATE:</b> ${mainData.invoiceDate.toString().split(' ').first}<br>
+            <b>DUE DATE:</b> ${mainData.invoiceDueDate.toString().split(' ').first}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
 
 <p><b>PERIOD:</b> (${mainData.fromDate.toString().split(' ').first} TO ${mainData.toDate.toString().split(' ').first})</p>
 
@@ -856,6 +842,63 @@ CC: CONGESTION CHARGES
 </body>
 </html>
 """;
+  }
+
+  Future<UpdateCustomerInvoice?> _resolveCustomerInvoiceData(
+    int? invoiceId, {
+    bool cacheResult = false,
+  }) async {
+    var mainData = customerInvoiceByIdModel?.customerInvoice;
+
+    if (invoiceId != null && mainData?.id != invoiceId) {
+      var response = await Api().get("customer-invoice/getbyid/$invoiceId");
+      if (response.statusCode == 200) {
+        final parsed = CustomerInvoiceByIdModel.fromJson(response.data);
+        mainData = parsed.customerInvoice;
+        if (cacheResult) {
+          customerInvoiceByIdModel = parsed;
+        }
+      } else {
+        mainData = null;
+      }
+    }
+
+    return mainData;
+  }
+
+  Future<String> getInvoiceEmailById(int invoiceId) async {
+    final mainData = await _resolveCustomerInvoiceData(invoiceId, cacheResult: true);
+    return mainData?.customer?.email?.trim() ?? "";
+  }
+
+  /// Download PDF
+  // Future<void> downloadPdfFile() async {
+  //   if (customerInvoiceByIdModel?.customerInvoice == null) {
+  //     Get.snackbar("ERROR", "NO INVOICE DATA FOUND TO EXPORT.");
+  //     return;
+  //   }
+  //
+  //   final mainData = customerInvoiceByIdModel!.customerInvoice!;
+  Future<void> downloadPdfFile({int? invoiceId}) async {
+    final mainData = await _resolveCustomerInvoiceData(invoiceId);
+
+    if (mainData == null) {
+      Get.snackbar("ERROR", "NO INVOICE DATA FOUND TO EXPORT.");
+      return;
+    }
+
+    if (selectedSubsidiary == null) {
+      await getSubsidiary();
+    }
+    final subsidiaryData = selectedSubsidiary ??
+        (subsDiaryModel?.subsidiaries?.isNotEmpty ?? false
+            ? subsDiaryModel!.subsidiaries!.first
+            : null);
+
+    final String finalHtml = _buildInvoiceHtml(
+      mainData: mainData,
+      subsidiaryData: subsidiaryData,
+    );
 
     try {
       final bytes = utf8.encode(finalHtml);
@@ -966,22 +1009,22 @@ CC: CONGESTION CHARGES
 ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo CUSTOMER INVOICE EMAIL functionality
 
   bool isLoadingEmail = false;
-  sendCustomerInvoiceEmail({required String recipientEmail, int? invoiceId}) async {
+  Future<bool> sendCustomerInvoiceEmail({required String recipientEmail, int? invoiceId}) async {
     final cleanEmail = recipientEmail.trim();
     if (cleanEmail.isEmpty) {
       BotToast.showText(text: "PLEASE ENTER RECIPIENT EMAIL");
-      return;
+      return false;
     }
 
     isLoadingEmail = true;
     update();
 
     try {
-      var mainData = customerInvoiceByIdModel?.customerInvoice;
+      final mainData = await _resolveCustomerInvoiceData(invoiceId);
 
       if (mainData == null) {
         BotToast.showText(text: "NO INVOICE DATA FOUND TO SEND");
-        return;
+        return false;
       }
 
       if (selectedSubsidiary == null) {
@@ -993,16 +1036,16 @@ CC: CONGESTION CHARGES
               ? subsDiaryModel!.subsidiaries!.first
               : null);
 
-      // final String invoiceHtml = _buildInvoiceHtml(
-      //   mainData: mainData,
-      //   subsidiaryData: subsidiaryData,
-      // );
+      final String invoiceHtml = _buildInvoiceHtml(
+        mainData: mainData,
+        subsidiaryData: subsidiaryData,
+      );
 
       final formData = {
         "subsidiary_id": selectedSubsidiary?.id ?? subsidiaryData?.id,
         "to": cleanEmail,
-        "subject": "Customer Invoice #${mainData.invoiceNumber ?? ''}",
-        // "html": invoiceHtml,
+        "subject": "CUSTOMER INVOICE #${(mainData.invoiceNumber ?? '').toUpperCase()}",
+        "html": invoiceHtml,
       };
 
       var response = await Api().post(
@@ -1012,12 +1055,15 @@ CC: CONGESTION CHARGES
 
       if (response.statusCode == 200) {
         BotToast.showText(text: "INVOICE EMAIL SENT SUCCESSFULLY!");
+        return true;
       } else {
         BotToast.showText(text: "FAILED TO SEND EMAIL");
+        return false;
       }
     } catch (e) {
       print("Send Email Error: $e");
       BotToast.showText(text: "SOMETHING WENT WRONG WHILE SENDING EMAIL");
+      return false;
     } finally {
       isLoadingEmail = false;
       update();

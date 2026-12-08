@@ -245,7 +245,10 @@ class _CustomerPreInvoiceListState extends State<CustomerPreInvoiceList> {
                                       ActionIconButton(
                                           icon: Icons.mail, color: Colors.black,
                                           onPressed: () {
-                                            EmailCustomerInvoiceAlert.show();
+                                            EmailCustomerInvoiceAlert.show(
+                                              invoiceId: invoice.id,
+                                              recipientEmail: invoice.customer?.email,
+                                            );
                                           }),
                                     ],
                                   ),

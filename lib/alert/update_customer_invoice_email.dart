@@ -1,9 +1,7 @@
 import 'package:dashboard_new1/component/textStyle.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_instance/src/extension_instance.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get.dart';
 
 import '../component/alert_close_button.dart';
 import '../component/color.dart';
@@ -12,10 +10,28 @@ import '../component/text_field.dart';
 import '../view/invoices/controller/customer_invoice_controller.dart';
 
 class EmailCustomerInvoiceAlert {
-  static void show({int? invoiceId}) {
-    final controller = Get.find<CustomerInvoiceController>();
-    final customerEmail = controller.customerInvoiceByIdModel?.customerInvoice?.customer?.email ?? "";
-    final emailCtrl = TextEditingController(text: customerEmail.isNotEmpty ? customerEmail.toUpperCase() : "ABC@ABC.COM");
+  static void show({int? invoiceId, String? recipientEmail}) {
+    final controller = Get.isRegistered<CustomerInvoiceController>()
+        ? Get.find<CustomerInvoiceController>()
+        : Get.put(CustomerInvoiceController());
+    final loadedInvoice = controller.customerInvoiceByIdModel?.customerInvoice;
+    final directEmail = recipientEmail?.trim() ?? "";
+    final cachedEmail = (invoiceId == null || loadedInvoice?.id == invoiceId)
+        ? (loadedInvoice?.customer?.email?.trim() ?? "")
+        : "";
+    final customerEmail = directEmail.isNotEmpty ? directEmail : cachedEmail;
+    final emailCtrl = TextEditingController(
+      text: customerEmail.isNotEmpty ? customerEmail.toUpperCase() : "ABC@ABC.COM",
+    );
+
+    if (customerEmail.isEmpty && invoiceId != null) {
+      controller.getInvoiceEmailById(invoiceId).then((fetchedEmail) {
+        if (fetchedEmail.isNotEmpty &&
+            (emailCtrl.text.isEmpty || emailCtrl.text == "ABC@ABC.COM")) {
+          emailCtrl.text = fetchedEmail.toUpperCase();
+        }
+      });
+    }
 
     Get.dialog(
       Dialog(
@@ -63,7 +79,7 @@ class EmailCustomerInvoiceAlert {
               Padding(
                   padding: EdgeInsets.symmetric(horizontal: 26),
                   child: CustomTextField(
-                    hintText: "NAME OR EMAIL...",
+                    hintText: "ENTER EMAIL...",
                     hintStyle: outFitRegular(fontSize: 11),
                     controller: emailCtrl,
                     borderRadius: 6,
@@ -124,10 +140,14 @@ class EmailCustomerInvoiceAlert {
                             color: Colors.white,
                             fontWeight: FontWeight.bold),
                         onTap: () async {
-                          await controller.sendCustomerInvoiceEmail(
+                          if (controller.isLoadingEmail) return;
+                          final sent = await controller.sendCustomerInvoiceEmail(
                             recipientEmail: emailCtrl.text,
                             invoiceId: invoiceId,
                           );
+                          if (sent) {
+                            Get.back();
+                          }
                         },
                         // onTap: () {
                         //

@@ -73,28 +73,70 @@ class _DriversViewState extends State<DriversView> {
   /// in [headerIcons]. Called both from the icon's onTap (mouse) and from the
   /// keyboard Enter handler (so keyboard navigation activates the same action
   /// "group number wise").
-  void _activateHeaderIcon(BuildContext context, int index) {
+  // void _activateHeaderIcon(BuildContext context, int index) {
+  //   switch (index) {
+  //     case 0: // reset_tv_outlined
+  //       debugPrint("Header action: RESET");
+  //       _driverController.getAllOnlineDrivers(clearExisting: true);
+  //       break;
+  //     case 1: // refresh
+  //       debugPrint("Header action: REFRESH");
+  //       _driverController.getAllOnlineDrivers(clearExisting: true);
+  //       BotToast.showText(text: "Driver Refreshed");
+  //       break;
+  //     case 2: // visibility_off_sharp
+  //     _driverController.focusMapOnJourney();
+  //       debugPrint("Header action: HIDE/SHOW");
+  //       break;
+  //     case 3: // mail
+  //       showDialog(
+  //         context: context,
+  //         builder: (_) => SendEmailAlert(),
+  //
+  //       );
+  //
+  //       break;
+  //     case 4: // send
+  //       showDialog(
+  //         context: context,
+  //         builder: (_) => SendMessageAlert(),
+  //       );
+  //       break;
+  //     case 5: // share  -> subsidiary filter ON/OFF
+  //       showSubsidairy.value = !showSubsidairy.value;
+  //       // ON: selected subsidiary ke drivers, OFF: sab login drivers
+  //       _driverController.setDriverSubsidiaryFilter(showSubsidairy.value);
+  //       debugPrint("Header action: SHARE (subsidiary filter: ${showSubsidairy.value})");
+  //       break;
+  //
+  //     default:
+  //       debugPrint("Header action: no handler for index $index");
+  //   }
+  // }
+  void _activateHeaderIcon(BuildContext context, int index) async {
     switch (index) {
       case 0: // reset_tv_outlined
         debugPrint("Header action: RESET");
-        _driverController.getAllOnlineDrivers(clearExisting: true);
+        showSubsidairy.value = false;
+        _driverController.setDriverSubsidiaryFilter(false);
+        _driverController.selectedDriverIndex = 0;
+        await _driverController.getAllOnlineDrivers(clearExisting: true);
+        BotToast.showText(text: "Driver Reset");
         break;
       case 1: // refresh
         debugPrint("Header action: REFRESH");
-        _driverController.getAllOnlineDrivers(clearExisting: true);
+        await _driverController.getAllOnlineDrivers(clearExisting: true);
         BotToast.showText(text: "Driver Refreshed");
         break;
       case 2: // visibility_off_sharp
-      _driverController.focusMapOnJourney();
+        _driverController.focusMapOnJourney();
         debugPrint("Header action: HIDE/SHOW");
         break;
       case 3: // mail
         showDialog(
           context: context,
           builder: (_) => SendEmailAlert(),
-
         );
-
         break;
       case 4: // send
         showDialog(
@@ -102,10 +144,10 @@ class _DriversViewState extends State<DriversView> {
           builder: (_) => SendMessageAlert(),
         );
         break;
-      case 5: // share  -> subsidiary filter ON/OFF
-        // showSubsidairy.value = !showSubsidairy.value;
-        // // ON: selected subsidiary ke drivers, OFF: sab login drivers
-        // _driverController.setDriverSubsidiaryFilter(showSubsidairy.value);
+      case 5: // share -> subsidiary filter ON/OFF
+        showSubsidairy.value = !showSubsidairy.value;
+        // ON: selected subsidiary ke drivers, OFF: sab login drivers
+        _driverController.setDriverSubsidiaryFilter(showSubsidairy.value);
         debugPrint("Header action: SHARE (subsidiary filter: ${showSubsidairy.value})");
         break;
 
@@ -113,7 +155,6 @@ class _DriversViewState extends State<DriversView> {
         debugPrint("Header action: no handler for index $index");
     }
   }
-
   /// Number of map buttons the Tab sequence steps through (in order):
   /// 0 = open-in-new-tab, 1 = zoom-in, 2 = zoom-out, 3 = camera recenter.
   /// These live in the sibling MapViewWidget; the driver panel drives the

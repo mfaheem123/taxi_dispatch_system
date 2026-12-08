@@ -88,9 +88,14 @@ class _CompanyConfigurationViewState extends State<CompanyConfigurationView> {
                         ),
                         itemLabel: (item) => (item.name ?? "").toUpperCase(),
                         onChanged: (val) {
-                          controller.selectSubsidiaryValue = val?.id?.toString();
+                          final selectedId = val?.id?.toString();
+                          if (selectedId == null ||
+                              selectedId == controller.selectSubsidiaryValue) {
+                            return;
+                          }
+                          controller.selectSubsidiaryValue = selectedId;
                           controller.update();
-                          // controller.getCompanyConfiguration(controller.selectSubsidiaryValue!);
+                          controller.getCompanyConfiguration(selectedId);
                         },
                       ),
                       // CustomDropdownField<String>(

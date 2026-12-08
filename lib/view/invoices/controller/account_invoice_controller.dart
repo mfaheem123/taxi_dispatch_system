@@ -699,14 +699,9 @@ class InvoiceController extends GetxController {
     }
   }
 
-  /// Download PDF
-  Future<void> downloadApiContentAsFile() async {
-    if (updateInvoiceByIdModel?.accountInvoice?.accountInvoice == null) {
-      Get.snackbar("ERROR", "NO INVOICE DATA FOUND TO EXPORT.");
-      return;
-    }
-
-    final mainData = updateInvoiceByIdModel!.accountInvoice!.accountInvoice!;
+  String _buildAccountInvoiceHtml({
+    required AccountInvoiceAccountInvoice mainData,
+  }) {
     final accountData = mainData.account;
     final subsidiaryData = accountData?.subsidiary;
     final List lineItems = mainData.accountInvoiceLineitems ?? [];
@@ -760,19 +755,20 @@ class InvoiceController extends GetxController {
     """;
     }
 
-    // Admin fees from API (agar amount type AMOUNT hai)
-    // Naya Logic (Direct API/Model se)
-    // double adminFees = double.tryParse(accountData?.adminFees?.toString() ?? "0") ?? 0.0;
     double adminFees = 0;
-    if (accountData?.adminFeesType == "AMOUNT") {
+    final adminType = accountData?.adminFeesType?.toString().trim().toUpperCase();
+    if (adminType == "AMOUNT") {
       adminFees = (accountData?.adminFees ?? 0).toDouble();
-    } else if (accountData?.adminFeesType == "PERCENTAGE") {
+    } else if (adminType == "PERCENTAGE") {
       adminFees = (grandTotal * (accountData?.adminFees ?? 0) / 100);
     }
 
-    double finalTotal = grandTotal + adminFees;
+    final double finalTotal = grandTotal + adminFees;
+    final double parsedAmount =
+        double.tryParse(mainData.amount?.toString() ?? "") ?? finalTotal;
+    final String grandTotalDisplay = parsedAmount.toStringAsFixed(2);
 
-    final String finalHtml = """
+    return """
 <!DOCTYPE html>
 <html>
 <head>
@@ -785,9 +781,8 @@ th, td { border: 1px solid #ccc; padding: 6px; text-transform: uppercase; }
 th { background-color: #f2f2f2; }
 .right { text-align: right; }
 .no-border td { border: none; }
-.header { display: flex; justify-content: space-between; margin-bottom: 20px; }
 .footer-note { font-size: 11px; text-align: right; margin-top: 30px; }
-.header div, p b { 
+p b { 
   text-transform: uppercase; 
 }
 </style>
@@ -796,20 +791,27 @@ th { background-color: #f2f2f2; }
 
 <h2>ACCOUNT INVOICE</h2>
 
-<div class="header">
-  <div>
-    <b>EMAIL:</b> ${subsidiaryData?.email ?? ""}<br>
-    <b>MOBILE:</b> ${accountData?.mobile ?? ""}<br>
-    <b>TELEPHONE:</b> ${subsidiaryData?.telephoneNumber ?? ""}
-  </div>
-
-  <div>
-    <b>ACCOUNT:</b> ${accountData?.name ?? ""}<br>
-    <b>ORDER #:</b> ${mainData.orderNumber ?? "-"}<br>
-    <b>DATE:</b> ${mainData.invoiceDate.toString().split(' ').first}<br>
-    <b>DUE DATE:</b> ${mainData.invoiceDueDate.toString().split(' ').first}
-  </div>
-</div>
+<table class="no-border" width="100%" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-top: 0; margin-bottom: 20px;">
+  <tr>
+    <td valign="top" align="left" style="border: none; padding: 0 20px 0 0; text-align: left; vertical-align: top; text-transform: uppercase;">
+      <b>EMAIL:</b> ${subsidiaryData?.email ?? subsidiaries?.email ?? ""}<br>
+      <b>MOBILE:</b> ${accountData?.mobile ?? ""}<br>
+      <b>TELEPHONE:</b> ${subsidiaryData?.telephoneNumber ?? subsidiaries?.telephoneNumber ?? ""}
+    </td>
+    <td valign="top" align="right" style="border: none; padding: 0 0 0 20px; text-align: right; vertical-align: top; text-transform: uppercase;">
+      <table class="no-border" cellpadding="0" cellspacing="0" align="right" style="width: auto; margin: 0 0 0 auto; border-collapse: collapse;">
+        <tr>
+          <td style="border: none; padding: 0; text-align: left; text-transform: uppercase;">
+            <b>ACCOUNT:</b> ${accountData?.name ?? ""}<br>
+            <b>ORDER #:</b> ${mainData.orderNumber ?? "-"}<br>
+            <b>DATE:</b> ${mainData.invoiceDate.toString().split(' ').first}<br>
+            <b>DUE DATE:</b> ${mainData.invoiceDueDate.toString().split(' ').first}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
 
 <p><b>PERIOD:</b> (${mainData.fromDate.toString().split(' ').first} TO ${mainData.toDate.toString().split(' ').first})</p>
 
@@ -845,19 +847,16 @@ $tableRows
   <td>£${totalCC.toStringAsFixed(2)}</td>
   <td>£${grandTotal.toStringAsFixed(2)}</td>
 </tr>
+<tr style="font-weight:bold;">
+  <td colspan="12" class="right" style="text-align: right;">ADMIN FEES</td>
+  <td>£${adminFees.toStringAsFixed(2)}</td>
+</tr>
+<tr style="font-weight:bold;">
+  <td colspan="12" class="right" style="text-align: right;">GRAND TOTAL</td>
+  <td>£$grandTotalDisplay</td>
+</tr>
 
 </tbody>
-</table>
-
-<table class="no-border">
-<tr>
-  <td class="right">ADMIN FEES</td>
-  <td class="right">£${adminFees.toStringAsFixed(2)}</td>
-</tr>
-<tr>
-  <td class="right"><b>GRAND TOTAL</b></td>
-  <td class="right"><b>£${mainData.amount}</b></td>
-</tr>
 </table>
 
 <div class="footer-note">
@@ -871,6 +870,25 @@ CC: CONGESTION CHARGES
 </body>
 </html>
 """;
+  }
+
+  /// Download PDF
+  Future<void> downloadApiContentAsFile({int? invoiceId}) async {
+    var mainData = updateInvoiceByIdModel?.accountInvoice?.accountInvoice;
+
+    if (mainData == null && invoiceId != null) {
+      var response = await Api().get("account_invoice/getid/$invoiceId", sendCompanyId: true);
+      if (response != null && response.statusCode == 200) {
+        mainData = UpdateInvoiceByIdModel.fromJson(response.data).accountInvoice?.accountInvoice;
+      }
+    }
+
+    if (mainData == null) {
+      Get.snackbar("ERROR", "NO INVOICE DATA FOUND TO EXPORT.");
+      return;
+    }
+
+    final String finalHtml = _buildAccountInvoiceHtml(mainData: mainData);
 
     try {
       final bytes = utf8.encode(finalHtml);
@@ -1125,5 +1143,81 @@ CC: CONGESTION CHARGES
     isPaid.value = false;
 
     update();
+  }
+
+  ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> ACCOUNT INVOICE EMAIL functionality
+
+  bool isLoadingEmail = false;
+  Future<bool> sendAccountInvoiceEmail({
+    required String recipientEmail,
+    int? invoiceId,
+  }) async {
+    final cleanEmail = recipientEmail.trim();
+    if (cleanEmail.isEmpty) {
+      BotToast.showText(text: "PLEASE ENTER RECIPIENT EMAIL");
+      return false;
+    }
+
+    isLoadingEmail = true;
+    update();
+
+    try {
+      var mainData = updateInvoiceByIdModel?.accountInvoice?.accountInvoice;
+
+      if (mainData == null && invoiceId != null) {
+        var response = await Api().get("account_invoice/getid/$invoiceId", sendCompanyId: true);
+        if (response != null && response.statusCode == 200) {
+          mainData = UpdateInvoiceByIdModel.fromJson(response.data).accountInvoice?.accountInvoice;
+        }
+      }
+
+      if (mainData == null) {
+        BotToast.showText(text: "NO INVOICE DATA FOUND TO SEND");
+        return false;
+      }
+
+      if (subsidiaries == null && (subsDiaryModel?.subsidiaries?.isEmpty ?? true)) {
+        await getSubsidiary();
+      }
+
+      final subsidiaryId = mainData.subsidiaryId ??
+          mainData.account?.subsidiary?.id ??
+          mainData.account?.subsidiaryId ??
+          subsidiaries?.id ??
+          (subsDiaryModel?.subsidiaries?.isNotEmpty ?? false
+              ? subsDiaryModel!.subsidiaries!.first.id
+              : null);
+
+      final String invoiceHtml = _buildAccountInvoiceHtml(mainData: mainData);
+
+      final formData = {
+        "subsidiary_id": subsidiaryId,
+        "to": cleanEmail,
+        "subject": "ACCOUNT INVOICE #${(mainData.invoiceNumber ?? '').toUpperCase()}",
+        "html": invoiceHtml,
+      };
+
+      var response = await Api().post(
+        formData,
+        "emails/send",
+        sendCompanyId: true,
+        auth: true,
+      );
+
+      if (response != null && response.statusCode == 200) {
+        BotToast.showText(text: "INVOICE EMAIL SENT SUCCESSFULLY!");
+        return true;
+      } else {
+        BotToast.showText(text: "FAILED TO SEND EMAIL");
+        return false;
+      }
+    } catch (e) {
+      print("Send Account Email Error: $e");
+      BotToast.showText(text: "SOMETHING WENT WRONG WHILE SENDING EMAIL");
+      return false;
+    } finally {
+      isLoadingEmail = false;
+      update();
+    }
   }
 }

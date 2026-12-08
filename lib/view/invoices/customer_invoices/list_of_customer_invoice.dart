@@ -240,7 +240,10 @@ class _InvoiceListState extends State<InvoiceList> {
                                       ActionIconButton(
                                           icon: Icons.mail, color: Colors.black,
                                           onPressed: () {
-                                            EmailCustomerInvoiceAlert.show();
+                                            EmailCustomerInvoiceAlert.show(
+                                              invoiceId: invoice.id,
+                                              recipientEmail: invoice.customer?.email,
+                                            );
                                           }),
                                     ],
                                   ),
