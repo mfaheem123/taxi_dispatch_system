@@ -65,7 +65,8 @@ class _MapViewWidgetState extends State<MapViewWidget> {
       methodHit();
     }
     if (controller.selectedTab.value != "MAPS" && controller.zonePlotModel == null) {
-      controller.fetchZonePlot();
+      // controller.fetchZonePlot();
+      print("ON Commit plot");
     }
   }
 
@@ -324,7 +325,8 @@ class _MapViewWidgetState extends State<MapViewWidget> {
                               child: RowButtonWidgetMap(
                                 onTap: () {
                                   controller.selectedTab.value = "PLOT";
-                                  controller.fetchZonePlot();
+                                  // controller.fetchZonePlot();
+
                                   controller.update();
                                 },
                                 color: controller.selectedTab.value != "MAPS"
