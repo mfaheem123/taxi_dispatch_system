@@ -34,21 +34,27 @@ class MainBottomBar extends StatelessWidget {
       builder: (auth) {
         return Container(
           width: double.infinity, // Kisi bhi screen par full width le ga
-          height: 60,
+          constraints: const BoxConstraints(minHeight: 45),
           color: DynamicColors.whiteClr,
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
           child: Row(
             // Content ko corners me push karega
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _LoggedInUserBadge(),
-              const Spacer(),
-              Text(
-                "NEXUS © 2026",
-                style:
-                    mozillaTextRegularText(color: Colors.grey, fontSize: 12),
+              // const Spacer(),
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Text(
+                    "NEXUS © 2026",
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        mozillaTextRegularText(color: Colors.grey, fontSize: 12),
+                  ),
+                ),
               ),
-              const Spacer(),
+              // const Spacer(),
               _ClockAndExtension(),
             ],
           ),

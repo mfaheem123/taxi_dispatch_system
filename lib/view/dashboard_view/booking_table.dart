@@ -683,8 +683,8 @@ class _BookingTableState extends State<BookingTable> {
                         horizontalMargin: 0,
                         headingRowHeight: 0,
                         columnSpacing: 0,
-                        dataRowMinHeight: 40,
-                        dataRowMaxHeight: 48,
+                        dataRowMinHeight: 30,
+                        dataRowMaxHeight: 35,
 
                         headingTextStyle: const TextStyle(
                           fontWeight: FontWeight.w800,

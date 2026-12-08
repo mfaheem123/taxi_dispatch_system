@@ -49,7 +49,7 @@ class PaginationWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 0),
       child: NumberPagination(
         onPageChanged: (page) {
           onPageChange(page);
@@ -61,10 +61,12 @@ class PaginationWidget extends StatelessWidget {
         buttonElevation: 0,
         controlButtonColor: Colors.white,
         controlButtonSize: const Size(40, 10),
+        numberButtonSize: const Size(25, 20),
+        fontSize: 10,
 
 
-        firstPageIcon: const Icon(Icons.first_page, color: Colors.black, size: 8),
-        lastPageIcon: const Icon(Icons.last_page, color: Colors.black, size: 8),
+        firstPageIcon: const Icon(Icons.first_page, color: Colors.black, size: 10),
+        lastPageIcon: const Icon(Icons.last_page, color: Colors.black, size: 10),
 
         previousPageIcon: const Center(
           child: Text('Previous',
