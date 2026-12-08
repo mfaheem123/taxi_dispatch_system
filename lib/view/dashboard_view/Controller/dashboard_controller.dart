@@ -3541,7 +3541,7 @@ class DashboardController extends GetxController {
   /// 200 — every validation bail and every failed request returns `false`, so
   /// callers that navigate away on save (edit_jobs' SAVE [HOME]) can tell a
   /// real save from a toast. Callers that ignore the result are unaffected.
-  Future<bool> dashBoardApiValidation({int? id}) async {
+  Future<bool> dashBoardApiValidation({int? id, String? stripeCustomerId}) async {
     if (pickupController.text.isEmpty) {
       BotToast.showText(text: "Please select pickup location");
       return false;
@@ -3609,11 +3609,14 @@ class DashboardController extends GetxController {
     // Awaited: the POST used to be fired and forgotten, so an `await` on this
     // method came back while the request was still in flight and the caller
     // could not know whether the booking had saved.
-    return await postDashboardApi(id: id);
+    return await postDashboardApi(
+      id: id,
+      stripeCustomerId: stripeCustomerId,
+    );
   }
 
   /// Posts the booking. `true` only on a 200 back from the backend.
-  Future<bool> postDashboardApi({int? id}) async {
+  Future<bool> postDashboardApi({int? id, String? stripeCustomerId}) async {
     /// Fields the user never opened go out as the current date/time; anything
     /// they picked on the form is posted as selected.
     refreshUntouchedDateTimeFields();
@@ -3823,6 +3826,8 @@ class DashboardController extends GetxController {
         "return_flight_number": selectAirportControllerReturn.text,
       if (arrivalReturnTimeController.text.isNotEmpty && selectAirportControllerReturn.text.isNotEmpty)
         "return_arriving_from": arrivalReturnTimeController.text,
+      if (stripeCustomerId != null && stripeCustomerId.trim().isNotEmpty)
+        "stripe_customer_id": stripeCustomerId.trim(),
       "total_charges": double.parse(fixedFare.value).toStringAsFixed(1)
 
 

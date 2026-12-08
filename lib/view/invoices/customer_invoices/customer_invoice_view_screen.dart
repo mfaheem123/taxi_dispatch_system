@@ -25,6 +25,7 @@ class _InvoiceViewWindowWrapperState
     return Center(
       child: Material(
         color: Colors.transparent,
+
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           width: isFullScreen
