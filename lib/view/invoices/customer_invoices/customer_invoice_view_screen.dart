@@ -4,11 +4,88 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
+import 'package:get/get_navigation/src/extension_navigation.dart';
 import '../../../component/color.dart';
 import '../../../component/networks/api.dart';
 import '../../administration/model/list_subsDiary.dart';
 import '../controller/customer_invoice_controller.dart';
 import '../model/update_customer_invoice_model.dart' show UpdateCustomerInvoice;
+
+class InvoiceViewWindowWrapper extends StatefulWidget {
+  @override
+  _InvoiceViewWindowWrapperState createState() =>
+      _InvoiceViewWindowWrapperState();
+}
+
+class _InvoiceViewWindowWrapperState
+    extends State<InvoiceViewWindowWrapper> {
+  bool isFullScreen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Material(
+        color: Colors.transparent,
+
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          width: isFullScreen
+              ? MediaQuery.of(context).size.width
+              : MediaQuery.of(context).size.width * 0.9,
+          height: isFullScreen
+              ? MediaQuery.of(context).size.height
+              : MediaQuery.of(context).size.height * 0.9,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius:
+            isFullScreen ? BorderRadius.zero : BorderRadius.circular(10),
+            boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 15)],
+          ),
+          child: Column(
+            children: [
+              // Header Bar
+              Container(
+                height: 45,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text("",
+                        style: TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.bold)),
+                    Row(
+                      children: [
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          icon: Icon(
+                              isFullScreen
+                                  ? Icons.fullscreen_exit
+                                  : Icons.crop_square,
+                              color: Colors.black,
+                              size: 20),
+                          onPressed: () =>
+                              setState(() => isFullScreen = !isFullScreen),
+                        ),
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(Icons.close,
+                              color: Colors.black, size: 20),
+                          onPressed: () => Get.back(),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // Main Content
+              Expanded(child: CustomerInvoiceViewScreen()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class CustomerInvoiceViewScreen extends StatefulWidget {
   /// The invoice to show. Passed in when the screen is opened in its own

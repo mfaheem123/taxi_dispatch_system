@@ -1,12 +1,16 @@
+import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../component/alert_close_button.dart';
 import '../component/color.dart';
 import '../component/customButton.dart';
 import '../component/textStyle.dart';
+import '../utils/open_new_tab.dart';
 import '../view/cabflow_stripe_screen.dart';
 
 class PaymentLinkAlert extends StatelessWidget {
   final String fareAmount;
+  final String? paymentUrl;
   final VoidCallback? onOpenLink;
   final VoidCallback? onCopy;
   final VoidCallback? onSendSms;
@@ -15,6 +19,7 @@ class PaymentLinkAlert extends StatelessWidget {
   const PaymentLinkAlert({
     super.key,
     this.fareAmount = "146.01",
+    this.paymentUrl,
     this.onOpenLink,
     this.onCopy,
     this.onSendSms,
@@ -103,13 +108,20 @@ class PaymentLinkAlert extends StatelessWidget {
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 14),
+
 
                   Row(
                     children: [
                       Expanded(
                         child: InkWell(
                           onTap: onOpenLink ?? () {
+                            final url = paymentUrl?.trim() ?? '';
+                            if (url.isNotEmpty) {
+                              openInNewTab(url);
+                              return;
+                            }
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => CabFlowStripeScreen(
@@ -159,7 +171,15 @@ class PaymentLinkAlert extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       InkWell(
-                        onTap: onCopy ?? () {},
+                        onTap: onCopy ?? () async {
+                          final url = paymentUrl?.trim() ?? '';
+                          if (url.isEmpty) {
+                            BotToast.showText(text: 'Payment link not available');
+                            return;
+                          }
+                          await Clipboard.setData(ClipboardData(text: url));
+                          BotToast.showText(text: 'Payment link copied');
+                        },
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
                           height: 40,

@@ -9,8 +9,8 @@ import '../../alert/account_details_alert.dart';
 import '../../alert/child_seats_alert.dart';
 import '../../alert/extra_fares_alert.dart';
 import '../../alert/extra_info_alert.dart';
-import '../../alert/payment_alert.dart';
 import '../../alert/search_booking.dart';
+import '../payment/controller/payment_controller.dart';
 import '../../alert/setting_dialog.dart';
 import '../../component/marker_class.dart';
 import '../../component/text_field.dart';
@@ -280,6 +280,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   final LocationController _controller = Get.isRegistered<LocationController>()
       ? Get.find<LocationController>()
       : Get.put(LocationController());
+  final PaymentController _paymentController =
+      Get.isRegistered<PaymentController>()
+          ? Get.find<PaymentController>()
+          : Get.put(PaymentController());
 
   @override
   void initState() {
@@ -1948,6 +1952,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
           ),
         );
 
+
     Widget iconBtn(IconData icon,
             {VoidCallback? onPressed,
             required num tab,
@@ -2086,11 +2091,17 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               iconBtn(Icons.credit_card,
                   tab: _isReturnJourney ? 38.8 : 26.8,
                   hasBadge: _creditCardBadgeCount > 0,
-                  badgeCount: _creditCardBadgeCount, onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (_) => PaymentLinkAlert(),
-                );
+// <<<<<<< HEAD
+                  badgeCount: _creditCardBadgeCount,
+                  onPressed: () {
+                _paymentController.openPaymentLinkAlert(context, controller);
+// =======
+//                   badgeCount: _creditCardBadgeCount, onPressed: () {
+//                 showDialog(
+//                   context: context,
+//                   builder: (_) => PaymentLinkAlert(),
+//                 );
+// >>>>>>> 46cc27dd18ba96db96fd9b66f15f4bf8db8599d7
               }),
             iconBtn(Icons.settings_suggest,
                 tab: _isReturnJourney ? 39 : 27,

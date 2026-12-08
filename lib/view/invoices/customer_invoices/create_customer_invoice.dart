@@ -30,6 +30,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
 
   bool _suppressAutocompleteOnFocus = false;
   final FocusNode _mobileFocusNode = FocusNode();
+
   final TextEditingController _mobileTextController = TextEditingController();
   final ScrollController _autocompleteScrollController = ScrollController();
 

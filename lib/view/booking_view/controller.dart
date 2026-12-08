@@ -25,11 +25,13 @@ class BookingController extends GetxController{
 
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>todo complete booking functionality
 
+
   /// bool variables
   ///
   RxBool completeValue = false.obs;
   RxBool cancelledValue = false.obs;
   RxBool incompleteValue = false.obs;
+
   RxBool missedValue = false.obs;
   RxBool declinedValue = false.obs;
   RxBool waitingValue = false.obs;
