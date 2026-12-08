@@ -10,6 +10,7 @@ import '../../../alert/payment_alert.dart';
 import '../../../component/networks/api.dart';
 import '../../../utils/open_new_tab.dart';
 import '../../dashboard_view/Controller/dashboard_controller.dart';
+import '../../administration/model/user_model.dart';
 import '../model/payment_link_model.dart';
 
 class PaymentController extends GetxController {
@@ -18,6 +19,7 @@ class PaymentController extends GetxController {
   RxString stripeCustomerId = ''.obs;
   RxBool isGeneratingLink = false.obs;
   RxBool isSendingSms = false.obs;
+  RxBool isSendingEmail = false.obs;
 
   /// Resolves the active total fare from the booking form.
   double getEffectiveFare(DashboardController dashboardController) {
@@ -111,6 +113,11 @@ class PaymentController extends GetxController {
               onOpenLink: () => openPaymentUrl(url),
               onCopy: () => copyPaymentUrl(url),
               onSendSms: () => sendSmsAndSaveBooking(
+                dialogContext,
+                dashboardController,
+                url,
+              ),
+              onSendEmail: () => sendEmailAndSaveBooking(
                 dialogContext,
                 dashboardController,
                 url,
@@ -231,6 +238,90 @@ class PaymentController extends GetxController {
       BotToast.showText(text: 'Failed to send SMS');
     } finally {
       isSendingSms.value = false;
+    }
+  }
+
+  /// Validates and saves the booking (same flow as SAVE [HOME] -> `bookings/add`),
+  /// then sends the payment link via `POST emails/send`.
+  Future<void> sendEmailAndSaveBooking(
+    BuildContext dialogContext,
+    DashboardController dashboardController,
+    String url,
+  ) async {
+    if (isSendingEmail.value) return;
+
+    final String paymentLink = url.trim();
+    if (paymentLink.isEmpty) {
+      BotToast.showText(text: 'Payment link not available');
+      return;
+    }
+
+    final String email = dashboardController.emailController.text.trim();
+    if (email.isEmpty) {
+      BotToast.showText(text: 'Please write email');
+      return;
+    }
+
+    if (dashboardController.jourValue == 'R/N' &&
+        dashboardController.pickupTwoWayController.text.isEmpty &&
+        dashboardController.dropOffTwoWayController.text.isEmpty) {
+      BotToast.showText(text: 'Please chose waiting return');
+      return;
+    }
+
+    try {
+      isSendingEmail.value = true;
+
+      final int? bookingId = (dashboardController.jobDetails == null ||
+              dashboardController.cliJobHit == true ||
+              dashboardController.isPickBooking == true)
+          ? null
+          : int.tryParse(dashboardController.jobDetails!.id ?? '');
+
+      final String customerId = stripeCustomerId.value.trim();
+
+      final bool saved = await dashboardController.dashBoardApiValidation(
+        id: bookingId,
+        stripeCustomerId: customerId.isNotEmpty ? customerId : null,
+      );
+      if (!saved) return;
+
+      stripeCustomerId.value = '';
+      dashboardController.refreshPostAllFields();
+
+      var subsidiaryId = Employee.selectedEmployee?.subsidiaryId
+          ?? Api().sp.read('userData')?['subsidiary_id']
+          ?? 3;
+
+      final emailFormData = {
+        'subsidiary_id': subsidiaryId is int ? subsidiaryId : int.tryParse(subsidiaryId.toString()) ?? 3,
+        'to': [email],
+        'subject': 'Payment Link',
+        'text': 'THIS IS YOUR PAYMENT LINK: $paymentLink',
+      };
+
+      final emailResponse = await Api().post(
+        emailFormData,
+        'emails/send',
+        sendCompanyId: true,
+      );
+
+      if (emailResponse != null && emailResponse.statusCode == 200) {
+        final Map<String, dynamic>? raw = _asJsonMap(emailResponse.data);
+        final bool ok =
+            raw?['status'] == true || raw?['status']?.toString() == 'true' || emailResponse.statusCode == 200;
+        final String msg = raw?['message']?.toString() ??
+            (ok ? 'Email sent successfully!' : 'Failed to send email');
+        BotToast.showText(text: msg);
+        if (ok && dialogContext.mounted) {
+          Navigator.of(dialogContext).pop();
+        }
+      }
+    } catch (e) {
+      debugPrint("Error sending email: $e");
+      BotToast.showText(text: 'Failed to send email');
+    } finally {
+      isSendingEmail.value = false;
     }
   }
 
