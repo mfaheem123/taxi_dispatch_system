@@ -64,6 +64,9 @@ class _MapViewWidgetState extends State<MapViewWidget> {
     if (controller.seeZoneOnMapModel == null) {
       methodHit();
     }
+    if (controller.selectedTab.value != "MAPS" && controller.zonePlotModel == null) {
+      controller.fetchZonePlot();
+    }
   }
 
   Future<void> methodHit() async {
@@ -92,6 +95,120 @@ class _MapViewWidgetState extends State<MapViewWidget> {
     if (mounted) setState(() {});
   }
 
+  Widget _buildZonePlotView(DashboardController controller) {
+    if (controller.zonePlotLoader.value) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+
+    final zones = controller.zonePlotModel?.zones ?? [];
+    if (zones.isEmpty) {
+      return const Center(
+        child: Text(
+          "No Zone Plot Data Available",
+          style: TextStyle(
+            color: Colors.grey,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      color: const Color(0xFFF8F9FA),
+      padding: const EdgeInsets.only(top: 48, left: 10, right: 10, bottom: 10),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.vertical,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: zones.map((zoneItem) {
+              final drivers = zoneItem.drivers ?? [];
+              return Container(
+                width: 95,
+                margin: const EdgeInsets.only(right: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Zone Header
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.06),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        zoneItem.zone ?? '',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    // Drivers in this Zone
+                    if (drivers.isEmpty)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          "-",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey, fontSize: 13),
+                        ),
+                      )
+                    else
+                      ...drivers.map((driver) {
+                        final displayTxt = (driver.callsign != null && driver.callsign!.trim().isNotEmpty)
+                            ? driver.callsign!
+                            : ((driver.name != null && driver.name!.trim().isNotEmpty)
+                                ? driver.name!
+                                : (driver.vehicleNo ?? driver.id?.toString() ?? ''));
+                        return Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                          decoration: BoxDecoration(
+                            color: DynamicColors.primaryClr.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            displayTxt,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: DynamicColors.primaryClr,
+                            ),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GetBuilder<DashboardController>(
@@ -99,12 +216,14 @@ class _MapViewWidgetState extends State<MapViewWidget> {
       // permanent controller), the edit screen's own tag underneath it.
       tag: controller.formTag,
       builder: (controller) {
-        final List<LatLng> polylinePoints =  controller.polylinePoints.isNotEmpty
+        final List<LatLng> polylinePoints = controller.polylinePoints.isNotEmpty
             ? controller.polylinePointsCoordinate
             : [LatLng(51.2709722, 0.1893883)];
 
         final bool showRoutesIcon = controller.pickupController.text.trim().isNotEmpty &&
             controller.dropOffController.text.trim().isNotEmpty;
+
+        final bool isMapTab = controller.selectedTab.value == "MAPS";
 
         return Container(
           decoration: const BoxDecoration(
@@ -119,87 +238,57 @@ class _MapViewWidgetState extends State<MapViewWidget> {
           ),
           child: Stack(
             children: [
-              // ── MAP ──
+              // ── MAP / ZONE PLOT VIEW ──
               Positioned.fill(
-                child: ClipRRect(
-                  child: FlutterMap(
-                    mapController: _ownMap,
-                    options: MapOptions(
-                      initialCenter:polylinePoints.isEmpty?LatLng(51.2709722, 0.1893883): polylinePoints.first,
-                      // Whichever form owns this map decides how close it
-                      // sits; the boost is 0 everywhere except the edit
-                      // screen, so the dashboard still opens at 13.
-                      initialZoom: 13.0 + controller.mapZoomBoost,
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.all,
-                        enableMultiFingerGestureRace: true,
-                      ),
-                      onMapReady: () {
-                        // Replay whatever the form already framed. Addresses
-                        // picked before this map was attached (PLOT tab open,
-                        // or a pick landing on the very first frame) asked the
-                        // MapController to fit while it had no map, so the fit
-                        // has to be re-issued here rather than only on first
-                        // load.
-                        //
-                        // A FRAME LATER, though, not inline. onMapReady runs
-                        // inside flutter_map's first frame, by which point the
-                        // TileLayer has already worked out which tiles the
-                        // INITIAL camera needs. Fitting synchronously moves
-                        // the camera out from under that decision without
-                        // giving the layer another load pass, so it holds
-                        // tiles for a viewport that is no longer on screen and
-                        // the map renders as bare grey with only the polyline
-                        // and markers on it — until any zoom emits a camera
-                        // event and the tiles finally catch up. Deferring to
-                        // the post-frame callback makes the fit an ordinary
-                        // camera move that the TileLayer observes.
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (!mounted) return;
-                          if (controller.mapFocusPoints.isNotEmpty) {
-                            controller.focusMapOnJourney();
-                          } else if (polylinePoints.length >= 2) {
-                            controller.focusMapOnJourney(
-                              points: polylinePoints,
-                            );
-                          }
-                        });
-                      },
-                    ),
-                    children: [
-                      TileLayer(
-                        // No {s}: OSM has deprecated the a/b/c subdomains, and
-                        // flutter_map prints a warning about them on every
-                        // build. One host is what their tile policy asks for.
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        // Identifies the app to the tile server. Unset,
-                        // flutter_map sends "flutter_map (unknown)", which OSM
-                        // is entitled to block outright.
-                        userAgentPackageName: 'com.example.dashboard_new1',
-                        // A tile that fails to load just leaves flutter_map's
-                        // grey background behind and says nothing — which looks
-                        // exactly like a map that never tried. Say what
-                        // happened instead.
-                        errorTileCallback: (tile, error, _) => debugPrint(
-                          'TILE FAILED ${tile.coordinates}: $error',
-                        ),
-                      ),
-                      if (polylinePoints.length > 1)
-                        PolylineLayer(
-                          polylines: [
-                            Polyline(
-                              points: polylinePoints,
-                              color: Colors.blue,
-                              strokeWidth: 4.0,
+                child: isMapTab
+                    ? ClipRRect(
+                        child: FlutterMap(
+                          mapController: _ownMap,
+                          options: MapOptions(
+                            initialCenter: polylinePoints.isEmpty ? LatLng(51.2709722, 0.1893883) : polylinePoints.first,
+                            initialZoom: 13.0 + controller.mapZoomBoost,
+                            interactionOptions: const InteractionOptions(
+                              flags: InteractiveFlag.all,
+                              enableMultiFingerGestureRace: true,
                             ),
+                            onMapReady: () {
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (!mounted) return;
+                                if (controller.mapFocusPoints.isNotEmpty) {
+                                  controller.focusMapOnJourney();
+                                } else if (polylinePoints.length >= 2) {
+                                  controller.focusMapOnJourney(
+                                    points: polylinePoints,
+                                  );
+                                }
+                              });
+                            },
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate:
+                                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName: 'com.example.dashboard_new1',
+                              errorTileCallback: (tile, error, _) => debugPrint(
+                                'TILE FAILED ${tile.coordinates}: $error',
+                              ),
+                            ),
+                            if (polylinePoints.length > 1)
+                              PolylineLayer(
+                                polylines: [
+                                  Polyline(
+                                    points: polylinePoints,
+                                    color: Colors.blue,
+                                    strokeWidth: 4.0,
+                                  ),
+                                ],
+                              ),
+                            PolygonLayer(polygons: zonePolygons),
+                            MarkerLayer(markers: controller.markers),
                           ],
                         ),
-                      PolygonLayer(polygons: zonePolygons),
-                      MarkerLayer(markers: controller.markers),
-                    ],
-                  ),
-                ),
+                      )
+                    : _buildZonePlotView(controller),
               ),
 
               // ── TAB TOGGLE (MAPS / PLOT) ──
@@ -233,255 +322,237 @@ class _MapViewWidgetState extends State<MapViewWidget> {
                             ),
                             Expanded(
                               child: RowButtonWidgetMap(
-                                  onTap: () {
-                                    controller.selectedTab.value = "PLOT";
-                                    controller.update();
-                                  },
-                                  color: controller.selectedTab.value != "MAPS"
-                                      ? DynamicColors.primaryClr
-                                      : DynamicColors.secondaryClr,
-                                  text: "PLOT",
-                                  textClr: controller.selectedTab.value != "MAPS"
-                                      ? DynamicColors.secondaryClr
-                                      : DynamicColors.primaryClr,
-                                ),
-                            ),
-
-                          ],
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Container(
-                                color: DynamicColors.whiteClr,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10.0,
-                                  horizontal: 10,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                        "${controller.totalDistance.value} miles"),
-                                    Text(controller.totalTimeDuration.value),
-
-                                  ],
-                                ),
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                // Reset the map to its first-load framing: fit
-                                // the journey if there is one, otherwise return
-                                // to the default centre and zoom (same logic as
-                                // onMapReady above).
-                                final journey =
-                                    controller.polylinePoints.isNotEmpty
-                                        ? controller.polylinePointsCoordinate
-                                        : const <LatLng>[];
-                                if (controller.mapFocusPoints.isNotEmpty) {
-                                  controller.focusMapOnJourney();
-                                } else if (journey.length >= 2) {
-                                  controller.focusMapOnJourney(points: journey);
-                                } else {
-                                  _ownMap.move(
-                                    LatLng(51.2709722, 0.1893883),
-                                    13.0 + controller.mapZoomBoost,
-                                  );
-                                }
-                              },
-                              child: Container(
-                                decoration: BoxDecoration(
-                                    color: DynamicColors.whiteClr,
-                                    borderRadius: BorderRadius.circular(15)
-                                ),
-                                padding: const EdgeInsets.all(6),
-                                child: Icon(Icons.refresh,
-                                  color: DynamicColors.primaryClr,
-                                ),
+                                onTap: () {
+                                  controller.selectedTab.value = "PLOT";
+                                  controller.fetchZonePlot();
+                                  controller.update();
+                                },
+                                color: controller.selectedTab.value != "MAPS"
+                                    ? DynamicColors.primaryClr
+                                    : DynamicColors.secondaryClr,
+                                text: "PLOT",
+                                textClr: controller.selectedTab.value != "MAPS"
+                                    ? DynamicColors.secondaryClr
+                                    : DynamicColors.primaryClr,
                               ),
                             ),
                           ],
                         ),
-
+                        if (isMapTab)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Container(
+                                  color: DynamicColors.whiteClr,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10.0,
+                                    horizontal: 10,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                          "${controller.totalDistance.value} miles"),
+                                      Text(controller.totalTimeDuration.value),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () {
+                                  final journey =
+                                      controller.polylinePoints.isNotEmpty
+                                          ? controller.polylinePointsCoordinate
+                                          : const <LatLng>[];
+                                  if (controller.mapFocusPoints.isNotEmpty) {
+                                    controller.focusMapOnJourney();
+                                  } else if (journey.length >= 2) {
+                                    controller.focusMapOnJourney(points: journey);
+                                  } else {
+                                    _ownMap.move(
+                                      LatLng(51.2709722, 0.1893883),
+                                      13.0 + controller.mapZoomBoost,
+                                    );
+                                  }
+                                },
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                      color: DynamicColors.whiteClr,
+                                      borderRadius: BorderRadius.circular(15)),
+                                  padding: const EdgeInsets.all(6),
+                                  child: Icon(
+                                    Icons.refresh,
+                                    color: DynamicColors.primaryClr,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                   ),
                 ),
 
-
               // ── OPEN-IN-DIALOG BUTTON ──
-              Positioned(
-                bottom: 7,
-                left: 7,
-                child:
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      height: 20,
-                      width: 30,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(6),
-                        color: DynamicColors.secondaryClr,
-                        // Keyboard-Tab highlight ring (driven from the driver panel).
-                        // Always a 2px border so toggling doesn't shift the child.
-                        border: Border.all(
-                          color: controller.selectedMapButtonIndex == 0
-                              ? DynamicColors.primaryClr
-                              : Colors.transparent,
-                          width: 2,
-                        ),
-                      ),
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        icon: const Icon(Icons.crop_square_outlined),
-                        onPressed: () {
-                          // Get.to(ViewDriversMap());
-                          final newTabUrl = Uri.base.origin + '/#' + Routes.viewDriversMap;
-                          html.window.open(newTabUrl, '_blank');
-                        },
-                      ),
-                    ),
-                    if (showRoutesIcon) ...[
-                      const SizedBox(width: 6),
+              if (isMapTab)
+                Positioned(
+                  bottom: 7,
+                  left: 7,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Container(
                         height: 20,
-                        width: 26,
+                        width: 30,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(6),
                           color: DynamicColors.secondaryClr,
+                          border: Border.all(
+                            color: controller.selectedMapButtonIndex == 0
+                                ? DynamicColors.primaryClr
+                                : Colors.transparent,
+                            width: 2,
+                          ),
                         ),
                         child: IconButton(
                           padding: EdgeInsets.zero,
-                          icon: Icon(Icons.account_tree_outlined, size: 15, color: DynamicColors.primaryClr),
+                          icon: const Icon(Icons.crop_square_outlined),
                           onPressed: () {
-                            final pickupItem = controller.polyLineMarkerInfo.firstWhereOrNull(
-                                  (e) => e.markerType == "PICKUP LOCATION" || e.markerType == "Create Booking PICKUP",
-                            );
-                            final dropItem = controller.polyLineMarkerInfo.firstWhereOrNull(
-                                  (e) => e.markerType == "DROP LOCATION" || e.markerType == "Create Booking DROP LOCATION",
-                            );
-                            if (pickupItem == null || dropItem == null) return;
-
-                            openBookingRoutesWindow(
-                              controller: controller,
-                              pickup: LatLng(pickupItem.lat, pickupItem.lng),
-                              dropoff: LatLng(dropItem.lat, dropItem.lng),
-                              pickupAddress: controller.pickupController.text,
-                              dropoffAddress: controller.dropOffController.text,
-                            );
+                            final newTabUrl = Uri.base.origin + '/#' + Routes.viewDriversMap;
+                            html.window.open(newTabUrl, '_blank');
                           },
+                        ),
+                      ),
+                      if (showRoutesIcon) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          height: 20,
+                          width: 26,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            color: DynamicColors.secondaryClr,
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            icon: Icon(Icons.account_tree_outlined, size: 15, color: DynamicColors.primaryClr),
+                            onPressed: () {
+                              final pickupItem = controller.polyLineMarkerInfo.firstWhereOrNull(
+                                (e) => e.markerType == "PICKUP LOCATION" || e.markerType == "Create Booking PICKUP",
+                              );
+                              final dropItem = controller.polyLineMarkerInfo.firstWhereOrNull(
+                                (e) => e.markerType == "DROP LOCATION" || e.markerType == "Create Booking DROP LOCATION",
+                              );
+                              if (pickupItem == null || dropItem == null) return;
+
+                              openBookingRoutesWindow(
+                                controller: controller,
+                                pickup: LatLng(pickupItem.lat, pickupItem.lng),
+                                dropoff: LatLng(dropItem.lat, dropItem.lng),
+                                pickupAddress: controller.pickupController.text,
+                                dropoffAddress: controller.dropOffController.text,
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+              /// ZOOM BUTTONS ON MAP
+              if (isMapTab)
+                Positioned(
+                  right: 15,
+                  bottom: 10,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: controller.selectedMapButtonIndex == 1
+                                ? DynamicColors.primaryClr
+                                : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
+                        child: SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: FloatingActionButton.small(
+                            heroTag: "zoom_in_btn",
+                            backgroundColor: Colors.white,
+                            onPressed: () {
+                              controller.updateZoom(true);
+                            },
+                            child: const Icon(Icons.add, color: Colors.black87, size: 20),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: controller.selectedMapButtonIndex == 2
+                                ? DynamicColors.primaryClr
+                                : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
+                        child: SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: FloatingActionButton.small(
+                            heroTag: "zoom_out_btn",
+                            backgroundColor: Colors.white,
+                            onPressed: () {
+                              controller.updateZoom(false);
+                            },
+                            child: const Icon(Icons.remove, color: Colors.black87, size: 20),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: controller.selectedMapButtonIndex == 3
+                                ? DynamicColors.primaryClr
+                                : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
+                        child: SizedBox(
+                          height: 30,
+                          width: 30,
+                          child: FloatingActionButton.small(
+                            backgroundColor: Colors.black26,
+                            onPressed: () {
+                              if (controller.mapFocusPoints.isNotEmpty) {
+                                controller.focusMapOnJourney();
+                              } else {
+                                controller.mapController.move(
+                                  polylinePoints.first,
+                                  13.0 + controller.mapZoomBoost,
+                                );
+                              }
+                            },
+                            child: const Icon(Icons.center_focus_strong, color: Colors.black87, size: 20),
+                          ),
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-
-              ///  ZOOM BUTTONS ON map
-              Positioned(
-                right: 15,
-                bottom: 10,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-
-                    // Zoom (+) Button
-                    Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: controller.selectedMapButtonIndex == 1
-                              ? DynamicColors.primaryClr
-                              : Colors.transparent,
-                          width: 2,
-                        ),
-                      ),
-                      child: SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: FloatingActionButton.small(
-                          heroTag: "zoom_in_btn",
-                          backgroundColor: Colors.white,
-
-                          onPressed: () {
-                            controller.updateZoom(true);
-                          },
-                          child: const Icon(Icons.add, color: Colors.black87,  size: 20,),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    // Zoom (-) Button
-                    Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: controller.selectedMapButtonIndex == 2
-                              ? DynamicColors.primaryClr
-                              : Colors.transparent,
-                          width: 2,
-                        ),
-                      ),
-                      child: SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: FloatingActionButton.small(
-                          heroTag: "zoom_out_btn",
-                          backgroundColor: Colors.white,
-                          onPressed: () {
-                            controller.updateZoom(false);
-                          },
-                          child: const Icon(Icons.remove, color: Colors.black87, size: 20,),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    // Camera fouces
-                    Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: controller.selectedMapButtonIndex == 3
-                              ? DynamicColors.primaryClr
-                              : Colors.transparent,
-                          width: 2,
-                        ),
-                      ),
-                      child: SizedBox(
-                        height: 30,
-                        width: 30,
-                        child: FloatingActionButton.small(
-                          backgroundColor: Colors.black26,
-                          onPressed: () {
-                            // Re-frame the whole journey. This used to move to
-                            // polylinePoints.first — the first point ever
-                            // tapped, which is not the current pickup once the
-                            // address is changed.
-                            if (controller.mapFocusPoints.isNotEmpty) {
-                              controller.focusMapOnJourney();
-                            } else {
-                              controller.mapController.move(
-                                polylinePoints.first,
-                                13.0 + controller.mapZoomBoost,
-                              );
-                            }
-                          },
-                          child: const Icon(Icons.center_focus_strong, color: Colors.black87, size: 20,),
-                        ),
-                      ),
-                    ),
-
-                  ],
-                ),
-              ),
             ],
           ),
         );
