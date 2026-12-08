@@ -1047,7 +1047,7 @@ class DashboardController extends GetxController {
     if (!force && zonePlotModel != null) return;
     zonePlotLoader(true);
     try {
-      var response = await Api().get("drivers/zone-plot1", sendCompanyId: true);
+      var response = await Api().get("drivers/zone-plot", sendCompanyId: true);
       if (response.statusCode == 200) {
         zonePlotModel = ZonePlotModel.fromJson(response.data);
       } else {
