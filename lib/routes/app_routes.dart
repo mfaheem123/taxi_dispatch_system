@@ -24,6 +24,7 @@ abstract class Routes {
   static const bookingAuditReport = _Paths.bookingAuditReport;
   static const driverAuditReport = _Paths.driverAuditReport;
   static const pcoView = _Paths.pcoView;
+  static const driverLoginView = _Paths.driverLoginView;
 }
 
 abstract class _Paths {
@@ -49,4 +50,5 @@ abstract class _Paths {
   static const bookingAuditReport = '/view/bookingAudit';
   static const driverAuditReport = '/view/driver_audit_report';
   static const pcoView = '/view/pco';
+  static const driverLoginView = '/view/driverLoginReport';
 }

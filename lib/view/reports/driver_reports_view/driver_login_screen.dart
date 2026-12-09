@@ -12,6 +12,8 @@ import '../../../component/datatable_widget.dart';
 import '../../../component/dropdown_button.dart';
 import '../../../component/pagination.dart';
 import '../../../component/textStyle.dart';
+import '../../../routes/app_pages.dart';
+import '../../../utils/new_window.dart';
 import '../../customer/model/restricDriver.dart';
 import '../../dashboard_view/Controller/dashboard_controller.dart';
 import '../../dashboard_view/booking_table.dart';
@@ -231,11 +233,20 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                               style: mozillaTextRegularText(
                                   fontSize: 10, color: DynamicColors.whiteClr),
                               onTap: () {
-                                if (controller.driverLoginReportListModel != null &&
-                                    controller.driverLoginReportListModel!
-                                        .driverShiftHistories != null) {
-                                  Get.dialog(DriverLoginViewWindow());
+                                final driver = controller.driverLoginReportListModel;
+                                if(driver?.driverShiftHistories == null) {
+                                  BotToast.showText(text: "NO DATA FOUND");
+                                  return;
                                 }
+                                openScreenInNewWindow(
+                                  Routes.driverLoginView,
+                                  data: driver,
+                                );
+                                // if (controller.driverLoginReportListModel != null &&
+                                //     controller.driverLoginReportListModel!
+                                //         .driverShiftHistories != null) {
+                                //   Get.dialog(DriverLoginViewWindow());
+                                // }
                               }
                           ),
                         ],

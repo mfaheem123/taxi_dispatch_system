@@ -1,105 +1,71 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../../component/color.dart'; // Apna path check karlein
-import '../../../../component/textStyle.dart';
+import '../../../../component/color.dart';
+import '../../../component/textStyle.dart';
 import '../controller/report_controller.dart';
+import 'models/list_driver_report_login_model.dart';
 
-class DriverLoginViewWindow extends StatefulWidget {
+class DriverLoginReportContent extends StatefulWidget {
+  final DriverShiftHistory? loginDriverHistory;
+  final List<DriverShiftHistory>? shiftHistories;
+
+  const DriverLoginReportContent({super.key, this.loginDriverHistory, this.shiftHistories});
+
   @override
-  _DriverLoginViewWindow createState() => _DriverLoginViewWindow();
+  State<DriverLoginReportContent> createState() => _DriverLoginReportContentState();
 }
 
-class _DriverLoginViewWindow extends State<DriverLoginViewWindow> {
-  bool isFullScreen = false;
+class _DriverLoginReportContentState extends State<DriverLoginReportContent> {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Material(
-        color: Colors.transparent,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          width: isFullScreen ? Get.width : Get.width * 0.85,
-          height: isFullScreen ? Get.height : Get.height * 0.85,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: isFullScreen ? BorderRadius.zero : BorderRadius.circular(12),
 
-            boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 15)],
+    final controller = Get.isRegistered<ReportController>()
+        ? Get.find<ReportController>()
+        : null;
 
-          ),
-          child: Column(
-            children: [
-              Container(
-                height: 45,
-                decoration: BoxDecoration(
-                  color: DynamicColors.primaryClr,
-
-                  borderRadius: isFullScreen ? BorderRadius.zero : const BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
-
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text("", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(isFullScreen ? Icons.fullscreen_exit : Icons.fullscreen, color: Colors.white, size: 22),
-                          onPressed: () => setState(() => isFullScreen = !isFullScreen),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close, color: Colors.white, size: 22),
-                          onPressed: () => Get.back(),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(child: DriverLoginReportContent()),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class DriverLoginReportContent extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<ReportController>();
-    final reportData = controller.driverLoginReportListModel?.driverShiftHistories ?? [];
+    final List<DriverShiftHistory> reportData = widget.shiftHistories ??
+        (widget.loginDriverHistory != null
+            ? [widget.loginDriverHistory!]
+            : (controller?.driverLoginReportListModel?.driverShiftHistories ?? []));
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 30),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Image.asset('assets/cabflow_logo.png', height: 45),
+            const SizedBox(height: 8),
             Center(
-              child: Image.asset(
-                "assets/logo.jpeg",
-                height: 80,
-                errorBuilder: (context, error, stackTrace) => const FlutterLogo(size: 60),
-              ),
+                child: Text("DRIVER LOGIN",
+                    style: outFitRegular(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ))
             ),
-
-            const SizedBox(height: 40),
-            Center(
-              child: Text(
-                "DRIVER LOGIN",
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
+            // Center(
+            //   child: Image.asset(
+            //     "assets/logo.jpeg",
+            //     height: 80,
+            //     errorBuilder: (context, error, stackTrace) => const FlutterLogo(size: 60),
+            //   ),
+            // ),
+            //
+            // const SizedBox(height: 40),
+            // Center(
+            //   child: Text(
+            //     "DRIVER LOGIN",
+            //     style: TextStyle(
+            //       fontSize: 24,
+            //       fontWeight: FontWeight.bold,
+            //       color: Colors.black,
+            //       letterSpacing: 1.2,
+            //     ),
+            //   ),
+            // ),
 
             const SizedBox(height: 30),
             Table(
