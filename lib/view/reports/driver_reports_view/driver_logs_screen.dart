@@ -1,3 +1,4 @@
+import 'package:bot_toast/bot_toast.dart';
 import 'package:dashboard_new1/component/customButton.dart';
 import 'package:dashboard_new1/component/text_widget.dart';
 import 'package:dashboard_new1/view/page_scroller.dart';
@@ -11,6 +12,8 @@ import '../../../component/datatable_widget.dart';
 import '../../../component/dropdown_button.dart';
 import '../../../component/pagination.dart';
 import '../../../component/textStyle.dart';
+import '../../../routes/app_pages.dart';
+import '../../../utils/new_window.dart';
 import '../../customer/model/restricDriver.dart';
 import '../../dashboard_view/Controller/dashboard_controller.dart';
 import '../../dashboard_view/booking_table.dart';
@@ -232,11 +235,20 @@ class _DriverLogsScreenState extends State<DriverLogsScreen> {
                           style: mozillaTextRegularText(
                               fontSize: 10, color: DynamicColors.whiteClr),
                           onTap: () {
-                            if (controller.selectDriverObject != null) {
-                              Get.dialog(
-                                const DriverLogsViewWindow(),
-                              );
+                            final driver = controller.driverLogsData;
+                            if (driver?.bookings == null) {
+                              BotToast.showText(text: "NO DATA FOUND");
+                              return;
                             }
+                            openScreenInNewWindow(
+                              Routes.driverLogsView,
+                              data: driver,
+                            );
+                            // if (controller.selectDriverObject != null) {
+                            //   Get.dialog(
+                            //     const DriverLogsViewWindow(),
+                            //   );
+                            // }
                           },
                         ),
                       ],

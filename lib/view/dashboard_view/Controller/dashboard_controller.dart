@@ -7,6 +7,7 @@ import 'package:dashboard_new1/component/images.dart';
 import 'package:dashboard_new1/component/networks/api.dart';
 import 'package:dashboard_new1/view/dashboard_view/models/dashboard_model.dart';
 import 'package:dashboard_new1/view/dashboard_view/models/seeZoneOnMap.dart';
+import 'package:dashboard_new1/view/dashboard_view/models/zone_plot_model.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -130,6 +131,7 @@ class DashboardController extends GetxController {
     dashboardAllData ??= source.dashboardAllData;
     dashboardAccountData ??= source.dashboardAccountData;
     seeZoneOnMapModel ??= source.seeZoneOnMapModel;
+    zonePlotModel ??= source.zonePlotModel;
     if (escortList.isEmpty) escortList = source.escortList;
     applyOpeningSelections();
   }
@@ -1037,6 +1039,29 @@ class DashboardController extends GetxController {
   }
 
   ///===========================================================>See Zone On Map
+
+  ZonePlotModel? zonePlotModel;
+  RxBool zonePlotLoader = false.obs;
+
+  fetchZonePlot({bool force = false}) async {
+    if (!force && zonePlotModel != null) return;
+    zonePlotLoader(true);
+    try {
+      var response = await Api().get("drivers/zone-plot", sendCompanyId: true);
+      if (response.statusCode == 200) {
+        zonePlotModel = ZonePlotModel.fromJson(response.data);
+      } else {
+        print("Error in Zone Plot API");
+      }
+    } catch (e) {
+      print("Exception in fetchZonePlot: $e");
+    } finally {
+      zonePlotLoader(false);
+      update();
+    }
+  }
+
+  ///===========================================================>Zone Plot
 
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>todo drivers tracking functionality
 
