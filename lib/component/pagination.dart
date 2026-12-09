@@ -49,7 +49,7 @@ class PaginationWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 0),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: NumberPagination(
         onPageChanged: (page) {
           onPageChange(page);

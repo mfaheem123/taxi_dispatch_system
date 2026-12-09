@@ -3716,7 +3716,7 @@ class DashboardController extends GetxController {
       if (bookedByController.text.trim().isNotEmpty &&
           selectAccountValue?.hasBookedBy == true)
         'booked_by': bookedByController.text.trim(),
-      'quotation': switchController.value,
+      // 'quotation': dropDownShow.value,
       'sms': true /*smsCheckbox.value*/,
       'emailFlag': emailCheckbox.value,
       if (passController.text.isNotEmpty) 'passengers': passController.text,
@@ -3772,7 +3772,9 @@ class DashboardController extends GetxController {
       'miles': totalDistance,
       if (selectSubsidiariesValue != null)
         'subsidiary_id': selectSubsidiariesValue!.id,
-      'booking_status_id':id != null? jobDetails!.bookingStatusId.toString() :'1',
+      'booking_status_id': dropDownShow.value
+          ? '16'
+          : (id != null ? jobDetails!.bookingStatusId.toString() : '1'),
       'booking_type_id':
           multiVehicleTempList.isNotEmpty || multiReservationTemp.isNotEmpty
               ? '2'
@@ -4062,6 +4064,7 @@ class DashboardController extends GetxController {
     bookedByController.clear();
     selectDriverValueReturn = null;
     switchController.value = false;
+    dropDownShow.value = false;
     smsCheckbox.value = true;
     emailCheckbox.value = false;
     markers.clear();
@@ -4347,6 +4350,7 @@ class DashboardController extends GetxController {
       if (jobDataaa!.booking[0].dropoffDoorNumber != null) {
         dropUpNoteController.text = jobDataaa!.booking[0].dropoffDoorNumber.toString();
       }
+      dropDownShow.value = jobDataaa!.booking[0].quotation ?? false;
 
       if (jobDataaa!.booking[0].childSeat!.isNotEmpty) {
         for (var action in jobDataaa!.booking[0].childSeat!) {
