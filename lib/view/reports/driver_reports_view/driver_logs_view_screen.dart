@@ -1,76 +1,107 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 import '../../../../component/color.dart';
 import '../../../../component/textStyle.dart';
+import '../../../component/networks/api.dart';
+import '../../customer/model/restricDriver.dart';
 import '../controller/report_controller.dart';
+import 'models/list_driver_logs_model.dart';
 
-class DriverLogsViewWindow extends StatefulWidget {
-  const DriverLogsViewWindow({super.key});
+class DriverLogsReportContent extends StatefulWidget {
+  final DriverLogsBooking? booking;
+  final List<DriverLogsBooking>? logsBooking;
+  final DriverObject? driver;
+
+  const DriverLogsReportContent({super.key, this.booking, this.logsBooking, this.driver});
 
   @override
-  _DriverLogsViewWindow createState() => _DriverLogsViewWindow();
+  State<DriverLogsReportContent> createState() => _DriverLogsReportContentState();
 }
 
-class _DriverLogsViewWindow extends State<DriverLogsViewWindow> {
-  bool isFullScreen = false;
+class _DriverLogsReportContentState extends State<DriverLogsReportContent> {
+  DriverObject? _driver;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Material(
-        color: Colors.transparent,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          width: isFullScreen ? Get.width : Get.width * 0.90,
-          height: isFullScreen ? Get.height : Get.height * 0.90,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: isFullScreen ? BorderRadius.zero : BorderRadius.circular(12),
-            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 15)],
-          ),
-          child: Column(
-            children: [
-              Container(
-                height: 40,
-                decoration: BoxDecoration(
-                  color: DynamicColors.primaryClr,
-                  borderRadius: isFullScreen ? BorderRadius.zero : const BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    IconButton(
-                      icon: Icon(isFullScreen ? Icons.fullscreen_exit : Icons.fullscreen, color: Colors.white, size: 20),
-                      onPressed: () => setState(() => isFullScreen = !isFullScreen),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white, size: 20),
-                      onPressed: () => Get.back(),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(child: DriverLogsReportContent()),
-            ],
-          ),
-        ),
-      ),
-    );
+  void initState() {
+    super.initState();
+    _driver = widget.driver;
+    _fetchDriverDetails();
   }
-}
 
-class DriverLogsReportContent extends StatelessWidget {
+  @override
+  void didUpdateWidget(covariant DriverLogsReportContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.driver != null && widget.driver != _driver) {
+      setState(() {
+        _driver = widget.driver;
+      });
+    }
+  }
+
+  Future<void> _fetchDriverDetails() async {
+    if (_driver != null) return;
+
+    if (Get.isRegistered<ReportController>()) {
+      final ctrl = Get.find<ReportController>();
+      if (ctrl.selectDriverObject != null) {
+        if (mounted) {
+          setState(() {
+            _driver = ctrl.selectDriverObject;
+          });
+        }
+        return;
+      }
+    }
+
+    try {
+      final response = await Api().get('drivers/get', sendCompanyId: true);
+      if (response.statusCode == 200) {
+        final model = RestricDriverModel.fromJson(response.data);
+        if (model.drivers != null && model.drivers!.isNotEmpty) {
+          final matched = model.drivers!.first;
+
+          if (mounted) {
+            setState(() {
+              _driver = matched;
+            });
+          }
+
+          if (Get.isRegistered<ReportController>()) {
+            final ctrl = Get.find<ReportController>();
+            ctrl.selectDriverObject = matched;
+            ctrl.allDriverData = model;
+          }
+        }
+      }
+    } catch (e) {
+      print("Error fetching DriverDetail in DriveLogsViewScreen: $e");
+    }
+
+  }
+
+
   @override
   Widget build(BuildContext context) {
-    final controller = Get.find<ReportController>();
+    final controller = (Get.isRegistered<ReportController>()
+            ? Get.find<ReportController>()
+            : null);
+
+    final driverData = _driver ??
+        (Get.isRegistered<ReportController>()
+            ? Get.find<ReportController>().selectDriverObject
+            : null);
+
+    // final List lineItems = controller?.bookings ?? [];
+
+    // final controller = Get.isRegistered<ReportController>()
+    //     ? Get.find<ReportController>()
+    //     : null;
     // Controller Data
-    final bookings = controller.driverLogsData?.bookings ?? [];
-    final String driverName = (controller.selectDriverObject?.name)?.toUpperCase() ?? "N/A";
-    final String driverEmail = (controller.selectDriverObject?.email)?.toUpperCase() ?? "N/A";
-    final String driverMobile = controller.selectDriverObject?.mobile ?? "N/A";
-    final String driverPhone = controller.selectDriverObject?.telephone ?? "N/A";
+    final List<DriverLogsBooking> bookings = widget.logsBooking ?? controller?.driverLogsData?.bookings ?? [];
+    final String driverName = (driverData?.name)?.toUpperCase() ?? "N/A";
+    final String driverEmail = (driverData?.email)?.toUpperCase() ?? "N/A";
+    final String driverMobile = driverData?.mobile ?? "N/A";
+    final String driverPhone = driverData?.telephone ?? "N/A";
     final int totalBookings = bookings.length;
     final double totalEarnings = bookings.fold(0.0, (sum, item) {
       return sum + (double.tryParse(item.fares.toString()) ?? 0.0);
@@ -83,21 +114,14 @@ class DriverLogsReportContent extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Image.asset('assets/cabflow_logo.png', height: 45),
+            const SizedBox(height: 8),
             Center(
-              child: Column(
-                children: [
-                  Image.asset(
-                    "assets/logo.jpeg",
-                    height: 80,
-                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.directions_car, size: 50),
-                  ),
-                  const SizedBox(height: 40),
-                  Text(
-                    "DRIVER LOG",
-                    style: mozillaTextSemiBoldText(fontSize: 24, fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
+                child: Text("DRIVER LOG",
+                    style: outFitRegular(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ))
             ),
 
             const SizedBox(height: 40),
@@ -184,8 +208,8 @@ class DriverLogsReportContent extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: mozillaTextSemiBoldText(fontSize: 14, color: Colors.grey.shade700)),
-        Text(value, style: mozillaTextRegularText(fontSize: 14)),
+        Text(label, style: mozillaTextSemiBoldText(fontSize: 14)),
+        Text(value, style: outFitRegular(fontSize: 14)),
       ],
     );
   }
@@ -193,10 +217,10 @@ class DriverLogsReportContent extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: mozillaTextSemiBoldText(fontSize: 14, color: Colors.grey.shade600)),
+        Text(label, style: mozillaTextSemiBoldText(fontSize: 14)),
         Text(
           value,
-          style: mozillaTextRegularText(
+          style: outFitRegular(
             fontSize: 14,
           ),
         ),
@@ -210,7 +234,7 @@ class DriverLogsReportContent extends StatelessWidget {
       child: Text(
         text,
         textAlign: textAlign,
-        style: TextStyle(
+        style: outFitRegular(
           fontSize: isHeader ? 14 : 12,
           fontWeight: isHeader ? FontWeight.bold : (fontWeight ?? FontWeight.normal),
           color: isHeader ? Colors.white : Colors.black,

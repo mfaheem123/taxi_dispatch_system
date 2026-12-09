@@ -33,6 +33,8 @@ import '../view/Audit_Report/booking_audit_report.dart';
 import '../view/drivers_view/driver/create_driver_form/Aduit_report_screen.dart';
 import '../view/main_appbar/main_appbar.dart';
 import '../view/reports/driver_reports_view/driver_login_view_screen.dart';
+import '../view/reports/driver_reports_view/driver_logs_view_screen.dart';
+import '../view/reports/driver_reports_view/models/list_driver_logs_model.dart';
 import '../view/reports/driver_reports_view/models/list_driver_report_login_model.dart';
 import '../view/reports/pco_view/pco_view_screen.dart';
 import '../view/setting/wallboard_screen.dart';
@@ -245,6 +247,15 @@ class AppPages {
         fromJson: DriverLoginReportListModel.fromJson,
         builder: (context, data) => DriverLoginReportContent(
           shiftHistories: data.driverShiftHistories,
+        ),
+      ),
+    ),
+    GetPage(
+      name: _Paths.driverLogsView,
+      page: () => NewWindowScreen<DriverLogsReportListModel>(
+        fromJson: DriverLogsReportListModel.fromJson,
+        builder: (context, data) => DriverLogsReportContent(
+          logsBooking: data.bookings,
         ),
       ),
     ),
