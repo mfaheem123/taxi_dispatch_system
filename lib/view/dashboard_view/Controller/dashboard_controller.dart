@@ -3715,7 +3715,7 @@ class DashboardController extends GetxController {
       if (bookedByController.text.trim().isNotEmpty &&
           selectAccountValue?.hasBookedBy == true)
         'booked_by': bookedByController.text.trim(),
-      // 'quotation': quotationSwitch.value,
+      'quotation': quotationSwitch.value,
       'sms': true /*smsCheckbox.value*/,
       'emailFlag': emailCheckbox.value,
       if (passController.text.isNotEmpty) 'passengers': passController.text,
@@ -5424,6 +5424,22 @@ checkCompleteActiveBooking(dynamic driverId) async {
     if (response.statusCode == 200) {
       BotToast.showText(text: "BOOKING DELETED SUCCESSFULLY!");
       print(json.encode(response.data));
+    }
+  }
+
+  confirmBooking(dynamic bookingId) async {
+    var formData = {
+      "bookingId": bookingId,
+    };
+    var response = await Api().post(formData, "bookings/confirm", sendCompanyId: true);
+    if (response != null && (response.statusCode == 200 || response.statusCode == 201)) {
+      BotToast.showText(text: "BOOKING CONFIRMED SUCCESSFULLY!");
+      getTableDataStatus(index: selectionIndex);
+    } else {
+      String msg = (response?.data != null && response?.data['message'] != null)
+          ? response.data['message']
+          : "FAILED TO CONFIRM BOOKING";
+      BotToast.showText(text: msg.toUpperCase());
     }
   }
 

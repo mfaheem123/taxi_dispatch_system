@@ -1511,20 +1511,65 @@ class _BookingTableState extends State<BookingTable> {
                                 /// ACTIONS ❌
                                 DataCell(
                                   Row(
-
+crossAxisAlignment: CrossAxisAlignment.center,
                                     children: [
-                                      IconButton(
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-                                        visualDensity: VisualDensity.compact,
-                                        icon:  Icon(Icons.arrow_forward, color: Colors.green, size: 16),
-                                        onPressed: () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (context) => DispatchBooking(bookingItem: item),
-                                          );
-                                        },
-                                      ),
+                                      if (item.quotation == true || item.bookingStatusId == 16) ...[
+                                        IconButton(
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                          visualDensity: VisualDensity.compact,
+                                          icon: const Icon(Icons.check, color: Colors.green, size: 16),
+                                          tooltip: "Confirm Booking",
+                                          onPressed: () {
+                                            showDialog(
+                                              context: context,
+                                              builder: (context) => AlertDialog(
+                                                title: const Text("Confirm Booking"),
+                                                content: const Text("Are you sure you want to confirm the booking?"),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () => Navigator.pop(context),
+                                                    child: const Text("Cancel"),
+                                                  ),
+                                                  ElevatedButton(
+                                                    onPressed: () {
+                                                      Navigator.pop(context);
+                                                      controller.confirmBooking(item.id);
+                                                    },
+                                                    child: const Text("OK"),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ] else ...[
+                                        IconButton(
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                          visualDensity: VisualDensity.compact,
+                                          icon: const Icon(Icons.arrow_forward, color: Colors.green, size: 16),
+                                          onPressed: () {
+                                            showDialog(
+                                              context: context,
+                                              builder: (context) => DispatchBooking(bookingItem: item),
+                                            );
+                                          },
+                                        ),
+                                        Text("|"),
+                                        if(permissions.contains('update_booking')) IconButton(
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                          visualDensity: VisualDensity.compact,
+                                          icon:  Icon(Icons.more_horiz, color: Colors.green, size: 16),
+                                          // onPressed: (){
+                                          //   controller.dashBoardDataBinding(id: item.id!);
+                                          // },
+                                          onPressed: () {
+                                            setState(() => openEditBookingTab(item.id));
+                                          },
+                                        ),
+                                      ],
                                       Text("|"),
                                       if(permissions.contains('delete_booking'))  IconButton(
                                         padding: EdgeInsets.zero,
@@ -1548,19 +1593,7 @@ class _BookingTableState extends State<BookingTable> {
                                           );
                                         },
                                       ),
-                                      Text("|"),
-                                      if(permissions.contains('update_booking')) IconButton(
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-                                        visualDensity: VisualDensity.compact,
-                                        icon:  Icon(Icons.more_horiz, color: Colors.green, size: 16),
-                                        // onPressed: (){
-                                        //   controller.dashBoardDataBinding(id: item.id!);
-                                        // },
-                                        onPressed: () {
-                                          setState(() => openEditBookingTab(item.id));
-                                        },
-                                      ),
+
                                       Text("|"),
                                       if (item.id != null) ...[
                                         SizedBox(
