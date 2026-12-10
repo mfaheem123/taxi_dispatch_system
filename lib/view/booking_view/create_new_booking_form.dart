@@ -44,11 +44,13 @@ import '../dashboard_view/models/dashboard_model.dart';
 import '../dashboard_view/widgets/via_location.dart';
 import '../locations_view/Model/location_types_zoneModel.dart' show ZoneObject;
 import '../locations_view/controller/locations_controller.dart';
+import '../payment/controller/payment_controller.dart';
 import '../main_appbar/components/mobile_shell.dart';
 import 'widgets/booking_form_layout.dart';
 import 'widgets/booking_form_parts.dart';
 import 'widgets/labeled_address_field.dart';
 import 'widgets/labeled_checkbox.dart';
+import 'widgets/labeled_toggle.dart';
 import 'widgets/labeled_date_picker.dart';
 import 'widgets/labeled_dropdown.dart';
 import 'widgets/labeled_icon_actions.dart';
@@ -110,6 +112,10 @@ class _CreateNewBookingFormState extends State<CreateNewBookingForm> {
       Get.isRegistered<LocationController>()
           ? Get.find<LocationController>()
           : Get.put(LocationController());
+  final PaymentController _paymentController =
+      Get.isRegistered<PaymentController>()
+          ? Get.find<PaymentController>()
+          : Get.put(PaymentController());
 
   @override
   void initState() {
@@ -992,13 +998,12 @@ class _CreateNewBookingFormState extends State<CreateNewBookingForm> {
               ..._ifReturn(SpanField(LabeledInput('R/LEAD (MINS)',
                   controller: controller.minControllerReturn,
                   keyboardType: TextInputType.number))),
-              // The dashboard form's quotation switch is bound to
-              // dropDownShow; kept identical here.
+              // Dashboard-style quotation switch bound to dropDownShow.
               SpanField(
-                  Obx(() => LabeledCheckbox('QUOTATION',
+                  Obx(() => LabeledToggle('QUOTATION',
                       value: controller.dropDownShow.value,
                       onChanged: (v) => controller.dropDownShow.value = v)),
-                  widths: 110,
+                  widths: 145,
                   id: 'QUOTATION'),
               SpanField(
                   Obx(() => LabeledCheckbox('SMS',
@@ -1012,10 +1017,22 @@ class _CreateNewBookingFormState extends State<CreateNewBookingForm> {
                       onChanged: (v) => controller.emailCheckbox.value = v)),
                   widths: 80,
                   id: 'EMAIL'),
-              // Same three dialogs, same order, as the dashboard form's
-              // icon buttons beside LUGGAGE.
-              SpanField(
-                LabeledIconActions([
+              // Same action icons as the dashboard booking form: show the
+              // credit card payment link button when CREDIT is selected.
+              () {
+                final iconActions = <IconAction>[
+                  if (controller.selectPaymentTypeValue?.name
+                          ?.toUpperCase()
+                          .contains('CREDIT') ==
+                      true)
+                    IconAction(
+                      icon: Icons.credit_card,
+                      tooltip: 'PAYMENT LINK',
+                      onTap: () => _paymentController.openPaymentLinkAlert(
+                        context,
+                        controller,
+                      ),
+                    ),
                   IconAction(
                     icon: Icons.settings_suggest,
                     tooltip: 'SETTINGS',
@@ -1040,9 +1057,13 @@ class _CreateNewBookingFormState extends State<CreateNewBookingForm> {
                         builder: (_) =>
                             ExtraInfoAlert(formController: controller)),
                   ),
-                ]),
-                widths: LabeledIconActions.width(3),
-              ),
+                ];
+                return SpanField(
+                  LabeledIconActions(iconActions),
+                  widths: LabeledIconActions.width(iconActions.length),
+                  id: 'ICON_ACTIONS',
+                );
+              }(),
               ..._ifReturn(SpanField(
                   Obx(() => LabeledCheckbox('ADD RETURN FARE',
                       value: controller.addReturnFare.value,

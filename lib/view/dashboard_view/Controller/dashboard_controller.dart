@@ -4381,7 +4381,7 @@ class DashboardController extends GetxController {
         for (var action in jobDataaa!.booking[0].childSeat!) {
           childSeatAlert.add(ChildSeatClass(
             sets: action.child,
-            age: action.age,
+            age: action.age, 
           ));
         }
       }

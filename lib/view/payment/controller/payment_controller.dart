@@ -33,7 +33,7 @@ class PaymentController extends GetxController {
   }
 
   /// Validates booking fields sequentially in the required order and returns the
-  /// first error message, or `null` when all fields are valid.
+   /// first error message, or `null` when all fields are valid.
   String? validatePaymentFields(DashboardController dashboardController) {
     if (dashboardController.pickupController.text.trim().isEmpty) {
       return 'Please enter pickup';
