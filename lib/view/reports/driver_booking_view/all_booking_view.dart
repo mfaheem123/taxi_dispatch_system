@@ -1,4 +1,5 @@
-  import 'package:dashboard_new1/component/customButton.dart';
+  import 'package:bot_toast/bot_toast.dart';
+import 'package:dashboard_new1/component/customButton.dart';
 import 'package:dashboard_new1/component/textStyle.dart';
 import 'package:dashboard_new1/component/text_widget.dart';
 import 'package:dashboard_new1/view/customer/model/search_customer_by_mobile.dart';
@@ -16,6 +17,8 @@ import '../../../component/keyboard_checkBox_widget.dart';
 import '../../../component/pagination.dart';
 import '../../../component/radio_button_widget.dart';
 import '../../../component/text_field.dart';
+import '../../../routes/app_pages.dart';
+import '../../../utils/new_window.dart';
 import '../../customer/model/restricDriver.dart';
 import '../../dashboard_view/booking_table.dart';
 import '../../dashboard_view/widgets/time_picker_widget.dart';
@@ -923,7 +926,15 @@ class _AllBookingViewState extends State<AllBookingView> {
                                 btnText: AppText.view,
                                 fontSize: 12,
                                 onTap: () {
-                                  Get.dialog(AllBookingViewWindow());
+                                  final booking = controller.bookingStatisticsModel;
+                                  if (booking?.data == null) {
+                                    BotToast.showText(text: "NO DATA FOUND");
+                                    return;
+                                  }
+                                  openScreenInNewWindow(
+                                    Routes.bookingReportView,
+                                    data: booking,
+                                  );
                                 },
                               ),
                               const SizedBox(width: 8),
@@ -1126,8 +1137,8 @@ class _AllBookingViewState extends State<AllBookingView> {
 
                                   return DataRow(
                                     cells: [
-                                      DataCell(buildCenteredCellText(item.referenceNumber ?? "-", smallCellWidth)),
-                                      DataCell(buildCenteredCellText(item.invoiceNumber?.toString() ?? "-", smallCellWidth)),
+                                      DataCell(buildCenteredCellText((item.referenceNumber ?? "-".toUpperCase()), smallCellWidth)),
+                                      DataCell(buildCenteredCellText((item.invoiceNumber?.toString() ?? "-".toUpperCase()), smallCellWidth)),
                                       DataCell(buildCenteredCellText(formattedDateTime, largeCellWidth)), // Datetime with ...
                                       DataCell(buildCenteredCellText((item.name ?? "-").toUpperCase(), largeCellWidth)),
                                       DataCell(buildCenteredCellText((item.pickup ?? "-").toUpperCase(), largeCellWidth)),
