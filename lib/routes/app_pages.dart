@@ -38,6 +38,8 @@ import '../view/reports/driver_reports_view/driver_login_view_screen.dart';
 import '../view/reports/driver_reports_view/driver_logs_view_screen.dart';
 import '../view/reports/driver_reports_view/models/list_driver_logs_model.dart';
 import '../view/reports/driver_reports_view/models/list_driver_report_login_model.dart';
+import '../view/reports/employee_reports_view/activity_model.dart';
+import '../view/reports/employee_reports_view/employee_activity_view_screen.dart';
 import '../view/reports/pco_view/pco_view_screen.dart';
 import '../view/setting/wallboard_screen.dart';
 part 'app_routes.dart';
@@ -267,6 +269,15 @@ class AppPages {
         fromJson: BookingStatisticsModel.fromJson,
         builder: (context, data) => AllBookingReportContent(
           bookingData: data.data,
+        ),
+      ),
+    ),
+    GetPage(
+      name: _Paths.employeeView,
+      page: () => NewWindowScreen<EmployeeReportModel>(
+        fromJson: EmployeeReportModel.fromJson,
+        builder: (context, data) => EmployeeActivityReportContent(
+          shiftHistories: data.employeeShiftHistory,
         ),
       ),
     ),

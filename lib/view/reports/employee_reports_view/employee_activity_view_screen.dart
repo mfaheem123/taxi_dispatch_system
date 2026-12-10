@@ -1,89 +1,71 @@
 import 'package:dashboard_new1/component/color.dart';
 import 'package:dashboard_new1/view/reports/controller/report_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
+import '../../../component/textStyle.dart';
+import 'activity_model.dart';
 
-class EmployeeActivityReportWindow extends StatefulWidget {
-  const EmployeeActivityReportWindow({super.key});
+class EmployeeActivityReportContent extends StatefulWidget {
+  final EmployeeShiftHistory? employeeShiftHistory;
+  final List<EmployeeShiftHistory>? shiftHistories;
+
+  const EmployeeActivityReportContent({super.key, this.employeeShiftHistory, this.shiftHistories});
 
   @override
-  State<EmployeeActivityReportWindow> createState() =>
-      _EmployeeActivityReportWindowState();
+  State<EmployeeActivityReportContent> createState() => _EmployeeActivityReportContentState();
 }
 
-class _EmployeeActivityReportWindowState
-    extends State<EmployeeActivityReportWindow> {
-  bool isFullScreen = false;
+class _EmployeeActivityReportContentState extends State<EmployeeActivityReportContent> {
+  final ScrollController _scrollController = ScrollController();
+  final FocusNode _focusNode = FocusNode();
+  static const double _scrollStep = 80.0;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Material(
-        color: Colors.transparent,
-        child: AnimatedContainer(
-          duration: Duration(milliseconds: 300),
-          width: isFullScreen ? Get.width : Get.width * 0.85,
-          height: isFullScreen ? Get.width : Get.width * 0.85,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius:
-            isFullScreen ? BorderRadius.zero : BorderRadius.circular(12),
-            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 15)],
-          ),
-          child: Column(
-            children: [
-              Container(
-                height: 45,
-                decoration: BoxDecoration(
-                  color: DynamicColors.primaryClr,
-                  borderRadius: isFullScreen
-                      ? BorderRadius.zero
-                      : const BorderRadius.only(
-                      topLeft: Radius.circular(12),
-                      topRight: Radius.circular(12)),
-                ),
-                padding: const EdgeInsetsGeometry.symmetric(horizontal: 15),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text("",
-                        style: TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.bold)),
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                              isFullScreen
-                                  ? Icons.fullscreen_exit
-                                  : Icons.fullscreen,
-                              color: Colors.white,
-                              size: 22),
-                          onPressed: () =>
-                              setState(() => isFullScreen = !isFullScreen),
-                        ),
-                        IconButton(
-                          icon:
-                          Icon(Icons.clear, color: Colors.white, size: 22),
-                          onPressed: () => Get.back(),
-                        )
-                      ],
-                    )
-                  ],
-                ),
-              ),
-              Expanded(child: EmployeeActivityReportContent()),
-            ],
-          ),
-        ),
-      ),
-    );
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_focusNode.hasFocus) {
+        _focusNode.requestFocus();
+      }
+    });
   }
-}
 
-class EmployeeActivityReportContent extends StatelessWidget {
-  const EmployeeActivityReportContent({super.key});
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleArrowKeys(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (!_scrollController.hasClients) {
+      return KeyEventResult.ignored;
+    }
+
+    final currentOffset = _scrollController.offset;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      _scrollController.jumpTo(
+        (currentOffset + _scrollStep).clamp(0.0, maxScroll),
+      );
+      return KeyEventResult.handled;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+      _scrollController.jumpTo(
+        (currentOffset - _scrollStep).clamp(0.0, maxScroll),
+      );
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
+  }
+
 
   String _formatDateTime(String? dateTimeStr) {
     if (dateTimeStr == null || dateTimeStr.isEmpty) return "-";
@@ -96,6 +78,7 @@ class EmployeeActivityReportContent extends StatelessWidget {
         "${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}";
     return "$date $time";
   }
+  double calculatedTotalSeconds = 0;
 
   String _formatWorkingHours(String? workingHoursStr) {
     if (workingHoursStr == null || workingHoursStr.isEmpty) return "-";
@@ -114,95 +97,114 @@ class EmployeeActivityReportContent extends StatelessWidget {
     }
   }
 
+
   @override
   Widget build(BuildContext context) {
-    final controller = Get.find<ReportController>();
-    final reportData = controller.employeeShiftHistoryAll;
+    final controller = Get.isRegistered<ReportController>()
+        ? Get.find<ReportController>()
+        : null;
+
+    final List<EmployeeShiftHistory> reportData = widget.shiftHistories ??
+        (widget.employeeShiftHistory != null
+            ? [widget.employeeShiftHistory!]
+            : (controller?.employeeReportModel?.employeeShiftHistory ?? []));
+    // final reportData = controller.employeeShiftHistoryAll;
     final bool showTotalRow = reportData.isNotEmpty;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        padding:
-        const EdgeInsetsGeometry.symmetric(horizontal: 40, vertical: 30),
-        child: Column(
-          children: [
-            Center(
-              child: Image.asset(
-                "assets/logo.jpeg",
-                height: 80,
-                errorBuilder: (context, error, stackTrace) =>
-                const FlutterLogo(size: 60),
-              ),
-            ),
-            SizedBox(height: 40),
-            const Center(
-              child: Text("EMPLOYEE ACTIVITY",
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-            ),
-            SizedBox(height: 30),
-            Table(
-              border: TableBorder.all(
-                  color: Colors.black.withOpacity(0.2), width: 1),
-              columnWidths: const {
-                0: FlexColumnWidth(1.2), // LoginDatetime
-                1: FlexColumnWidth(1.2), // Logout Datetime
-                2: FlexColumnWidth(1.0), // Bookings Created
-                3: FlexColumnWidth(1.0), // Bookings Dispatched
-                4: FlexColumnWidth(1.0), // Bookings Cancelled
-                5: FlexColumnWidth(0.9), // Calls Answered
-                6: FlexColumnWidth(1.1), // Working Hours
-              },
-              children: [
-                TableRow(
-                  decoration: BoxDecoration(color: DynamicColors.primaryClr),
-                  children: [
-                    _buildTableCell("LOGIN DATETIME", isHeader: true),
-                    _buildTableCell("LOGOUT DATETIME", isHeader: true),
-                    _buildTableCell("BOOKINGS CREATED", isHeader: true),
-                    _buildTableCell("BOOKINGS DISPATCHED", isHeader: true),
-                    _buildTableCell("BOOKINGS CANCELLED", isHeader: true),
-                    _buildTableCell("CALLS ANSWERED", isHeader: true),
-                    _buildTableCell("WORKING HOURS", isHeader: true),
-                  ],
-                ),
-                ...reportData.map((item) {
-                  return TableRow(
+    return  Focus(
+      autofocus: true,
+      focusNode: _focusNode,
+      onKeyEvent: _handleArrowKeys,
+      child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => _focusNode.requestFocus(),
+          child: Scaffold(
+            backgroundColor: Colors.white,
+            body: SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsetsGeometry.symmetric(horizontal: 40, vertical: 30),
+              child: Column(
+                children: [
+                  Image.asset('assets/cabflow_logo.png', height: 45),
+                  const SizedBox(height: 8),
+                  Center(
+                      child: Text("EMPLOYEE ACTIVITY",
+                          style: outFitRegular(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                          ))
+                  ),
+                  SizedBox(height: 30),
+
+                  Table(
+                    border: TableBorder.all(
+                        color: Colors.black.withOpacity(0.2), width: 1),
+                    columnWidths: const {
+                      0: FlexColumnWidth(1.2), // LoginDatetime
+                      1: FlexColumnWidth(1.2), // Logout Datetime
+                      2: FlexColumnWidth(1.0), // Bookings Created
+                      3: FlexColumnWidth(1.0), // Bookings Dispatched
+                      4: FlexColumnWidth(1.0), // Bookings Cancelled
+                      5: FlexColumnWidth(0.9), // Calls Answered
+                      6: FlexColumnWidth(1.1), // Working Hours
+                    },
                     children: [
-                      _buildTableCell(_formatDateTime(item.loginDatetime)),
-                      _buildTableCell(_formatDateTime(item.logoutDatetime)),
-                      _buildTableCell((item.bookingsCreated ?? 0).toString()),
-                      _buildTableCell(
-                          (item.bookingsDispatched ?? 0).toString()),
-                      _buildTableCell((item.bookingsCancelled ?? 0).toString()),
-                      _buildTableCell((item.callsAnswered ?? 0).toString()),
-                      _buildTableCell((_formatWorkingHours(item.workingHours).toUpperCase())),
-                    ],
-                  );
-                }).toList(),
-                if (showTotalRow)
-                  TableRow(
-                    decoration: BoxDecoration(color: Colors.grey.shade100),
-                    children: [
-                      _buildTableCell("TOTAL",
-                          isHeader: true, customColor: Colors.black),
-                      _buildTableCell(""),
-                      _buildTableCell(controller.totalCreated.toString(),
-                          isHeader: true, customColor: Colors.black),
-                      _buildTableCell(controller.totalDispatched.toString(),
-                          isHeader: true, customColor: Colors.black),
-                      _buildTableCell(controller.totalCancelled.toString(),
-                          isHeader: true, customColor: Colors.black),
-                      _buildTableCell(controller.totalCalls.toString(),
-                          isHeader: true, customColor: Colors.black),
-                      _buildTableCell((controller.totalWorkingHours).toUpperCase(),
-                          isHeader: true, customColor: Colors.black),
+                      TableRow(
+                        decoration: BoxDecoration(color: DynamicColors.primaryClr),
+                        children: [
+                          _buildTableCell("LOGIN DATETIME", isHeader: true),
+                          _buildTableCell("LOGOUT DATETIME", isHeader: true),
+                          _buildTableCell("BOOKINGS CREATED", isHeader: true),
+                          _buildTableCell("BOOKINGS DISPATCHED", isHeader: true),
+                          _buildTableCell("BOOKINGS CANCELLED", isHeader: true),
+                          _buildTableCell("CALLS ANSWERED", isHeader: true),
+                          _buildTableCell("WORKING HOURS", isHeader: true),
+                        ],
+                      ),
+                      ...reportData.map((item) {
+                        return TableRow(
+                          children: [
+                            _buildTableCell(_formatDateTime(item.loginDatetime)),
+                            _buildTableCell(_formatDateTime(item.logoutDatetime)),
+                            _buildTableCell((item.bookingsCreated ?? 0).toString()),
+                            _buildTableCell(
+                                (item.bookingsDispatched ?? 0).toString()),
+                            _buildTableCell((item.bookingsCancelled ?? 0).toString()),
+                            _buildTableCell((item.callsAnswered ?? 0).toString()),
+                            _buildTableCell((_formatWorkingHours(item.workingHours).toUpperCase())),
+                          ],
+                        );
+                      }).toList(),
+                      if (showTotalRow)
+                        TableRow(
+                          decoration: BoxDecoration(color: Colors.grey.shade100),
+                          children: [
+                            _buildTableCell("TOTAL",
+                                isHeader: true, customColor: Colors.black),
+                            _buildTableCell(""),
+                            _buildTableCell(
+                              (controller?.totalCreated ?? 0).toString(),
+                              isHeader: true, customColor: Colors.black),
+                            _buildTableCell(
+                                (controller?.totalDispatched ?? 0).toString(),
+                                isHeader: true, customColor: Colors.black),
+                            _buildTableCell(
+                                (controller?.totalCancelled ?? 0).toString(),
+                                isHeader: true, customColor: Colors.black),
+                            _buildTableCell(
+                                (controller?.totalCalls ?? 0).toString(),
+                                isHeader: true, customColor: Colors.black),
+                            _buildTableCell(
+                                (controller?.totalWorkingHours ?? 0).toString().toUpperCase(),
+                                    // .toUpperCase(),
+                                isHeader: true, customColor: Colors.black),
+                          ],
+                        ),
                     ],
                   ),
-              ],
+                ],
+              ),
             ),
-          ],
-        ),
-      ),
+          )),
     );
   }
 
