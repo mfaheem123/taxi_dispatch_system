@@ -32,10 +32,14 @@ import '../view/invoices/model/update_customer_invoice_model.dart'
 import '../view/Audit_Report/booking_audit_report.dart';
 import '../view/drivers_view/driver/create_driver_form/Aduit_report_screen.dart';
 import '../view/main_appbar/main_appbar.dart';
+import '../view/reports/driver_booking_view/booking_view_screen.dart';
+import '../view/reports/driver_booking_view/model/booking_list_model.dart';
 import '../view/reports/driver_reports_view/driver_login_view_screen.dart';
 import '../view/reports/driver_reports_view/driver_logs_view_screen.dart';
 import '../view/reports/driver_reports_view/models/list_driver_logs_model.dart';
 import '../view/reports/driver_reports_view/models/list_driver_report_login_model.dart';
+import '../view/reports/employee_reports_view/activity_model.dart';
+import '../view/reports/employee_reports_view/employee_activity_view_screen.dart';
 import '../view/reports/pco_view/pco_view_screen.dart';
 import '../view/setting/wallboard_screen.dart';
 part 'app_routes.dart';
@@ -256,6 +260,24 @@ class AppPages {
         fromJson: DriverLogsReportListModel.fromJson,
         builder: (context, data) => DriverLogsReportContent(
           logsBooking: data.bookings,
+        ),
+      ),
+    ),
+    GetPage(
+      name: _Paths.bookingReportView,
+      page: () => NewWindowScreen<BookingStatisticsModel>(
+        fromJson: BookingStatisticsModel.fromJson,
+        builder: (context, data) => AllBookingReportContent(
+          bookingData: data.data,
+        ),
+      ),
+    ),
+    GetPage(
+      name: _Paths.employeeView,
+      page: () => NewWindowScreen<EmployeeReportModel>(
+        fromJson: EmployeeReportModel.fromJson,
+        builder: (context, data) => EmployeeActivityReportContent(
+          shiftHistories: data.employeeShiftHistory,
         ),
       ),
     ),
