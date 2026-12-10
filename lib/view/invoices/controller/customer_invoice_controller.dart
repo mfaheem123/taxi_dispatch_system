@@ -305,7 +305,7 @@ class CustomerInvoiceController extends GetxController {
 
     double total = f + pc + wc + edc + mg + cc;
 
-    booking.totalCharges = calculateTotalCharges(booking);
+    booking.totalCharges = double.tryParse(calculateTotalCharges(booking)) ?? 0.0;
     update();
   }
 

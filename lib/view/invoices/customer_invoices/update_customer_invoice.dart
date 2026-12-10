@@ -443,47 +443,89 @@ class _UpdateCustomerInvoiceState extends State<UpdateCustomerInvoiceScreen> {
                               (booking.journeyType?.journeyType ?? "").toUpperCase(),
                               (booking.paymentType?.name ?? "").toUpperCase(),
                               EditableCellWidget(
-                                initialValue: booking.fares,
+                                initialValue: (booking.fares ?? 0).toString(),
                                 onChanged: (val) {
-                                  booking.fares = val;
+                                  booking.fares = double.tryParse(val) ?? 0.0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: booking.parkingCharges,
+                                initialValue: (booking.parkingCharges ?? 0).toString(),
                                 onChanged: (val) {
-                                  booking.parkingCharges = val;
+                                  booking.parkingCharges = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: booking.waitingCharges,
+                                initialValue: (booking.waitingCharges ?? 0).toString(),
                                 onChanged: (val) {
-                                  booking.waitingCharges = val;
+                                  booking.waitingCharges = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: booking.extraDropCharges,
+                                initialValue: (booking.extraDropCharges ?? 0).toString(),
                                 onChanged: (val) {
-                                  booking.extraDropCharges = val;
+                                  booking.extraDropCharges = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: booking.meetAndGreet,
+                                initialValue: (booking.meetAndGreet ?? 0).toString(),
                                 onChanged: (val) {
-                                  booking.meetAndGreet = val;
+                                  booking.meetAndGreet = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: booking.congestionCharges,
+                                initialValue: (booking.congestionCharges ?? 0).toString(),
                                 onChanged: (val) {
-                                  booking.congestionCharges = val;
+                                  booking.congestionCharges = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
+                              // EditableCellWidget(
+                              //   initialValue: booking.fares,
+                              //   onChanged: (val) {
+                              //     booking.fares = val;
+                              //     controller.recalculateTotalRow(booking);
+                              //   },
+                              // ),
+                              // EditableCellWidget(
+                              //   initialValue: booking.parkingCharges,
+                              //   onChanged: (val) {
+                              //     booking.parkingCharges = val;
+                              //     controller.recalculateTotalRow(booking);
+                              //   },
+                              // ),
+                              // EditableCellWidget(
+                              //   initialValue: booking.waitingCharges,
+                              //   onChanged: (val) {
+                              //     booking.waitingCharges = val;
+                              //     controller.recalculateTotalRow(booking);
+                              //   },
+                              // ),
+                              // EditableCellWidget(
+                              //   initialValue: booking.extraDropCharges,
+                              //   onChanged: (val) {
+                              //     booking.extraDropCharges = val;
+                              //     controller.recalculateTotalRow(booking);
+                              //   },
+                              // ),
+                              // EditableCellWidget(
+                              //   initialValue: booking.meetAndGreet,
+                              //   onChanged: (val) {
+                              //     booking.meetAndGreet = val;
+                              //     controller.recalculateTotalRow(booking);
+                              //   },
+                              // ),
+                              // EditableCellWidget(
+                              //   initialValue: booking.congestionCharges,
+                              //   onChanged: (val) {
+                              //     booking.congestionCharges = val;
+                              //     controller.recalculateTotalRow(booking);
+                              //   },
+                              // ),
                               Center(child: Text(controller.calculateTotalCharges(booking))),
                               // Center(child: Text("£ ${booking.totalCharges ?? "0"}")),
                               Center(

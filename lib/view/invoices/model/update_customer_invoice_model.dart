@@ -176,7 +176,7 @@ class CustomerInvoiceLineitem {
 }
 
 class Booking {
-  String? id;
+  int? id;
   String? referenceNumber;
   String? pickupDate;
   String? pickupTime;
@@ -184,13 +184,13 @@ class Booking {
   String? dropoff;
   String? viapoints;
   String? name;
-  String? fares;
-  String? parkingCharges;
-  String? waitingCharges;
-  String? extraDropCharges;
-  String? meetAndGreet;
-  String? congestionCharges;
-  String? totalCharges;
+  double? fares;
+  int? parkingCharges;
+  int? waitingCharges;
+  int? extraDropCharges;
+  int? meetAndGreet;
+  int? congestionCharges;
+  double? totalCharges;
   Type? vehicleType;
   JourneyType? journeyType;
   Type? paymentType;
@@ -225,13 +225,13 @@ class Booking {
     dropoff: json["dropoff"],
     viapoints: json["viapoints"],
     name: json["name"],
-    fares: json["fares"],
+    fares: json["fares"]?.toDouble(),
     parkingCharges: json["parking_charges"],
     waitingCharges: json["waiting_charges"],
     extraDropCharges: json["extra_drop_charges"],
     meetAndGreet: json["meet_and_greet"],
     congestionCharges: json["congestion_charges"],
-    totalCharges: json["total_charges"],
+    totalCharges: json["total_charges"]?.toDouble(),
     vehicleType: json["vehicle_type"] == null ? null : Type.fromJson(json["vehicle_type"]),
     journeyType: json["journey_type"] == null ? null : JourneyType.fromJson(json["journey_type"]),
     paymentType: json["payment_type"] == null ? null : Type.fromJson(json["payment_type"]),
