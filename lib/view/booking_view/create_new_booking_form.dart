@@ -998,11 +998,11 @@ class _CreateNewBookingFormState extends State<CreateNewBookingForm> {
               ..._ifReturn(SpanField(LabeledInput('R/LEAD (MINS)',
                   controller: controller.minControllerReturn,
                   keyboardType: TextInputType.number))),
-              // Dashboard-style quotation switch bound to dropDownShow.
+              // Dashboard-style quotation switch bound to quotationSwitch.
               SpanField(
                   Obx(() => LabeledToggle('QUOTATION',
-                      value: controller.dropDownShow.value,
-                      onChanged: (v) => controller.dropDownShow.value = v)),
+                      value: controller.quotationSwitch.value,
+                      onChanged: (v) => controller.quotationSwitch.value = v)),
                   widths: 145,
                   id: 'QUOTATION'),
               SpanField(

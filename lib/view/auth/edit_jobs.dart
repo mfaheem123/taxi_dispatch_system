@@ -3126,7 +3126,7 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
           child: CallbackShortcuts(
             bindings: {
               const SingleActivator(LogicalKeyboardKey.enter): () {
-                controller.dropDownShow.value = !controller.dropDownShow.value;
+                controller.quotationSwitch.value = !controller.quotationSwitch.value;
               },
             },
             child: Focus(
@@ -3135,8 +3135,8 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
               child: GlowFocus(
                 radius: 20,
                 child: Obx(() => Switch(
-                  value: controller.dropDownShow.value,
-                  onChanged: (v) => controller.dropDownShow.value = v,
+                  value: controller.quotationSwitch.value,
+                  onChanged: (v) => controller.quotationSwitch.value = v,
                   activeColor: _purple,
                 )),
               ),

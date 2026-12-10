@@ -1447,6 +1447,7 @@ class DashboardController extends GetxController {
 
   RxString selectedTextFieldsValue = "".obs;
   RxBool dropDownShow = false.obs;
+  RxBool quotationSwitch = false.obs;
 
   /// fieldName of the address search currently waiting on results (debounce +
   /// API call), or '' when none is. The PICKUP / DROP fields watch it to show
@@ -3077,33 +3078,6 @@ class DashboardController extends GetxController {
   }
 
 
-//   GetPhoneNumbersModel? customerPhoneNumber;
-//   final Rx<FocusNode> suggestionPhoneFocusNode = FocusNode().obs;
-//
-//   getPhoneNumberOfUSers({fieldsName, searchingText}) async {
-//     dashboardDataLoader(true);
-//     var response = await Api().get("customers/search?mobile=$searchingText", sendCompanyId: true);
-//     if (response.statusCode == 200) {
-//       if (response.data['customer'].isNotEmpty) {
-//         dropDownShow.value = true;
-//         customerPhoneNumber = GetPhoneNumbersModel.fromJson(response.data);
-//         SuggestionController suggestion_controller =
-//             Get.isRegistered<SuggestionController>()
-//                 ? Get.find<SuggestionController>()
-//                 : Get.put(SuggestionController());
-//         suggestion_controller.allListData = customerPhoneNumber!.customerInfo!;
-//         FocusScope.of(Get.context!).requestFocus(phoneNumberFieldKey);
-// // FocusScope.of(Get.context!).requestFocus(phoneKeyboardFocusNode);
-//         selectedTextFieldsValue.value = fieldsName;
-//       } else {
-//         dropDownShow.value = false;
-//       }
-//       dashboardDataLoader(false);
-//       update();
-//     }
-//   }
-
-
   GetPhoneNumbersModel? customerPhoneNumber;
   final Rx<FocusNode> suggestionPhoneFocusNode = FocusNode().obs;
 
@@ -3741,7 +3715,7 @@ class DashboardController extends GetxController {
       if (bookedByController.text.trim().isNotEmpty &&
           selectAccountValue?.hasBookedBy == true)
         'booked_by': bookedByController.text.trim(),
-      // 'quotation': dropDownShow.value,
+      // 'quotation': quotationSwitch.value,
       'sms': true /*smsCheckbox.value*/,
       'emailFlag': emailCheckbox.value,
       if (passController.text.isNotEmpty) 'passengers': passController.text,
@@ -3797,7 +3771,7 @@ class DashboardController extends GetxController {
       'miles': totalDistance,
       if (selectSubsidiariesValue != null)
         'subsidiary_id': selectSubsidiariesValue!.id,
-      'booking_status_id': dropDownShow.value
+      'booking_status_id': quotationSwitch.value
           ? '16'
           : (id != null ? jobDetails!.bookingStatusId.toString() : '1'),
       'booking_type_id':
@@ -4090,6 +4064,7 @@ class DashboardController extends GetxController {
     selectDriverValueReturn = null;
     switchController.value = false;
     dropDownShow.value = false;
+    quotationSwitch.value = false;
     smsCheckbox.value = true;
     emailCheckbox.value = false;
     markers.clear();
@@ -4375,7 +4350,7 @@ class DashboardController extends GetxController {
       if (jobDataaa!.booking[0].dropoffDoorNumber != null) {
         dropUpNoteController.text = jobDataaa!.booking[0].dropoffDoorNumber.toString();
       }
-      dropDownShow.value = jobDataaa!.booking[0].quotation ?? false;
+      quotationSwitch.value = jobDataaa!.booking[0].quotation ?? false;
 
       if (jobDataaa!.booking[0].childSeat!.isNotEmpty) {
         for (var action in jobDataaa!.booking[0].childSeat!) {

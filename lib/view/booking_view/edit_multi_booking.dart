@@ -1281,10 +1281,10 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                                                             LogicalKeyboardKey
                                                                 .space)) {
                                                   setState(() {
-                                                    controller.dropDownShow
+                                                    controller.quotationSwitch
                                                             .value =
                                                         !controller
-                                                            .dropDownShow.value;
+                                                            .quotationSwitch.value;
                                                   });
                                                   return KeyEventResult.handled;
                                                 }
@@ -1295,12 +1295,12 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                                                 height: 18,
                                                 child: Checkbox(
                                                   value: controller
-                                                      .dropDownShow.value,
+                                                      .quotationSwitch.value,
                                                   activeColor:
                                                       DynamicColors.primaryClr,
                                                   onChanged: (val) {
                                                     setState(() {
-                                                      controller.dropDownShow
+                                                      controller.quotationSwitch
                                                           .value = val ?? false;
                                                     });
                                                   },
@@ -1378,10 +1378,10 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                                                               LogicalKeyboardKey
                                                                   .space)) {
                                                     setState(() {
-                                                      controller.dropDownShow
+                                                      controller.quotationSwitch
                                                               .value =
                                                           !controller
-                                                              .dropDownShow
+                                                              .quotationSwitch
                                                               .value;
                                                     });
                                                     return KeyEventResult
@@ -1394,12 +1394,12 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                                                   height: 18,
                                                   child: Checkbox(
                                                     value: controller
-                                                        .dropDownShow.value,
+                                                        .quotationSwitch.value,
                                                     activeColor: DynamicColors
                                                         .primaryClr,
                                                     onChanged: (val) {
                                                       setState(() {
-                                                        controller.dropDownShow
+                                                        controller.quotationSwitch
                                                                 .value =
                                                             val ?? false;
                                                       });
