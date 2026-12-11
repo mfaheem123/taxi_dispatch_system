@@ -40,6 +40,10 @@ import '../view/reports/driver_reports_view/models/list_driver_logs_model.dart';
 import '../view/reports/driver_reports_view/models/list_driver_report_login_model.dart';
 import '../view/reports/employee_reports_view/activity_model.dart';
 import '../view/reports/employee_reports_view/employee_activity_view_screen.dart';
+import '../view/reports/income_report_view/company_income_view.dart';
+import '../view/reports/income_report_view/income_view_screen.dart';
+import '../view/reports/income_report_view/model/company_income_model.dart';
+import '../view/reports/income_report_view/model/income_model.dart';
 import '../view/reports/pco_view/pco_view_screen.dart';
 import '../view/setting/wallboard_screen.dart';
 part 'app_routes.dart';
@@ -278,6 +282,24 @@ class AppPages {
         fromJson: EmployeeReportModel.fromJson,
         builder: (context, data) => EmployeeActivityReportContent(
           shiftHistories: data.employeeShiftHistory,
+        ),
+      ),
+    ),
+    GetPage(
+      name: _Paths.incomeView,
+      page: () => NewWindowScreen<IncomeModel>(
+        fromJson: IncomeModel.fromJson,
+        builder: (context, data) => IncomeReportContent(
+          bookings: data.bookings,
+        ),
+      ),
+    ),
+    GetPage(
+      name: _Paths.companyIncomeView,
+      page: () => NewWindowScreen<CompanyIncomeModel>(
+        fromJson: CompanyIncomeModel.fromJson,
+        builder: (context, data) => CompanyIncomeContent(
+          companyDataList: data.data,
         ),
       ),
     ),

@@ -168,6 +168,7 @@ class _AllBookingReportContentState extends State<AllBookingReportContent> {
               controller: _scrollController,
               padding: const EdgeInsets.all(40),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Image.asset('assets/cabflow_logo.png', height: 45),
                   const SizedBox(height: 8),

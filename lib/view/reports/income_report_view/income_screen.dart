@@ -1,19 +1,19 @@
+import 'package:bot_toast/bot_toast.dart';
 import 'package:dashboard_new1/component/color.dart';
 import 'package:dashboard_new1/view/page_scroller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-
 import '../../../component/customButton.dart';
-import '../../../component/datatable_widget.dart';
 import '../../../component/dropdown_button.dart';
 import '../../../component/pagination.dart';
 import '../../../component/radio_button_widget.dart';
 import '../../../component/responsive_datatable_widget.dart';
 import '../../../component/textStyle.dart';
 import '../../../component/text_widget.dart';
+import '../../../routes/app_pages.dart';
+import '../../../utils/new_window.dart';
 import '../../customer/model/restricDriver.dart';
-import '../../dashboard_view/booking_table.dart';
 import '../../dashboard_view/widgets/time_picker_widget.dart';
 import '../../dashboard_view/widgets/user_info_widget.dart';
 import '../controller/report_controller.dart';
@@ -205,7 +205,15 @@ class _IncomeScreenState extends State<IncomeScreen> {
                             btnText: AppText.view,
                             fontSize: 14,
                             onTap: () {
-                              Get.dialog(IncomeReportViewWindow());
+                              final income = controller.incomeModel;
+                              if (income?.bookings == null) {
+                                BotToast.showText(text: "NO DATA FOUND");
+                                return;
+                              }
+                              openScreenInNewWindow(
+                                Routes.incomeView,
+                                data: income,
+                              );
                             },
                           ),
                           SizedBox(width: 20),
@@ -270,9 +278,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                       ],
                     ),
                   ),
-                  SizedBox(
-                    height: 10,
-                  ),
+                  SizedBox(height: 10),
 
                   controller.isLoadingIncome.value
                       ? const Padding(

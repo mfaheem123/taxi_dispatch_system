@@ -1,3 +1,4 @@
+import 'package:bot_toast/bot_toast.dart';
 import 'package:dashboard_new1/component/pagination.dart';
 import 'package:dashboard_new1/component/responsive_datatable_widget.dart';
 import 'package:dashboard_new1/view/page_scroller.dart';
@@ -10,6 +11,8 @@ import '../../../component/customButton.dart';
 import '../../../component/datatable_widget.dart';
 import '../../../component/textStyle.dart';
 import '../../../component/text_widget.dart';
+import '../../../routes/app_pages.dart';
+import '../../../utils/new_window.dart';
 import '../../dashboard_view/booking_table.dart';
 import '../../dashboard_view/widgets/time_picker_widget.dart';
 import '../../dashboard_view/widgets/user_info_widget.dart';
@@ -123,7 +126,14 @@ class _CompanyIncomeScreenState extends State<CompanyIncomeScreen> {
                         btnText: AppText.view,
                         fontSize: 12,
                         onTap: () {
-                          Get.dialog(CompanyIncomeViewWindow(),
+                          final income = controller.companyIncomeModel;
+                          if (income?.data == null) {
+                            BotToast.showText(text: "NO DATA FOUND");
+                            return;
+                          }
+                          openScreenInNewWindow(
+                            Routes.companyIncomeView,
+                            data: income,
                           );
                         },
                       ),
