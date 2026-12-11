@@ -1524,12 +1524,15 @@ crossAxisAlignment: CrossAxisAlignment.center,
                                             showDialog(
                                               context: context,
                                               builder: (context) => AlertDialog(
-                                                title: const Text("Confirm Booking"),
-                                                content: const Text("Are you sure you want to confirm the booking?"),
+                                                title: const
+                                                Text("Confirm Booking"),
+                                                content: const
+                                                Text("Are you sure you want to confirm the booking?"),
                                                 actions: [
                                                   TextButton(
                                                     onPressed: () => Navigator.pop(context),
-                                                    child: const Text("Cancel"),
+                                                    child: const
+                                                    Text("Cancel"),
                                                   ),
                                                   ElevatedButton(
                                                     onPressed: () {
@@ -1545,14 +1548,19 @@ crossAxisAlignment: CrossAxisAlignment.center,
                                         ),
                                       ] else ...[
                                         IconButton(
+
                                           padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-                                          visualDensity: VisualDensity.compact,
-                                          icon: const Icon(Icons.arrow_forward, color: Colors.green, size: 16),
+                                          constraints: const
+                                          BoxConstraints(minWidth: 22, minHeight: 22),
+                                          visualDensity:
+                                          VisualDensity.compact,
+                                          icon: const
+                                          Icon(Icons.arrow_forward, color: Colors.green, size: 16),
                                           onPressed: () {
                                             showDialog(
                                               context: context,
-                                              builder: (context) => DispatchBooking(bookingItem: item),
+                                              builder:
+                                                  (context) => DispatchBooking(bookingItem: item),
                                             );
                                           },
                                         ),

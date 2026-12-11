@@ -3687,6 +3687,7 @@ class DashboardController extends GetxController {
 
       'name':
           nameController.text.isNotEmpty ? nameController.text : 'Passenger',
+
       'email': emailController.text.isNotEmpty
           ? emailController.text
           : 'Dumy@gmail.com',
@@ -3719,7 +3720,9 @@ class DashboardController extends GetxController {
       'sms': true /*smsCheckbox.value*/,
       'emailFlag': emailCheckbox.value,
       if (passController.text.isNotEmpty) 'passengers': passController.text,
+
       if (luggController.text.isNotEmpty) 'luggages': luggController.text,
+
       if (sluggController.text.isNotEmpty)
         'hand_luggages': sluggController.text,
       if (selectPaymentTypeValue != null)
@@ -3736,12 +3739,15 @@ class DashboardController extends GetxController {
         'parking_charges': parkingChargesController.text,
       if (congestionChargesController.text.isNotEmpty)
         'congestion_charges': congestionChargesController.text,
+
       if (meetGreetController.text.isNotEmpty)
         'meet_and_greet': meetGreetController.text,
+
       if (waitingChargesController.text.isNotEmpty)
         'waiting_charges': waitingChargesController.text,
       if (extraDropChargesController.text.isNotEmpty)
         'extra_drop_charges': extraDropChargesController.text,
+
       if (creditCardChargesController.text.isNotEmpty)
         'credit_card_charges': creditCardChargesController.text,
       if (companyPriceController.text.isNotEmpty)
@@ -3766,9 +3772,11 @@ class DashboardController extends GetxController {
         'return_special_instructions': specialRequirementsReturnController.text,
       if (extraFaresList.isNotEmpty) 'notes': jsonEncode(extraFaresList),
       if (selectDriverValue != null) 'driver_id': selectDriverValue!.id,
+
       if (slugController.text.isNotEmpty) 'fares': slugController.text,
       'eta': totalTimeDuration.value,
       'miles': totalDistance,
+
       if (selectSubsidiariesValue != null)
         'subsidiary_id': selectSubsidiariesValue!.id,
       'booking_status_id': quotationSwitch.value
@@ -3780,6 +3788,7 @@ class DashboardController extends GetxController {
               : '1',
       'booking_source': 'dashboard',
       'employee_id': Employee.selectedEmployee?.id,
+
       if (multiReservationTemp.isNotEmpty)
         "multi_reservation": jsonEncode(multiReservationTemp),
       if (multiVehicleTempList.isNotEmpty)
