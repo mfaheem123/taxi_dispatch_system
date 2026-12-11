@@ -80,9 +80,16 @@ class _EmployeeActivityReportContentState extends State<EmployeeActivityReportCo
   }
   double calculatedTotalSeconds = 0;
 
-  String _formatWorkingHours(String? workingHoursStr) {
-    if (workingHoursStr == null || workingHoursStr.isEmpty) return "-";
-    double milliSeconds = double.tryParse(workingHoursStr) ?? 0;
+  String _formatWorkingHours(dynamic workingHoursInput) {
+    if (workingHoursInput == null) return "-";
+    double milliSeconds;
+    if (workingHoursInput is num) {
+      milliSeconds = workingHoursInput.toDouble();
+    } else {
+      final str = workingHoursInput.toString().trim();
+      if (str.isEmpty) return "-";
+      milliSeconds = double.tryParse(str) ?? 0;
+    }
 
     double seconds = milliSeconds / 1000;
     int hours = seconds ~/ 3600;
@@ -110,6 +117,11 @@ class _EmployeeActivityReportContentState extends State<EmployeeActivityReportCo
             : (controller?.employeeReportModel?.employeeShiftHistory ?? []));
     // final reportData = controller.employeeShiftHistoryAll;
     final bool showTotalRow = reportData.isNotEmpty;
+    final double totalWorkingMillis = reportData.fold<double>(
+      0.0,
+          (sum, item) => sum + (double.tryParse(item.workingHours ?? '') ?? 0.0),
+    );
+
     return  Focus(
       autofocus: true,
       focusNode: _focusNode,
@@ -123,6 +135,7 @@ class _EmployeeActivityReportContentState extends State<EmployeeActivityReportCo
               controller: _scrollController,
               padding: const EdgeInsetsGeometry.symmetric(horizontal: 40, vertical: 30),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Image.asset('assets/cabflow_logo.png', height: 45),
                   const SizedBox(height: 8),
@@ -194,9 +207,13 @@ class _EmployeeActivityReportContentState extends State<EmployeeActivityReportCo
                                 (controller?.totalCalls ?? 0).toString(),
                                 isHeader: true, customColor: Colors.black),
                             _buildTableCell(
-                                (controller?.totalWorkingHours ?? 0).toString().toUpperCase(),
-                                    // .toUpperCase(),
-                                isHeader: true, customColor: Colors.black),
+                              (controller?.totalWorkingHours != null &&
+                                  controller!.totalWorkingHours.toString().trim().isNotEmpty &&
+                                  controller.totalWorkingHours.toString().trim() != "0")
+                                  ? _formatWorkingHours(controller.totalWorkingHours).toUpperCase()
+                                  : _formatWorkingHours(totalWorkingMillis).toUpperCase(),
+                              isHeader: true, customColor: Colors.black,
+                            ),
                           ],
                         ),
                     ],
