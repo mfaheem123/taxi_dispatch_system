@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:dashboard_new1/view/drivers_view/controller/driver_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../../component/color.dart';
@@ -20,12 +21,55 @@ class DriverRentViewScreen extends StatefulWidget {
 
 class _DriverRentViewScreenState extends State<DriverRentViewScreen> {
   Subsidiaries? _subsidiary;
+  final ScrollController _scrollController = ScrollController();
+  final FocusNode _focusNode = FocusNode();
+  static const double _scrollStep = 80.0;
 
   @override
   void initState() {
     super.initState();
     _subsidiary = widget.subsidiary;
     _fetchSubsidiary();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_focusNode.hasFocus) {
+        _focusNode.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleArrowKeys(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (!_scrollController.hasClients) {
+      return KeyEventResult.ignored;
+    }
+
+    final currentOffset = _scrollController.offset;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      _scrollController.jumpTo(
+        (currentOffset + _scrollStep).clamp(0.0, maxScroll),
+      );
+      return KeyEventResult.handled;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+      _scrollController.jumpTo(
+        (currentOffset - _scrollStep).clamp(0.0, maxScroll),
+      );
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
   }
 
   @override
@@ -172,141 +216,142 @@ class _DriverRentViewScreenState extends State<DriverRentViewScreen> {
       bottom: BorderSide(color: Colors.black, width: 0.5),
     );
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
-        child: Column(
-          children: [
-            Center(
-              child: Text("DRIVER RENT",
-                  style: mozillaTextSemiBoldText(
-                      fontSize: 30, fontWeight: FontWeight.bold)),
-            ),
-            const SizedBox(height: 30),
+    return Focus(
+      autofocus: true,
+      focusNode: _focusNode,
+      onKeyEvent: _handleArrowKeys,
+      child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => _focusNode.requestFocus(),
+          child: Scaffold(
+            backgroundColor: Colors.white,
+            body: SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Image.asset('assets/cabflow_logo.png', height: 45),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Text("DRIVER RENT",
+                        style: mozillaTextSemiBoldText(
+                            fontSize: 30, fontWeight: FontWeight.bold)),
+                  ),
+                  const SizedBox(height: 30),
 
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _buildUIInfoColumn("", [
-                  "PERIOD: ($fromDate - $toDate)",
-                ]),
-                const Spacer(flex: 1),
-                Expanded(
-                  flex: 5,
-                  child: _buildUIInfoColumn("", [
-                    "EMAIL: ${(subsidiaryData?.email ?? "").toUpperCase()}",
-                    "MOBILE: ${subsidiaryData?.emergencyContactNumber ?? ""}",
-                    "TELEPHONE: ${subsidiaryData?.telephoneNumber ?? ""}",
-                  ]),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: _buildUIInfoColumn(
-                    "",
-                    [
-                      "DRIVER: (${data?.driver?.username ?? ""})",
-                      "${(data?.driver?.name ?? "").toUpperCase()}",
-                      "RENT: ${data?.driver?.driverCommission ?? ""}",
-                      "DATE: $transactionDate",
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildUIInfoColumn([
+                        "EMAIL: ${(subsidiaryData?.email ?? "").toUpperCase()}",
+                        "MOBILE: ${subsidiaryData?.emergencyContactNumber ?? ""}",
+                        "TELEPHONE: ${subsidiaryData?.telephoneNumber ?? ""}",
+                        "PERIOD: ($fromDate - $toDate)",
+                      ]),
+                      _buildUIInfoColumn([
+                        "DRIVER: (${data?.driver?.username ?? ""})",
+                        "NAME: ${(data?.driver?.name ?? "").toUpperCase()}",
+                        "COMMISSION: ${data?.driver?.driverCommission ?? ""}%",
+                        "DATE: $transactionDate",
+                      ]),
                     ],
                   ),
-                ),
-              ],
-            ),
 
-            const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-            Table(
-              border: tableBorder,
-              columnWidths: const {
-                0: FlexColumnWidth(1.2),
-                1: FlexColumnWidth(1.2),
-                2: FlexColumnWidth(3),
-                3: FlexColumnWidth(3),
-                13: FlexColumnWidth(1),
-              },
-              children: [
-                TableRow(
-                  decoration: BoxDecoration(color: DynamicColors.primaryClr),
-                  children: [
-                    _buildTableCell("REF#", isHeader: true),
-                    _buildTableCell("D/T", isHeader: true),
-                    _buildTableCell("PICKUP", isHeader: true),
-                    _buildTableCell("DROPOFF", isHeader: true),
-                    _buildTableCell("VEH", isHeader: true),
-                    _buildTableCell("ACC", isHeader: true),
-                    _buildTableCell("J/T", isHeader: true),
-                    _buildTableCell("P/T", isHeader: true),
-                    _buildTableCell("FARE", isHeader: true),
-                    _buildTableCell("PC", isHeader: true),
-                    _buildTableCell("WC", isHeader: true),
-                    _buildTableCell("EDC", isHeader: true),
-                    _buildTableCell("CC", isHeader: true),
-                    _buildTableCell("TOTAL", isHeader: true),
-                  ],
-                ),
-                ...items.map((item) {
-                  final b = item.booking;
-                  return TableRow(
+                  Table(
+                    border: tableBorder,
+                    columnWidths: const {
+                      0: FlexColumnWidth(1.2),
+                      1: FlexColumnWidth(1.2),
+                      2: FlexColumnWidth(3),
+                      3: FlexColumnWidth(3),
+                      13: FlexColumnWidth(1),
+                    },
                     children: [
-                      _buildTableCell(b?.referenceNumber ?? "",
-                          hasEllipsis: true),
-                      _buildTableCell(
-                          "${b?.pickupDate ?? ''}\n${b?.pickupTime ?? ''}"),
-                      _buildTableCell((b?.pickup ?? "").toUpperCase(),
-                          hasEllipsis: true),
-                      _buildTableCell((b?.dropoff ?? "").toUpperCase(),
-                          hasEllipsis: true),
-                      _buildTableCell(
-                          (b?.vehicleType?.name ?? "").toUpperCase(),
-                          hasEllipsis: true),
-                      _buildTableCell((b?.account?.name ?? "").toUpperCase(),
-                          hasEllipsis: true),
-                      _buildTableCell(
-                          (b?.journeyType?.journeyType ?? "").toUpperCase(),
-                          hasEllipsis: true),
-                      _buildTableCell(
-                          (b?.paymentType?.name ?? "").toUpperCase(),
-                          hasEllipsis: true),
-                      _buildTableCell("£${b?.fares ?? '0'}"),
-                      _buildTableCell("£${b?.parkingCharges ?? '0'}"),
-                      _buildTableCell("£${b?.waitingCharges ?? '0'}"),
-                      _buildTableCell("£${b?.extraDropCharges ?? '0'}"),
-                      _buildTableCell("£${b?.congestionCharges ?? '0'}"),
-                      _buildTableCell(
-                          controller != null
-                              ? "£${controller.calculateBookingTotalCharges(b)}"
-                              : "£${(double.tryParse(b?.fares ?? '0') ?? 0) + (double.tryParse(b?.parkingCharges ?? '0') ?? 0) + (double.tryParse(b?.waitingCharges ?? '0') ?? 0) +
-                              (double.tryParse(b?.extraDropCharges ?? '0') ?? 0) + (double.tryParse(b?.congestionCharges ?? '0') ?? 0)}", isBold: true
+                      TableRow(
+                        decoration: BoxDecoration(color: DynamicColors.primaryClr),
+                        children: [
+                          _buildTableCell("REF#", isHeader: true),
+                          _buildTableCell("D/T", isHeader: true),
+                          _buildTableCell("PICKUP", isHeader: true),
+                          _buildTableCell("DROPOFF", isHeader: true),
+                          _buildTableCell("VEH", isHeader: true),
+                          _buildTableCell("ACC", isHeader: true),
+                          _buildTableCell("J/T", isHeader: true),
+                          _buildTableCell("P/T", isHeader: true),
+                          _buildTableCell("FARE", isHeader: true),
+                          _buildTableCell("PC", isHeader: true),
+                          _buildTableCell("WC", isHeader: true),
+                          _buildTableCell("EDC", isHeader: true),
+                          _buildTableCell("CC", isHeader: true),
+                          _buildTableCell("TOTAL", isHeader: true),
+                        ],
                       ),
-                      // _buildTableCell("£${b?.totalCharges ?? '0'}", isBold: true),
+                      ...items.map((item) {
+                        final b = item.booking;
+                        return TableRow(
+                          children: [
+                            _buildTableCell(b?.referenceNumber ?? "",
+                                hasEllipsis: true),
+                            _buildTableCell(
+                                "${b?.pickupDate ?? ''}\n${b?.pickupTime ?? ''}"),
+                            _buildTableCell((b?.pickup ?? "").toUpperCase(),
+                                hasEllipsis: true),
+                            _buildTableCell((b?.dropoff ?? "").toUpperCase(),
+                                hasEllipsis: true),
+                            _buildTableCell(
+                                (b?.vehicleType?.name ?? "").toUpperCase(),
+                                hasEllipsis: true),
+                            _buildTableCell((b?.account?.name ?? "").toUpperCase(),
+                                hasEllipsis: true),
+                            _buildTableCell(
+                                (b?.journeyType?.journeyType ?? "").toUpperCase(),
+                                hasEllipsis: true),
+                            _buildTableCell(
+                                (b?.paymentType?.name ?? "").toUpperCase(),
+                                hasEllipsis: true),
+                            _buildTableCell("£${b?.fares ?? '0'}"),
+                            _buildTableCell("£${b?.parkingCharges ?? '0'}"),
+                            _buildTableCell("£${b?.waitingCharges ?? '0'}"),
+                            _buildTableCell("£${b?.extraDropCharges ?? '0'}"),
+                            _buildTableCell("£${b?.congestionCharges ?? '0'}"),
+                            _buildTableCell(
+                                controller != null
+                                    ? "£${controller.calculateBookingTotalCharges(b)}"
+                                    : "£${(double.tryParse(b?.fares ?? '0') ?? 0) + (double.tryParse(b?.parkingCharges ?? '0') ?? 0) + (double.tryParse(b?.waitingCharges ?? '0') ?? 0) +
+                                    (double.tryParse(b?.extraDropCharges ?? '0') ?? 0) + (double.tryParse(b?.congestionCharges ?? '0') ?? 0)}", isBold: true
+                            ),
+                            // _buildTableCell("£${b?.totalCharges ?? '0'}", isBold: true),
+                          ],
+                        );
+                      }).toList(),
                     ],
-                  );
-                }).toList(),
-              ],
-            ),
+                  ),
 
-            // FOOTER
-            Table(
-              border: null,
-              columnWidths: const {
-                0: FlexColumnWidth(1),
-                1: FixedColumnWidth(98), // Matching TOTAL column
-              },
-              children: [
-                _buildFooterRow(context, "CASH TOTAL:", double.tryParse(data?.cashJobsTotal ?? '0') ?? controller?.updateCashTotal ?? 0.0),
-                _buildFooterRow(context, "TOTAL:", double.tryParse(data?.jobsTotal ?? '0') ?? controller?.updateGrandTotal ?? 0.0),
-                _buildFooterRow(context, "ACCOUNT TOTAL:", double.tryParse(data?.accountJobsTotal ?? '0') ?? controller?.updateAccountTotal ?? 0.0),
-                _buildFooterRow(context, "PARKING/CONGESTION TOTAL:", controller?.updateParkingCongestion ?? calculatedParkingCongestion),
-                _buildFooterRow(context, "RENT TOTAL:", double.tryParse(data?.rentTotal ?? '0') ?? controller?.rTotal ?? 0.0),
-                _buildFooterRow(context, "OWED:", double.tryParse(data?.owed ?? '0') ?? controller?.updateOwed ?? 0.0),
-              ],
+                  // FOOTER
+                  Table(
+                    border: null,
+                    columnWidths: const {
+                      0: FlexColumnWidth(1),
+                      1: FixedColumnWidth(98), // Matching TOTAL column
+                    },
+                    children: [
+                      _buildFooterRow(context, "CASH TOTAL:", double.tryParse(data?.cashJobsTotal ?? '0') ?? controller?.updateCashTotal ?? 0.0),
+                      _buildFooterRow(context, "TOTAL:", double.tryParse(data?.jobsTotal ?? '0') ?? controller?.updateGrandTotal ?? 0.0),
+                      _buildFooterRow(context, "ACCOUNT TOTAL:", double.tryParse(data?.accountJobsTotal ?? '0') ?? controller?.updateAccountTotal ?? 0.0),
+                      _buildFooterRow(context, "PARKING/CONGESTION TOTAL:", controller?.updateParkingCongestion ?? calculatedParkingCongestion),
+                      _buildFooterRow(context, "RENT TOTAL:", double.tryParse(data?.rentTotal ?? '0') ?? controller?.rTotal ?? 0.0),
+                      _buildFooterRow(context, "OWED:", double.tryParse(data?.owed ?? '0') ?? controller?.updateOwed ?? 0.0),
+                    ],
+                  ),
+                  const SizedBox(height: 50),
+                ],
+              ),
             ),
-            const SizedBox(height: 50),
-          ],
-        ),
-      ),
+          )),
     );
   }
 
@@ -370,56 +415,34 @@ class _DriverRentViewScreenState extends State<DriverRentViewScreen> {
     );
   }
 
-  Widget _buildUIInfoColumn(String title, List<String> lines,
-      {bool alignEnd = false}) {
-    return Builder(builder: (context) {
-      bool isLaptop = MediaQuery.of(context).size.width <= 1400;
+  Widget _buildUIInfoColumn(List<String> lines) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: lines.map((line) {
+        final colonIndex = line.indexOf(':');
+        final hasLabel = colonIndex != -1;
+        final label = hasLabel ? line.substring(0, colonIndex + 1) : '';
+        final value = hasLabel ? line.substring(colonIndex + 1) : line;
 
-      double titleFontSize = isLaptop ? 12.0 : 16.0;
-      double contentFontSize = isLaptop ? 12.0 : 16.0;
-      double plainTextFontSize = isLaptop ? 12.0 : 18.0;
-      double bottomPadding = isLaptop ? 2.0 : 4.0;
-      return Column(
-        crossAxisAlignment:
-        alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-        children: [
-          if (title.isNotEmpty)
-            Text(title,
-                style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: titleFontSize,
-                    color: DynamicColors.primaryClr)),
-          const SizedBox(height: 5),
-          ...lines.map((line) {
-            if (line.isEmpty) return SizedBox(height: isLaptop ? 6 : 10);
-            if (line.contains(":")) {
-              final parts = line.split(":");
-              return Padding(
-                padding: EdgeInsets.only(bottom: bottomPadding),
-                child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(
-                          text: "${parts[0]}: ",
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: contentFontSize,
-                              color: Colors.black)),
-                      TextSpan(
-                          text: parts.sublist(1).join(":"),
-                          style: TextStyle(
-                              fontWeight: FontWeight.normal,
-                              fontSize: contentFontSize,
-                              color: Colors.black87)),
-                    ]),
-                    textAlign: alignEnd ? TextAlign.right : TextAlign.left),
-              );
-            }
-            return Text(line,
-                style: TextStyle(
-                    fontSize: plainTextFontSize, fontWeight: FontWeight.w500));
-          }),
-        ],
-      );
-    });
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                if (hasLabel)
+                  TextSpan(
+                    text: label,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                TextSpan(
+                  text: value,
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
+    );
   }
 }
