@@ -246,6 +246,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   // late final _rLead = TextEditingController();
   // late final _rFare = TextEditingController(text: '4.9');
   bool get _isReturnJourney {
+    if (controller.isEditingReturnBooking) return false;
     final j =
         controller.selectJourneyTypeValue?.journeyType?.toUpperCase().trim();
     return j == 'R/N' || j == 'RETURN';
@@ -2286,7 +2287,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
           },
           child: ElevatedButton.icon(
             onPressed: () async {
-              if (controller.jourValue == 'R/N' &&
+              if (!controller.isEditingReturnBooking &&
+                  controller.jourValue == 'R/N' &&
                   controller.pickupTwoWayController.text.isEmpty &&
                   controller.dropOffTwoWayController.text.isEmpty) {
                 BotToast.showText(text: "Please chose waiting return");

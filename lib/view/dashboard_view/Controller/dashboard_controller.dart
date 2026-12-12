@@ -1194,7 +1194,8 @@ class DashboardController extends GetxController {
   String? drvValue; // driver list
   String? payValue; // Cash, Credit Card, ...
 
-  bool get isOneWayJourney => jourValue == null || jourValue == 'O/W';
+  bool get isOneWayJourney =>
+      isEditingReturnBooking || jourValue == null || jourValue == 'O/W';
   ///bool
 
   RxBool isHovered = false.obs;
@@ -3534,6 +3535,10 @@ class DashboardController extends GetxController {
   List<DashboardVehicleTypeObject> multiVehicleList = [];
   List multiVehicleTempList = [];
   bool isPickBooking = false;
+  /// True when the loaded job is the return leg of a paired R/N booking so
+  /// edits and updates only apply to this return booking without touching the
+  /// outbound one-way booking.
+  bool isEditingReturnBooking = false;
   /// Validates the booking form and, when it passes, posts it.
   ///
   /// Returns `true` only when the booking actually reached the backend with a
@@ -3752,23 +3757,34 @@ class DashboardController extends GetxController {
         'credit_card_charges': creditCardChargesController.text,
       if (companyPriceController.text.isNotEmpty)
         'company_price': companyPriceController.text,
-      if (returnCompanyPriceController.text.isNotEmpty)
+      if (!isEditingReturnBooking && returnCompanyPriceController.text.isNotEmpty)
         'return_company_price': returnCompanyPriceController.text,
-      if (parkingChargesReturnController.text.isNotEmpty && selectJourneyTypeValue!.id == 3)
+      if (!isEditingReturnBooking &&
+          parkingChargesReturnController.text.isNotEmpty &&
+          selectJourneyTypeValue!.id == 3)
         'return_parking_charges': parkingChargesReturnController.text,
-      if (congestionChargesReturnController.text.isNotEmpty && selectJourneyTypeValue!.id == 3)
+      if (!isEditingReturnBooking &&
+          congestionChargesReturnController.text.isNotEmpty &&
+          selectJourneyTypeValue!.id == 3)
         'return_congestion_charges': congestionChargesReturnController.text,
-      if (waitingChargesReturnController.text.isNotEmpty && selectJourneyTypeValue!.id == 3)
+      if (!isEditingReturnBooking &&
+          waitingChargesReturnController.text.isNotEmpty &&
+          selectJourneyTypeValue!.id == 3)
         'return_waiting_charges': waitingChargesReturnController.text,
-      if (extraDropChargesReturnController.text.isNotEmpty && selectJourneyTypeValue!.id == 3)
+      if (!isEditingReturnBooking &&
+          extraDropChargesReturnController.text.isNotEmpty &&
+          selectJourneyTypeValue!.id == 3)
         'return_extra_drop_charges': extraDropChargesReturnController.text,
-      if (meetGreetReturnController.text.isNotEmpty && selectJourneyTypeValue!.id == 3)
+      if (!isEditingReturnBooking &&
+          meetGreetReturnController.text.isNotEmpty &&
+          selectJourneyTypeValue!.id == 3)
         'return_meet_and_greet': meetGreetReturnController.text,
       // "total_charges": ,
       // "RETURN COMPANY PRICE": "????????????????????????????????????????????? taj missing",
       if (specialRequirementsController.text.isNotEmpty)
         'special_instructions': specialRequirementsController.text,
-      if (specialRequirementsReturnController.text.isNotEmpty)
+      if (!isEditingReturnBooking &&
+          specialRequirementsReturnController.text.isNotEmpty)
         'return_special_instructions': specialRequirementsReturnController.text,
       if (extraFaresList.isNotEmpty) 'notes': jsonEncode(extraFaresList),
       if (selectDriverValue != null) 'driver_id': selectDriverValue!.id,
@@ -3795,47 +3811,52 @@ class DashboardController extends GetxController {
         "multi_vehicle": jsonEncode(multiVehicleTempList),
 
       /// todo waiting return
-      if (pickupTwoWayController.text.isNotEmpty)
-        "return_pickup": pickupTwoWayController.text,
-      if (dropOffTwoWayController.text.isNotEmpty)
-        "return_dropoff": dropOffTwoWayController.text,
-      if (pickUpLatTwoLat != null) "return_pickup_latitude": pickUpLatTwoLat,
-      if (pickUpLngTwoLat != null) "return_pickup_longitude": pickUpLngTwoLat,
-      if (dropOffLatTwoLat != null) "return_dropoff_latitude": dropOffLatTwoLat,
-      if (dropOffLngTwoLat != null)
-        "return_dropoff_longitude": dropOffLngTwoLat,
-      'return_pickup_door_number': returnPickUpNoteController.text,
-      'return_dropoff_door_number': returnDropUpNoteController.text,
-
-      if (pickupTwoWayController.text.isNotEmpty)
-        "return_pickup_date":
-            "${pickUpDateReturn!.year}-${pickUpDateReturn!.month}-${pickUpDateReturn!.day}",
-      if (dropOffTwoWayController.text.isNotEmpty)
-        "return_pickup_time": pickUpTimeControllerReturn.text,
-      if (pickupTwoWayController.text.isNotEmpty && dashboardRNZoneValue != null)
-      "return_pickup_plot": dashboardRNZoneValue!.id,
-      if (pickupTwoWayController.text.isNotEmpty && dashboardRN1ZoneValue != null)
-      "return_dropoff_plot": dashboardRN1ZoneValue!.id,
-      if (pickupTwoWayController.text.isNotEmpty)
-      "return_lead_time": minControllerReturn.text,
-      if (viaReturnPostList.isNotEmpty)
-        'return_viapoints': jsonEncode(viaReturnPostList),
-      if (selectDriverValueReturn != null)
-        "return_driver_id": selectDriverValueReturn!.id,
-      if (selectVehicleValueReturn != null)
-        "return_vehicle_type_id": selectVehicleValueReturn!.id,
-      if (pickupTwoWayController.text.isNotEmpty)
-        "return_fare": returnFareValue,
-      if (extraFaresReturnList.isNotEmpty)
-        "return_notes": jsonEncode(extraFaresReturnList),
+      if (!isEditingReturnBooking) ...{
+        if (pickupTwoWayController.text.isNotEmpty)
+          "return_pickup": pickupTwoWayController.text,
+        if (dropOffTwoWayController.text.isNotEmpty)
+          "return_dropoff": dropOffTwoWayController.text,
+        if (pickUpLatTwoLat != null) "return_pickup_latitude": pickUpLatTwoLat,
+        if (pickUpLngTwoLat != null) "return_pickup_longitude": pickUpLngTwoLat,
+        if (dropOffLatTwoLat != null)
+          "return_dropoff_latitude": dropOffLatTwoLat,
+        if (dropOffLngTwoLat != null)
+          "return_dropoff_longitude": dropOffLngTwoLat,
+        'return_pickup_door_number': returnPickUpNoteController.text,
+        'return_dropoff_door_number': returnDropUpNoteController.text,
+        if (pickupTwoWayController.text.isNotEmpty)
+          "return_pickup_date":
+              "${pickUpDateReturn!.year}-${pickUpDateReturn!.month}-${pickUpDateReturn!.day}",
+        if (dropOffTwoWayController.text.isNotEmpty)
+          "return_pickup_time": pickUpTimeControllerReturn.text,
+        if (pickupTwoWayController.text.isNotEmpty &&
+            dashboardRNZoneValue != null)
+          "return_pickup_plot": dashboardRNZoneValue!.id,
+        if (pickupTwoWayController.text.isNotEmpty &&
+            dashboardRN1ZoneValue != null)
+          "return_dropoff_plot": dashboardRN1ZoneValue!.id,
+        if (pickupTwoWayController.text.isNotEmpty)
+          "return_lead_time": minControllerReturn.text,
+        if (viaReturnPostList.isNotEmpty)
+          'return_viapoints': jsonEncode(viaReturnPostList),
+        if (selectDriverValueReturn != null)
+          "return_driver_id": selectDriverValueReturn!.id,
+        if (selectVehicleValueReturn != null)
+          "return_vehicle_type_id": selectVehicleValueReturn!.id,
+        if (pickupTwoWayController.text.isNotEmpty)
+          "return_fare": returnFareValue,
+        if (extraFaresReturnList.isNotEmpty)
+          "return_notes": jsonEncode(extraFaresReturnList),
+        if (selectAirportControllerReturn.text.isNotEmpty)
+          "return_flight_number": selectAirportControllerReturn.text,
+        if (arrivalReturnTimeController.text.isNotEmpty &&
+            selectAirportControllerReturn.text.isNotEmpty)
+          "return_arriving_from": arrivalReturnTimeController.text,
+      },
       if (selectAirportController.text.isNotEmpty)
         "flight_number": selectAirportController.text,
       if (arrivalTimeController.text.isNotEmpty && selectAirportController.text.isNotEmpty)
         "arriving_from": arrivalTimeController.text,
-      if (selectAirportControllerReturn.text.isNotEmpty)
-        "return_flight_number": selectAirportControllerReturn.text,
-      if (arrivalReturnTimeController.text.isNotEmpty && selectAirportControllerReturn.text.isNotEmpty)
-        "return_arriving_from": arrivalReturnTimeController.text,
       if (stripeCustomerId != null && stripeCustomerId.trim().isNotEmpty)
         "stripe_customer_id": stripeCustomerId.trim(),
       "total_charges": double.parse(fixedFare.value).toStringAsFixed(1)
@@ -4114,6 +4135,7 @@ class DashboardController extends GetxController {
     selectDriverValue = null;
     jobDetails = null;
     isPickBooking = false;
+    isEditingReturnBooking = false;
     cliJobHit = false;
     dashboardDataLoader(false);
     update();
@@ -4161,6 +4183,43 @@ class DashboardController extends GetxController {
       DateTime now = DateTime.now();
       String currentDateStr = DateFormat('yyyy-MM-dd').format(now);
       String currentTimeStr = DateFormat('HH:mm').format(now);
+
+      // Ensure the booking requested by [id] is at index 0, and detect whether
+      // it is the return leg of a paired R/N booking (created after the
+      // outbound leg, so its numeric id is higher).
+      BookingObjectData primaryBooking = parsedJob.booking[0];
+      if (id != null) {
+        final matched = parsedJob.booking.firstWhereOrNull(
+          (b) => b.id?.toString() == id.toString(),
+        );
+        if (matched != null) {
+          primaryBooking = matched;
+        }
+      }
+      if (parsedJob.booking.length > 1 && primaryBooking != parsedJob.booking[0]) {
+        parsedJob.booking.remove(primaryBooking);
+        parsedJob.booking.insert(0, primaryBooking);
+      }
+
+      final BookingObjectData? otherBooking = parsedJob.booking.length > 1
+          ? parsedJob.booking.firstWhereOrNull(
+              (b) => b.id?.toString() != primaryBooking.id?.toString(),
+            )
+          : null;
+
+      bool editingReturnLeg = false;
+      if (!pickBooking && otherBooking != null) {
+        final primaryId = int.tryParse(primaryBooking.id ?? '');
+        final otherId = int.tryParse(otherBooking.id ?? '');
+        if (primaryId != null && otherId != null) {
+          editingReturnLeg = primaryId > otherId;
+        }
+      }
+      isEditingReturnBooking = editingReturnLeg;
+
+      if (isEditingReturnBooking || pickBooking) {
+        _clearReturnLegState(nowHHmm);
+      }
 
       jobDataaa = parsedJob;
       controllerAlert.clear();
@@ -4312,29 +4371,32 @@ class DashboardController extends GetxController {
       if (jobDataaa!.booking[0].companyPrice != null) {
         companyPriceController.text = jobDataaa!.booking[0].companyPrice.toString();
       }
-      if (jobDataaa!.booking[0].returnParkingCharges != null) {
-        parkingChargesReturnController.text = jobDataaa!.booking[0].returnParkingCharges.toString();
-      }
-      if (jobDataaa!.booking[0].returnCongestionCharges != null) {
-        congestionChargesReturnController.text = jobDataaa!.booking[0].returnCongestionCharges.toString();
-      }
-      if (jobDataaa!.booking[0].returnWaitingCharges != null) {
-        waitingChargesReturnController.text = jobDataaa!.booking[0].returnWaitingCharges.toString();
-      }
-      if (jobDataaa!.booking[0].returnExtraDropCharges != null) {
-        extraDropChargesReturnController.text = jobDataaa!.booking[0].returnExtraDropCharges.toString();
-      }
-      if (jobDataaa!.booking[0].returnMeetAndGreet != null) {
-        meetGreetReturnController.text = jobDataaa!.booking[0].returnMeetAndGreet.toString();
-      }
-      if (jobDataaa!.booking[0].returnCompanyPrice != null) {
-        returnCompanyPriceController.text = jobDataaa!.booking[0].returnCompanyPrice.toString();
+      if (!isEditingReturnBooking) {
+        if (jobDataaa!.booking[0].returnParkingCharges != null) {
+          parkingChargesReturnController.text = jobDataaa!.booking[0].returnParkingCharges.toString();
+        }
+        if (jobDataaa!.booking[0].returnCongestionCharges != null) {
+          congestionChargesReturnController.text = jobDataaa!.booking[0].returnCongestionCharges.toString();
+        }
+        if (jobDataaa!.booking[0].returnWaitingCharges != null) {
+          waitingChargesReturnController.text = jobDataaa!.booking[0].returnWaitingCharges.toString();
+        }
+        if (jobDataaa!.booking[0].returnExtraDropCharges != null) {
+          extraDropChargesReturnController.text = jobDataaa!.booking[0].returnExtraDropCharges.toString();
+        }
+        if (jobDataaa!.booking[0].returnMeetAndGreet != null) {
+          meetGreetReturnController.text = jobDataaa!.booking[0].returnMeetAndGreet.toString();
+        }
+        if (jobDataaa!.booking[0].returnCompanyPrice != null) {
+          returnCompanyPriceController.text = jobDataaa!.booking[0].returnCompanyPrice.toString();
+        }
       }
       if (jobDataaa!.booking[0].specialInstructions != null) {
         specialRequirementsController.text =
             jobDataaa!.booking[0].specialInstructions.toString();
       }
-      if (jobDataaa!.booking[0].returnSpecialInstructions != null) {
+      if (!isEditingReturnBooking &&
+          jobDataaa!.booking[0].returnSpecialInstructions != null) {
         specialRequirementsReturnController.text =
             jobDataaa!.booking[0].returnSpecialInstructions.toString();
       }
@@ -4344,12 +4406,14 @@ class DashboardController extends GetxController {
             title: 'controller note'
         ));
       });
-      jobDataaa!.booking[0].returnNotes?.forEach((action) {
-        controllerAlert.add(NoteClass(
-            note: action.note,
-            title: 'controller return note'
-        ));
-      });
+      if (!isEditingReturnBooking) {
+        jobDataaa!.booking[0].returnNotes?.forEach((action) {
+          controllerAlert.add(NoteClass(
+              note: action.note,
+              title: 'controller return note'
+          ));
+        });
+      }
       slugController.text = jobDataaa!.booking[0].fares.toString();
 
       if (jobDataaa!.booking[0].pickupDoorNumber != null) {
@@ -4490,7 +4554,10 @@ class DashboardController extends GetxController {
         _controller.updateLocationValue.value == false;
       }
             // ── JOURNEY TYPE & FARE HANDLING ──
-      if ((jobDataaa!.booking.length > 1) && !pickBooking && jobDataaa != null) {
+      if ((jobDataaa!.booking.length > 1) &&
+          !pickBooking &&
+          !isEditingReturnBooking &&
+          jobDataaa != null) {
         jourValue = 'R/N';
         selectJourneyTypeValue =
             dashboardAllData?.journeyTypes?.firstWhereOrNull(
@@ -4515,10 +4582,12 @@ class DashboardController extends GetxController {
             dashboardAllData?.journeyTypes?.firstWhereOrNull(
                   (journey) => journey.id == jobDataaa!.booking[0].journeyTypeId);
         }
-        if(selectJourneyTypeValue!.id == 1){
+        if (isEditingReturnBooking) {
+          jourValue = "O/W";
+        } else if(selectJourneyTypeValue?.id == 1){
           jourValue = "O/W";
 
-        }else if (selectJourneyTypeValue!.id == 2){
+        }else if (selectJourneyTypeValue?.id == 2){
           jourValue = "W/R";
         }
         fixedFare.value = jobDataaa!.booking[0].fares.toString();
@@ -4540,6 +4609,39 @@ class DashboardController extends GetxController {
         update();
       }
     }
+  }
+
+  /// Clears return-leg inputs and selections when binding a single-leg or
+  /// return-only booking so stale return values cannot leak into updates.
+  void _clearReturnLegState(String defaultTime) {
+    pickupTwoWayController.clear();
+    dropOffTwoWayController.clear();
+    returnPickUpNoteController.clear();
+    returnDropUpNoteController.clear();
+    pickUpTimeControllerReturn.text = defaultTime;
+    pickUpDateReturn = DateTime.now();
+    pickUpDateReturnPicked = false;
+    pickUpTimeReturnPicked = false;
+    arrivalReturnTimePicked = false;
+    minControllerReturn.clear();
+    slugControllerReturn.clear();
+    returnCompanyPriceController.clear();
+    parkingChargesReturnController.clear();
+    congestionChargesReturnController.clear();
+    waitingChargesReturnController.clear();
+    extraDropChargesReturnController.clear();
+    meetGreetReturnController.clear();
+    specialRequirementsReturnController.clear();
+    controllerNoteReturnController.clear();
+    selectAirportControllerReturn.clear();
+    arrivalReturnTimeController.clear();
+    isAirportResponseReturn.value = false;
+    selectDriverValueReturn = null;
+    dashboardRNZoneValue = null;
+    dashboardRN1ZoneValue = null;
+    extraFaresReturnList.clear();
+    viaReturnPostList.clear();
+    returnFareValue = "0";
   }
 
   withReturnDataBinding(BookingObjectData bookingData){

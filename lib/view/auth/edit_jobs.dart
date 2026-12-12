@@ -307,6 +307,7 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
   // late final _rLead = TextEditingController();
   // late final _rFare = TextEditingController(text: '4.9');
   bool get _isReturnJourney {
+    if (controller.isEditingReturnBooking) return false;
     final j =
     controller.selectJourneyTypeValue?.journeyType?.toUpperCase().trim();
     // The journey type id is left as the booking reports it; the return
@@ -2607,7 +2608,8 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
       // more than the main booking in it — a single booking gets no RETURN
       // BOOKING section.
       final bookings = controller.jobDataaa?.booking ?? const [];
-      final hasReturn = bookings.length > 1 &&
+      final hasReturn = !controller.isEditingReturnBooking &&
+          bookings.length > 1 &&
           bookings.first.id?.toString() ==
               controller.jobDetails?.id?.toString();
       openBookingInNewWindow(
@@ -2710,7 +2712,8 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
           },
           child: ElevatedButton.icon(
             onPressed: () async{
-              if (controller.jourValue == 'R/N' &&
+              if (!controller.isEditingReturnBooking &&
+                  controller.jourValue == 'R/N' &&
                   controller.pickupTwoWayController.text.isEmpty &&
                   controller.dropOffTwoWayController.text.isEmpty) {
                 BotToast.showText(text: "Please chose waiting return");

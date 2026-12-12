@@ -385,6 +385,7 @@ class _CreateNewBookingFormState extends State<CreateNewBookingForm> {
   /// as the dashboard form's _isReturnJourney. Every R/ field is shown only
   /// then, so Tab never walks over inputs that cannot apply.
   bool get _hasReturn {
+    if (controller.isEditingReturnBooking) return false;
     final j =
         controller.selectJourneyTypeValue?.journeyType?.toUpperCase().trim();
     return j == 'R/N' || j == 'RETURN';
@@ -464,7 +465,8 @@ class _CreateNewBookingFormState extends State<CreateNewBookingForm> {
   // ---- Actions -------------------------------------------------------------
 
   void _onSave() {
-    if (controller.jourValue == 'R/N' &&
+    if (!controller.isEditingReturnBooking &&
+        controller.jourValue == 'R/N' &&
         controller.pickupTwoWayController.text.isEmpty &&
         controller.dropOffTwoWayController.text.isEmpty) {
       BotToast.showText(text: "Please chose waiting return");

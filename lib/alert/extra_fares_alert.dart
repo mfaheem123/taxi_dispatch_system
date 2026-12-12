@@ -177,17 +177,20 @@ class _ExtraFaresAlertState extends State<ExtraFaresAlert> {
                 Row(
                   children: [
                     _buildFareField(label: "COMPANY PRICE", controller: dashBoardCntrl.companyPriceController),
-                    const SizedBox(width: 8),
-                    _buildFareField(label: "RETURN COMPANY PRICE", controller: dashBoardCntrl.returnCompanyPriceController),
+                    if (!dashBoardCntrl.isEditingReturnBooking) ...[
+                      const SizedBox(width: 8),
+                      _buildFareField(label: "RETURN COMPANY PRICE", controller: dashBoardCntrl.returnCompanyPriceController),
+                    ],
                   ],
                 ),
                 SizedBox(height: 10),
                 Visibility(
-                  visible: (dashBoardCntrl.selectJourneyTypeValue?.id == 3) ||
-                      (dashBoardCntrl.selectJourneyTypeValue?.journeyType?.toUpperCase().trim() == 'R/N') ||
-                      (dashBoardCntrl.selectJourneyTypeValue?.journeyType?.toUpperCase().trim() == 'RETURN') ||
-                      (dashBoardCntrl.jourValue == 'R/N') ||
-                      (dashBoardCntrl.returnTrip.value == true),
+                  visible: !dashBoardCntrl.isEditingReturnBooking &&
+                      ((dashBoardCntrl.selectJourneyTypeValue?.id == 3) ||
+                          (dashBoardCntrl.selectJourneyTypeValue?.journeyType?.toUpperCase().trim() == 'R/N') ||
+                          (dashBoardCntrl.selectJourneyTypeValue?.journeyType?.toUpperCase().trim() == 'RETURN') ||
+                          (dashBoardCntrl.jourValue == 'R/N') ||
+                          (dashBoardCntrl.returnTrip.value == true)),
                   child: Column(
                     children: [
 
