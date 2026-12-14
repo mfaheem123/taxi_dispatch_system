@@ -98,6 +98,7 @@ class _ActionIcon extends StatelessWidget {
   const _ActionIcon({
     required this.icon,
     required this.tooltip,
+
     required this.onTap,
     this.badgeCount = 0,
   });
