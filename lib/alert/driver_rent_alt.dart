@@ -181,8 +181,10 @@ class DriverRentAlt {
                                                 size: iconSize,
                                                 color: Colors.black,
                                                 onPressed: () {
-                                                  Get.back();
-                                                  EmailDriverRentAlt.show();
+                                                  EmailDriverRentAlt.show(
+                                                    rentId: item.id,
+                                                    recipientEmail: item.driver?.email,
+                                                  );
                                                 }),
                                           ],
                                         ))),

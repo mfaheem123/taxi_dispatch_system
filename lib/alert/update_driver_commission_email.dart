@@ -1,17 +1,38 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get.dart';
 
 import '../component/alert_close_button.dart';
 import '../component/color.dart';
 import '../component/customButton.dart';
 import '../component/textStyle.dart';
 import '../component/text_field.dart';
+import '../view/drivers_view/controller/driver_controller.dart';
 
 class EmailDriverCommissionAlt {
-  static void show() {
-    final emailCtrl = TextEditingController();
+  static void show({int? commissionId, String? recipientEmail}) {
+    final controller = Get.isRegistered<DriverController>()
+        ? Get.find<DriverController>()
+        : Get.put(DriverController());
+    final loaded = controller.updateDriverCommissionByIdModel?.driverCommission;
+    final directEmail = recipientEmail?.trim() ?? "";
+    final cachedEmail = (commissionId == null || loaded?.id == commissionId)
+        ? (loaded?.driver?.email?.trim() ?? "")
+        : "";
+    final driverEmail = directEmail.isNotEmpty ? directEmail : cachedEmail;
+    final emailCtrl = TextEditingController(
+      text: driverEmail.isNotEmpty ? driverEmail.toUpperCase() : "ABC@ABC.COM",
+    );
+
+    if (driverEmail.isEmpty && commissionId != null) {
+      controller
+          .getDriverEmailById(id: commissionId, isCommission: true)
+          .then((fetchedEmail) {
+        if (fetchedEmail.isNotEmpty &&
+            (emailCtrl.text.isEmpty || emailCtrl.text == "ABC@ABC.COM")) {
+          emailCtrl.text = fetchedEmail.toUpperCase();
+        }
+      });
+    }
 
     Get.dialog(
       Dialog(
@@ -103,9 +124,16 @@ class EmailDriverCommissionAlt {
                             fontSize: 13,
                             color: Colors.white,
                             fontWeight: FontWeight.bold),
-                        onTap: () {
-                          print("Email sent to: ${emailCtrl.text}");
-                          Get.back();
+                        onTap: () async {
+                          if (controller.isLoadingEmail) return;
+                          final sent = await controller.sendDriverEmail(
+                            recipientEmail: emailCtrl.text,
+                            isCommission: true,
+                            id: commissionId,
+                          );
+                          if (sent) {
+                            Get.back();
+                          }
                         }),
                   ],
                 ),

@@ -187,7 +187,10 @@ class DriverCommissionAlt {
                                                 color: Colors.black,
                                                 onPressed: () {
                                                   // Get.back();
-                                                  EmailDriverCommissionAlt.show();
+                                                  EmailDriverCommissionAlt.show(
+                                                    commissionId: item.id,
+                                                    recipientEmail: item.driver?.email,
+                                                  );
                                                 }),
                                           ],
                                         ))),

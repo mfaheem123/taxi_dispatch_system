@@ -1,17 +1,38 @@
 import 'package:dashboard_new1/component/textStyle.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get.dart';
 
 import '../component/alert_close_button.dart';
 import '../component/color.dart';
 import '../component/customButton.dart';
 import '../component/text_field.dart';
+import '../view/drivers_view/controller/driver_controller.dart';
 
 class EmailDriverRentAlt {
-  static void show() {
-    final emailCtrl = TextEditingController();
+  static void show({int? rentId, String? recipientEmail}) {
+    final controller = Get.isRegistered<DriverController>()
+        ? Get.find<DriverController>()
+        : Get.put(DriverController());
+    final loaded = controller.updateDriverRentByIdModel?.driverRent;
+    final directEmail = recipientEmail?.trim() ?? "";
+    final cachedEmail = (rentId == null || loaded?.id == rentId)
+        ? (loaded?.driver?.email?.trim() ?? "")
+        : "";
+    final driverEmail = directEmail.isNotEmpty ? directEmail : cachedEmail;
+    final emailCtrl = TextEditingController(
+      text: driverEmail.isNotEmpty ? driverEmail.toUpperCase() : "ABC@ABC.COM",
+    );
+
+    if (driverEmail.isEmpty && rentId != null) {
+      controller
+          .getDriverEmailById(id: rentId, isCommission: false)
+          .then((fetchedEmail) {
+        if (fetchedEmail.isNotEmpty &&
+            (emailCtrl.text.isEmpty || emailCtrl.text == "ABC@ABC.COM")) {
+          emailCtrl.text = fetchedEmail.toUpperCase();
+        }
+      });
+    }
 
     Get.dialog(
       Dialog(
@@ -101,9 +122,16 @@ class EmailDriverRentAlt {
                             fontSize: 13,
                             color: Colors.white,
                             fontWeight: FontWeight.bold),
-                        onTap: () {
-                          print("Email sent to: ${emailCtrl.text}");
-                          Get.back();
+                        onTap: () async {
+                          if (controller.isLoadingEmail) return;
+                          final sent = await controller.sendDriverEmail(
+                            recipientEmail: emailCtrl.text,
+                            isCommission: false,
+                            id: rentId,
+                          );
+                          if (sent) {
+                            Get.back();
+                          }
                         }),
                   ],
                 ),

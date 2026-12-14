@@ -1,3 +1,4 @@
+import 'package:dashboard_new1/Model/selected_dropdown.dart';
 import 'package:dashboard_new1/component/customButton.dart';
 import 'package:dashboard_new1/component/dropdown_button.dart';
 import 'package:dashboard_new1/view/administration/model/list_subsDiary.dart';
@@ -26,12 +27,29 @@ class _BulkDriverCommissionState extends State<BulkDriverCommission> {
       ? Get.find<DriverController>()
       : Get.put(DriverController());
 
+  static SelectedDropdown? _activeChip;
+
   @override
   void initState() {
     super.initState();
     shortCutKeyValue.value = "bulkDriverCommission";
-    controller.getSubsidiary();
-    controller.clearBulkCommission();
+    final dash = Get.isRegistered<DashboardController>()
+        ? Get.find<DashboardController>()
+        : null;
+    SelectedDropdown? currentChip;
+    for (final item in dash?.selectedMenuItems ?? <SelectedDropdown>[]) {
+      if (item.title == "BULK DRIVER COMMISSION") {
+        currentChip = item;
+        break;
+      }
+    }
+    if (!identical(_activeChip, currentChip)) {
+      controller.clearBulkCommission();
+      _activeChip = currentChip;
+    }
+    if (controller.subsDiaryModel == null) {
+      controller.getSubsidiary();
+    }
   }
 
   int selectedRowIndex = 0;

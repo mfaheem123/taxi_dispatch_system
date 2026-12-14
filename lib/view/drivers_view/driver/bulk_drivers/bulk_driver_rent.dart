@@ -1,3 +1,4 @@
+import 'package:dashboard_new1/Model/selected_dropdown.dart';
 import 'package:dashboard_new1/view/page_scroller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -28,12 +29,29 @@ class _BulkDriverRentState extends State<BulkDriverRent> {
 
   String? selectSub = "SELECT SUBSIDIARY";
 
+  static SelectedDropdown? _activeChip;
+
   @override
   void initState() {
     super.initState();
     shortCutKeyValue.value = "bulkDriverRent";
-    controller.getSubsidiary();
-    controller.clearBulkRent();
+    final dash = Get.isRegistered<DashboardController>()
+        ? Get.find<DashboardController>()
+        : null;
+    SelectedDropdown? currentChip;
+    for (final item in dash?.selectedMenuItems ?? <SelectedDropdown>[]) {
+      if (item.title == "BULK DRIVER RENT") {
+        currentChip = item;
+        break;
+      }
+    }
+    if (!identical(_activeChip, currentChip)) {
+      controller.clearBulkRent();
+      _activeChip = currentChip;
+    }
+    if (controller.subsDiaryModel == null) {
+      controller.getSubsidiary();
+    }
   }
 
   int selectedRowIndex = 0;
