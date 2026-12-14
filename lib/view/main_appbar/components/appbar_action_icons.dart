@@ -65,7 +65,7 @@ class AppbarActionIcons extends StatelessWidget {
             icon: Icons.call_outlined,
             tooltip: 'Phone',
             onTap: () {
-
+              //
               // if (Get.isRegistered<DashboardController>()) {
               //   final dash = Get.find<DashboardController>();
               //   dash.menuBarRefresh(
@@ -98,7 +98,6 @@ class _ActionIcon extends StatelessWidget {
   const _ActionIcon({
     required this.icon,
     required this.tooltip,
-
     required this.onTap,
     this.badgeCount = 0,
   });
