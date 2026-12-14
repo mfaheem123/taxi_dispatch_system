@@ -1,5 +1,7 @@
 import 'package:bot_toast/bot_toast.dart';
+import 'package:dashboard_new1/Model/selected_dropdown.dart';
 import 'package:dashboard_new1/alert/search_booking.dart';
+import 'package:dashboard_new1/view/dashboard_view/Controller/dashboard_controller.dart';
 import 'package:dashboard_new1/view/page_scroller.dart';
 import 'package:dashboard_new1/view/reports/pco_view/pco_view_screen.dart';
 import 'package:flutter/material.dart';
@@ -32,10 +34,28 @@ class _PcoScreenState extends State<PcoScreen> {
       : Get.put(ReportController());
 
   final FocusNode _firstFocusNode = FocusNode();
+  static SelectedDropdown? _activeChip;
 
   @override
   void initState() {
     super.initState();
+    final dash = Get.isRegistered<DashboardController>()
+        ? Get.find<DashboardController>()
+        : null;
+    SelectedDropdown? currentChip;
+    for (final item in dash?.selectedMenuItems ?? <SelectedDropdown>[]) {
+      if (item.title == "PCO") {
+        currentChip = item;
+        break;
+      }
+    }
+    if (!identical(_activeChip, currentChip)) {
+      controller.clearPcoData();
+      controller.getSubsidiary();
+      _activeChip = currentChip;
+    } else if (controller.subsDiaryModel == null) {
+      controller.getSubsidiary();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _firstFocusNode.requestFocus();
@@ -52,10 +72,7 @@ class _PcoScreenState extends State<PcoScreen> {
   @override
   Widget build(BuildContext context) {
     return PageScrollWrapper(
-      child: GetBuilder<ReportController>(initState: (state) {
-        controller.clearPcoData();
-        controller.getSubsidiary();
-      }, builder: (controller) {
+      child: GetBuilder<ReportController>(builder: (controller) {
         return LayoutBuilder(builder: (context, constraints) {
           final double maxWidth = constraints.maxWidth;
           final bool isMobile = maxWidth < 600;

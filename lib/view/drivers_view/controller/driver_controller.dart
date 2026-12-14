@@ -2339,36 +2339,20 @@ class DriverController extends GetxController {
     if (selectedId != null) {
       await getDriverCommissionData(selectedId: selectedId);
     }
-    if (updateDriverCommissionByIdModel == null) {
-      print("Error: No data available for PDF");
+    final mainData = updateDriverCommissionByIdModel?.driverCommission;
+    if (mainData == null) {
+      BotToast.showText(text: "NO COMMISSION DATA FOUND TO EXPORT.");
       return;
-    }
-    if (listDriverCommission == null) {
-      await getCreateDriverCommission();
     }
     if (subsDiaryModel == null) {
       await getSubsidiary();
     }
-    final pdf = pw.Document();
-    final items = updateDriverCommissionByIdModel
-            ?.driverCommission?.driverCommissionLineitems ??
-        [];
 
-    final currentDriverId =
-        updateDriverCommissionByIdModel?.driverCommission?.driver?.id;
-    final selectedDriverData = listDriverCommission?.drivers?.firstWhere(
-      (d) => d.id == currentDriverId,
-      orElse: () {
-        return CreateDriverCommission();
-      },
-    );
-
-    final driver = updateDriverCommissionByIdModel?.driverCommission?.driver;
-    final subId = driver?.subsidiaryId;
+    final subId = mainData.driver?.subsidiaryId;
     Subsidiaries? matchedSubsidiary;
     if (subId != null && subsDiaryModel?.subsidiaries != null) {
-      matchedSubsidiary = subsDiaryModel!.subsidiaries!
-          .firstWhereOrNull((s) => s.id == subId);
+      matchedSubsidiary =
+          subsDiaryModel!.subsidiaries!.firstWhereOrNull((s) => s.id == subId);
     }
     final subsidiaryData = matchedSubsidiary ??
         selectedSubsidiary ??
@@ -2376,188 +2360,14 @@ class DriverController extends GetxController {
             ? subsDiaryModel!.subsidiaries!.first
             : null);
 
-    final primaryColor = PdfColor.fromInt(DynamicColors.primaryClr.value);
-
-    pdf.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4.landscape.copyWith(
-            marginLeft: 20, marginRight: 20, marginTop: 20, marginBottom: 20),
-        build: (pw.Context context) {
-          return [
-            pw.Center(
-              child: pw.Column(children: [
-                pw.SizedBox(height: 50),
-                pw.Text("DRIVER COMMISSION",
-                    style: pw.TextStyle(
-                        fontSize: 22, fontWeight: pw.FontWeight.bold)),
-              ]),
-            ),
-            pw.SizedBox(height: 20),
-
-            // 2. Info Row (From/To)
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                _buildInfoColumn(
-                    "FROM",
-                    [
-                      "EMAIL: ${(subsidiaryData?.email ?? "").toUpperCase()}",
-                      "MOBILE: ${subsidiaryData?.emergencyContactNumber ?? ""}",
-                      "TELEPHONE: ${subsidiaryData?.telephoneNumber ?? ""}",
-                      "",
-                      "PERIOD: ($updateFilterFromDate - $updateFilterToDate)",
-                    ],
-                    primaryColor),
-                _buildInfoColumn(
-                    "TO",
-                    [
-                      "DRIVER: (${updateDriverCommissionByIdModel?.driverCommission?.driver?.username ?? ""})",
-                      "${(updateDriverCommissionByIdModel?.driverCommission?.driver?.name ?? "").toUpperCase()}",
-                      "DATE: $updateTransactionDateController",
-                      "COMMISSION: ${updateDriverCommissionByIdModel?.driverCommission?.driver?.driverCommission ?? ""}%",
-                    ],
-                    primaryColor,
-                    alignEnd: true),
-              ],
-            ),
-            pw.SizedBox(height: 10),
-
-            // 3. Table
-            pw.TableHelper.fromTextArray(
-              headerStyle: pw.TextStyle(
-                  color: PdfColors.white,
-                  fontWeight: pw.FontWeight.bold,
-                  fontSize: 7),
-              headerDecoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(DynamicColors.primaryClr.value)),
-              cellStyle: const pw.TextStyle(fontSize: 7),
-              cellPadding:
-                  const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-              cellAlignment: pw.Alignment.center,
-              headerAlignment: pw.Alignment.center,
-              columnWidths: {
-                0: const pw.FixedColumnWidth(45), // REF
-                1: const pw.FixedColumnWidth(40), // D/T
-                2: const pw.FixedColumnWidth(110), // PICKUP
-                3: const pw.FixedColumnWidth(110), // DROPOFF
-                14: const pw.FixedColumnWidth(30), // COMM
-                15: const pw.FixedColumnWidth(40), // TOTAL
-              },
-              border: pw.TableBorder.all(color: PdfColors.black, width: 0.5),
-              headers: [
-                'REF#',
-                'D/T',
-                'PICKUP',
-                'DROPOFF',
-                'VEH',
-                'ACC',
-                'J/T',
-                'P/T',
-                'FARE',
-                'PC',
-                'WC',
-                'EDC',
-                'CC',
-                'W/COMM',
-                'COMM',
-                'TOTAL'
-              ],
-              data: items.map((item) {
-                final b = item.booking;
-                return [
-                  b?.referenceNumber ?? "",
-                  "${b?.pickupDate}\n${b?.pickupTime}",
-                  (b?.pickup ?? "").toUpperCase(),
-                  (b?.dropoff ?? "").toUpperCase(),
-                  (b?.vehicleType?.name ?? "").toUpperCase(),
-                  (b?.account?.name ?? "").toUpperCase(),
-                  (b?.journeyType?.journeyType ?? "").toUpperCase(),
-                  (b?.paymentType?.name ?? "").toUpperCase(),
-                  "£${b?.fares ?? '0'}",
-                  "£${b?.parkingCharges ?? '0'}",
-                  "£${b?.waitingCharges ?? '0'}",
-                  "£${b?.extraDropCharges ?? '0'}",
-                  "£${b?.congestionCharges ?? '0'}",
-                  "£${calculateWithoutCommission(b)}",
-                  "£${calculateFinalDriverComm(b)}",
-                  "£${calculateBookingTotalCharges(b)}",
-                  // "£${b?.totalCharges ?? '0'}",
-                ];
-              }).toList(),
-            ),
-            pw.Table(
-              border: pw.TableBorder(
-                left: const pw.BorderSide(color: PdfColors.black, width: 0.5),
-                right: const pw.BorderSide(color: PdfColors.black, width: 0.5),
-                bottom: const pw.BorderSide(color: PdfColors.black, width: 0.5),
-                verticalInside:
-                    const pw.BorderSide(color: PdfColors.black, width: 0.5),
-                horizontalInside:
-                    const pw.BorderSide(color: PdfColors.black, width: 0.5),
-              ),
-              columnWidths: {
-                0: const pw.FlexColumnWidth(1),
-                1: const pw.FixedColumnWidth(52),
-              },
-              children: [
-                _buildFooterRow("CASH TOTAL", updateCashTotalValue),
-                _buildFooterRow("TOTAL", updateGrandTotalVar),
-                _buildFooterRow(
-                    "ACCOUNT W/COMM TOTAL", updateAccountFareTotalVar),
-                _buildFooterRow("ACCOUNT WO/COMM TOTAL", updateAccountWOCmmVar),
-                _buildFooterRow(
-                    "PARKING/CONGESTION TOTAL", updateParkingCongestionVar),
-                _buildFooterRow("COMMISSION TOTAL", updateTotalCommissionVar),
-                _buildFooterRow("OWED", updateOwedVar),
-              ],
-            ),
-          ];
-        },
-      ),
+    final String finalHtml = _buildDriverCommissionHtml(
+      mainData: mainData,
+      subsidiaryData: subsidiaryData,
+      isLive: selectedId == null,
     );
-
-    final bytes = await pdf.save();
-    await Printing.sharePdf(bytes: bytes, filename: 'Driver_Commission.pdf');
-  }
-
-  pw.Widget _buildInfoColumn(String label, List<String> lines, PdfColor accent,
-      {bool alignEnd = false}) {
-    return pw.Column(
-      crossAxisAlignment:
-          alignEnd ? pw.CrossAxisAlignment.end : pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(label,
-            style: pw.TextStyle(
-                fontWeight: pw.FontWeight.bold, fontSize: 10, color: accent)),
-        ...lines.map((line) {
-          return line.isEmpty
-              ? pw.SizedBox(height: 10)
-              : pw.Text(line, style: const pw.TextStyle(fontSize: 8));
-        }),
-      ],
-    );
-  }
-
-  pw.TableRow _buildFooterRow(String label, double value,
-      {bool isBold = false}) {
-    return pw.TableRow(
-      children: [
-        pw.Container(
-          alignment: pw.Alignment.centerRight,
-          padding: const pw.EdgeInsets.only(right: 5, top: 2, bottom: 2),
-          child: pw.Text(label,
-              style: pw.TextStyle(
-                  fontSize: 7, fontWeight: isBold ? pw.FontWeight.bold : null)),
-        ),
-        pw.Container(
-          alignment: pw.Alignment.center,
-          padding: const pw.EdgeInsets.symmetric(vertical: 2),
-          child: pw.Text("£${value.toStringAsFixed(2)}",
-              style: pw.TextStyle(
-                  fontSize: 7, fontWeight: isBold ? pw.FontWeight.bold : null)),
-        ),
-      ],
+    _downloadHtmlFile(
+      finalHtml,
+      "Driver_Commission_Report.html",
     );
   }
 
@@ -3248,213 +3058,50 @@ class DriverController extends GetxController {
     if (selectedId != null) {
       await getDriverRentData(selectedId: selectedId);
     }
-    if (updateDriverRentByIdModel == null) {
-      print("Error: No data available for PDF");
+    final mainData = updateDriverRentByIdModel?.driverRent;
+    if (mainData == null) {
+      BotToast.showText(text: "NO RENT DATA FOUND TO EXPORT.");
       return;
-    }
-    if (driverRentModel == null) {
-      await getDriver();
     }
     if (subsDiaryModel == null) {
       await getSubsidiary();
     }
-    final pdf = pw.Document();
-    final items = updateDriverRentByIdModel
-        ?.driverRent?.driverRentLineitems ??
-        [];
 
-    final currentDriverId =
-        updateDriverRentByIdModel?.driverRent?.driver?.id;
-    final selectedDriverData = driverRentModel?.drivers?.firstWhere(
-          (d) => d.id == currentDriverId,
-      orElse: () {
-        return CreateDriverRent();
-      },
-    );
-
-    final rentDriver = updateDriverRentByIdModel?.driverRent?.driver;
-    final rentSubId = rentDriver?.subsidiaryId;
-    Subsidiaries? matchedRentSubsidiary;
-    if (rentSubId != null && subsDiaryModel?.subsidiaries != null) {
-      matchedRentSubsidiary = subsDiaryModel!.subsidiaries!
-          .firstWhereOrNull((s) => s.id == rentSubId);
+    final subId = mainData.driver?.subsidiaryId;
+    Subsidiaries? matchedSubsidiary;
+    if (subId != null && subsDiaryModel?.subsidiaries != null) {
+      matchedSubsidiary =
+          subsDiaryModel!.subsidiaries!.firstWhereOrNull((s) => s.id == subId);
     }
-    final subsidiaryData = matchedRentSubsidiary ??
+    final subsidiaryData = matchedSubsidiary ??
         selectedSubsidiary ??
         (subsDiaryModel?.subsidiaries?.isNotEmpty ?? false
             ? subsDiaryModel!.subsidiaries!.first
             : null);
 
-    final primaryColor = PdfColor.fromInt(DynamicColors.primaryClr.value);
-
-    pdf.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4.landscape.copyWith(
-            marginLeft: 20, marginRight: 20, marginTop: 20, marginBottom: 20),
-        build: (pw.Context context) {
-          return [
-            pw.Center(
-              child: pw.Column(children: [
-                pw.SizedBox(height: 50),
-                pw.Text("DRIVER RENT",
-                    style: pw.TextStyle(
-                        fontSize: 22, fontWeight: pw.FontWeight.bold)),
-              ]),
-            ),
-            pw.SizedBox(height: 20),
-
-            // 2. Info Row (From/To)
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                _buildInfoRentColumn(
-                    "FROM",
-                    [
-                      "EMAIL: ${(subsidiaryData?.email ?? "").toUpperCase()}",
-                      "MOBILE: ${subsidiaryData?.emergencyContactNumber ?? ""}",
-                      "TELEPHONE: ${subsidiaryData?.telephoneNumber ?? ""}",
-                      "",
-                      "PERIOD: ($updateRentFilterFromDate - $updateRentFilterToDate)",
-                    ],
-                    primaryColor),
-                _buildInfoRentColumn(
-                    "TO",
-                    [
-                      "DRIVER: (${updateDriverRentByIdModel?.driverRent?.driver?.username ?? ""})",
-                      "${(updateDriverRentByIdModel?.driverRent?.driver?.name ?? "").toUpperCase()}",
-                      "DATE: ${rentTransactionDateController.toString().split("T").first.split(" ").first}",
-                      "COMMISSION: ${updateDriverRentByIdModel?.driverRent?.driver?.driverCommission ?? ""}%",
-                    ],
-                    primaryColor,
-                    alignEnd: true),
-              ],
-            ),
-            pw.SizedBox(height: 10),
-
-            // 3. Table
-            pw.TableHelper.fromTextArray(
-              headerStyle: pw.TextStyle(
-                  color: PdfColors.white,
-                  fontWeight: pw.FontWeight.bold,
-                  fontSize: 7),
-              headerDecoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(DynamicColors.primaryClr.value)),
-              cellStyle: const pw.TextStyle(fontSize: 7),
-              cellPadding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-              cellAlignment: pw.Alignment.center,
-              headerAlignment: pw.Alignment.center,
-              columnWidths: {
-                0: const pw.FixedColumnWidth(45), // REF
-                1: const pw.FixedColumnWidth(40), // D/T
-                2: const pw.FixedColumnWidth(110), // PICKUP
-                3: const pw.FixedColumnWidth(110), // DROPOFF
-                14: const pw.FixedColumnWidth(30),
-                15: const pw.FixedColumnWidth(40), // TOTAL
-              },
-              border: pw.TableBorder.all(color: PdfColors.black, width: 0.5),
-              headers: [
-                'REF#',
-                'D/T',
-                'PICKUP',
-                'DROPOFF',
-                'VEH',
-                'ACC',
-                'J/T',
-                'P/T',
-                'FARE',
-                'PC',
-                'WC',
-                'EDC',
-                'CC',
-                'TOTAL'
-              ],
-              data: items.map((item) {
-                final b = item.booking;
-                return [
-                  b?.referenceNumber ?? "",
-                  "${b?.pickupDate}\n${b?.pickupTime}",
-                  (b?.pickup ?? "").toUpperCase(),
-                  (b?.dropoff ?? "").toUpperCase(),
-                  (b?.vehicleType?.name ?? "").toUpperCase(),
-                  (b?.account?.name ?? "").toUpperCase(),
-                  (b?.journeyType?.journeyType ?? "").toUpperCase(),
-                  (b?.paymentType?.name ?? "").toUpperCase(),
-                  "£${b?.fares ?? '0'}",
-                  "£${b?.parkingCharges ?? '0'}",
-                  "£${b?.waitingCharges ?? '0'}",
-                  "£${b?.extraDropCharges ?? '0'}",
-                  "£${b?.congestionCharges ?? '0'}",
-                  "£${calculateBookingTotalCharges(b)}",
-                  // "£${b?.totalCharges ?? '0'}",
-                ];
-              }).toList(),
-            ),
-            pw.Table(
-              border: pw.TableBorder(
-                left: const pw.BorderSide(color: PdfColors.black, width: 0.5),
-                right: const pw.BorderSide(color: PdfColors.black, width: 0.5),
-                bottom: const pw.BorderSide(color: PdfColors.black, width: 0.5),
-                verticalInside: const pw.BorderSide(color: PdfColors.black, width: 0.5),
-                horizontalInside: const pw.BorderSide(color: PdfColors.black, width: 0.5),
-              ),
-              columnWidths: {
-                0: const pw.FlexColumnWidth(1),
-                1: const pw.FixedColumnWidth(40),
-              },
-              children: [
-                _buildFooterRentRow("CASH TOTAL", updateCashTotal),
-                _buildFooterRentRow("TOTAL", updateGrandTotal),
-                _buildFooterRentRow("ACCOUNT TOTAL", updateAccountTotal),
-                _buildFooterRentRow("PARKING/CONGESTION TOTAL", updateParkingCongestion),
-                _buildFooterRentRow("RENT TOTAL", rTotal),
-                _buildFooterRentRow("OWED", updateOwed),
-              ],
-            ),
-          ];
-        },
-      ),
+    final String finalHtml = _buildDriverRentHtml(
+      mainData: mainData,
+      subsidiaryData: subsidiaryData,
+      isLive: selectedId == null,
     );
-
-    final bytes = await pdf.save();
-    await Printing.sharePdf(bytes: bytes, filename: 'Driver_Rent.pdf');
-  }
-
-  pw.Widget _buildInfoRentColumn(String label, List<String> lines, PdfColor accent,
-      {bool alignEnd = false}) {
-    return pw.Column(
-      crossAxisAlignment:
-      alignEnd ? pw.CrossAxisAlignment.end : pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(label,
-            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10, color: accent)),
-        ...lines.map((line) {
-          return line.isEmpty
-              ? pw.SizedBox(height: 10)
-              : pw.Text(line, style: const pw.TextStyle(fontSize: 8));
-        }),
-      ],
+    _downloadHtmlFile(
+      finalHtml,
+      "Driver_Rent_Report.html",
     );
   }
 
-  pw.TableRow _buildFooterRentRow(String label, double value,
-      {bool isBold = false}) {
-    return pw.TableRow(
-      children: [
-        pw.Container(
-          alignment: pw.Alignment.centerRight,
-          padding: const pw.EdgeInsets.only(right: 5, top: 2, bottom: 2),
-          child: pw.Text(label,
-              style: pw.TextStyle(fontSize: 7, fontWeight: isBold ? pw.FontWeight.bold : null)),
-        ),
-        pw.Container(
-          alignment: pw.Alignment.center,
-          padding: const pw.EdgeInsets.symmetric(vertical: 2),
-          child: pw.Text("£${value.toStringAsFixed(2)}",
-              style: pw.TextStyle(fontSize: 7, fontWeight: isBold ? pw.FontWeight.bold : null)),
-        ),
-      ],
-    );
+  void _downloadHtmlFile(String htmlContent, String filename) {
+    try {
+      final bytes = utf8.encode(htmlContent);
+      final blob = html.Blob([bytes], 'text/html');
+      final url = html.Url.createObjectUrlFromBlob(blob);
+      html.AnchorElement(href: url)
+        ..setAttribute("download", filename)
+        ..click();
+      html.Url.revokeObjectUrl(url);
+    } catch (e) {
+      print("Download Error: $e");
+    }
   }
 
   ///Download Excel
@@ -3522,6 +3169,448 @@ class DriverController extends GetxController {
       }
     } catch (e) {
       print("Excel Error: $e");
+    }
+  }
+
+  ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo Email functionality
+
+  bool isLoadingEmail = false;
+
+  String _formatHtmlDate(dynamic d) {
+    if (d == null) return "";
+    return d.toString().split('T').first.split(' ').first;
+  }
+
+  String _formatHtmlTime(String? t) {
+    if (t == null || t.isEmpty) return "";
+    final parts = t.split('.')[0].split(':');
+    return parts.length >= 2 ? "${parts[0]}:${parts[1]}" : t.split('.')[0];
+  }
+
+  String _buildDriverCommissionHtml({
+    required UpdateDriverCommission mainData,
+    Subsidiaries? subsidiaryData,
+    bool isLive = false,
+  }) {
+    final items = mainData.driverCommissionLineitems ?? [];
+    final commPct = double.tryParse(mainData.driver?.driverCommission?.toString() ?? '0') ?? 0.0;
+    double pVal(dynamic v) => double.tryParse(v?.toString() ?? '0') ?? 0.0;
+
+    String tableRows = "";
+    double cashTotal = 0.0;
+    double accountWComm = 0.0;
+    double accountWOComm = 0.0;
+    double parkingCongestion = 0.0;
+    double commissionTotal = 0.0;
+
+    for (var item in items) {
+      final b = item.booking;
+      if (b == null) continue;
+
+      double fare = pVal(b.fares);
+      double pc = pVal(b.parkingCharges);
+      double wc = pVal(b.waitingCharges);
+      double edc = pVal(b.extraDropCharges);
+      double cc = pVal(b.congestionCharges);
+      double wComm = fare + wc + edc;
+      bool hasComm = b.commission ?? true;
+      double comm = hasComm ? (commPct / 100) * wComm : 0.0;
+      double total = fare + pc + wc + edc + cc;
+
+      String pType = (b.paymentType?.name ?? "").trim().toLowerCase();
+      if (pType == "cash" && hasComm) cashTotal += wComm;
+      if (pType == "account") {
+        if (hasComm) {
+          accountWComm += fare;
+        } else {
+          accountWOComm += wComm;
+        }
+        parkingCongestion += pc + cc;
+      }
+      if (hasComm) commissionTotal += comm;
+
+      String cleanDate = _formatHtmlDate(b.pickupDate);
+      String cleanTime = _formatHtmlTime(b.pickupTime);
+
+      tableRows += """
+      <tr>
+        <td>${b.referenceNumber ?? ""}</td>
+        <td>$cleanDate<br>$cleanTime</td>
+        <td>${(b.pickup ?? "").toUpperCase()}</td>
+        <td>${(b.dropoff ?? "").toUpperCase()}</td>
+        <td>${(b.vehicleType?.name ?? "").toUpperCase()}</td>
+        <td>${(b.account?.name ?? "").toUpperCase()}</td>
+        <td>${(b.journeyType?.journeyType ?? "").toUpperCase()}</td>
+        <td>${(b.paymentType?.name ?? "").toUpperCase()}</td>
+        <td>£${fare.toStringAsFixed(2)}</td>
+        <td>£${pc.toStringAsFixed(2)}</td>
+        <td>£${wc.toStringAsFixed(2)}</td>
+        <td>£${edc.toStringAsFixed(2)}</td>
+        <td>£${cc.toStringAsFixed(2)}</td>
+        <td>£${wComm.toStringAsFixed(2)}</td>
+        <td>£${comm.toStringAsFixed(2)}</td>
+        <td>£${total.toStringAsFixed(2)}</td>
+      </tr>
+      """;
+    }
+
+    double grandTotal = isLive ? updateGrandTotalVar : (items.isEmpty ? pVal(mainData.jobsTotal) : cashTotal + accountWComm);
+    double finalCash = isLive ? updateCashTotalValue : (items.isEmpty ? pVal(mainData.cashJobsTotal) : cashTotal);
+    double finalAccWComm = isLive ? updateAccountFareTotalVar : (items.isEmpty ? pVal(mainData.accountJobsTotal) : accountWComm);
+    double finalAccWOComm = isLive ? updateAccountWOCmmVar : accountWOComm;
+    double finalPC = isLive ? updateParkingCongestionVar : parkingCongestion;
+    double finalComm = isLive ? updateTotalCommissionVar : (items.isEmpty ? pVal(mainData.commissionTotal) : commissionTotal);
+    double finalOwed = isLive ? updateOwedVar : (items.isEmpty ? pVal(mainData.owed) : (commissionTotal - accountWComm - parkingCongestion));
+
+    String fromDate = isLive && updateFilterFromDate.isNotEmpty ? updateFilterFromDate : _formatHtmlDate(mainData.fromDate);
+    String toDate = isLive && updateFilterToDate.isNotEmpty ? updateFilterToDate : _formatHtmlDate(mainData.toDate);
+    String txDate = isLive && updateTransactionDateController.isNotEmpty ? updateTransactionDateController : _formatHtmlDate(mainData.transactionDate);
+
+    return """
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+body { font-family: Arial; padding: 30px; font-size: 12px; }
+h2 { text-align: center; margin-bottom: 20px; }
+table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+th, td { border: 1px solid #ccc; padding: 6px; text-transform: uppercase; }
+th { background-color: #f2f2f2; }
+.right { text-align: right; }
+.no-border td { border: none; }
+.footer-note { font-size: 11px; text-align: right; margin-top: 30px; }
+p b { text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<h2>DRIVER COMMISSION</h2>
+
+<table class="no-border" width="100%" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-top: 0; margin-bottom: 20px;">
+  <tr>
+    <td valign="top" align="left" style="border: none; padding: 0 20px 0 0; text-align: left; vertical-align: top; text-transform: uppercase;">
+      <b>EMAIL:</b> ${(subsidiaryData?.email ?? "").toUpperCase()}<br>
+      <b>MOBILE:</b> ${subsidiaryData?.emergencyContactNumber ?? ""}<br>
+      <b>TELEPHONE:</b> ${subsidiaryData?.telephoneNumber ?? ""}
+    </td>
+    <td valign="top" align="right" style="border: none; padding: 0 0 0 20px; text-align: right; vertical-align: top; text-transform: uppercase;">
+      <table class="no-border" cellpadding="0" cellspacing="0" align="right" style="width: auto; margin: 0 0 0 auto; border-collapse: collapse;">
+        <tr>
+          <td style="border: none; padding: 0; text-align: left; text-transform: uppercase;">
+            <b>DRIVER:</b> (${mainData.driver?.username ?? ""})<br>
+            <b>NAME:</b> ${(mainData.driver?.name ?? "").toUpperCase()}<br>
+            <b>COMMISSION:</b> ${mainData.driver?.driverCommission ?? ""}%<br>
+            <b>DATE:</b> $txDate
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<p><b>PERIOD:</b> ($fromDate TO $toDate)</p>
+
+<table>
+<thead>
+<tr>
+  <th>REF#</th>
+  <th>D/T</th>
+  <th>PICKUP</th>
+  <th>DROPOFF</th>
+  <th>VEH</th>
+  <th>ACC</th>
+  <th>J/T</th>
+  <th>P/T</th>
+  <th>FARE</th>
+  <th>PC</th>
+  <th>WC</th>
+  <th>EDC</th>
+  <th>CC</th>
+  <th>W/COMM</th>
+  <th>COMM</th>
+  <th>TOTAL</th>
+</tr>
+</thead>
+<tbody>
+$tableRows
+<tr style="font-weight:bold;"><td colspan="15" class="right" style="text-align: right;">CASH TOTAL</td><td>£${finalCash.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="15" class="right" style="text-align: right;">TOTAL</td><td>£${grandTotal.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="15" class="right" style="text-align: right;">ACCOUNT W/COMM TOTAL</td><td>£${finalAccWComm.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="15" class="right" style="text-align: right;">ACCOUNT WO/COMM TOTAL</td><td>£${finalAccWOComm.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="15" class="right" style="text-align: right;">PARKING/CONGESTION TOTAL</td><td>£${finalPC.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="15" class="right" style="text-align: right;">COMMISSION TOTAL</td><td>£${finalComm.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="15" class="right" style="text-align: right;">OWED</td><td>£${finalOwed.toStringAsFixed(2)}</td></tr>
+</tbody>
+</table>
+
+</body>
+</html>
+""";
+  }
+
+  String _buildDriverRentHtml({
+    required dynamic mainData,
+    Subsidiaries? subsidiaryData,
+    bool isLive = false,
+  }) {
+    final List items = mainData.driverRentLineitems ?? [];
+    double pVal(dynamic v) => double.tryParse(v?.toString() ?? '0') ?? 0.0;
+
+    String tableRows = "";
+    double cashTotal = 0.0;
+    double accountTotal = 0.0;
+    double parkingCongestion = 0.0;
+
+    for (var item in items) {
+      final b = item.booking;
+      if (b == null) continue;
+
+      double fare = pVal(b.fares);
+      double pc = pVal(b.parkingCharges);
+      double wc = pVal(b.waitingCharges);
+      double edc = pVal(b.extraDropCharges);
+      double cc = pVal(b.congestionCharges);
+      double total = fare + pc + wc + edc + cc;
+      double net = total - (pc + cc);
+
+      String pType = (b.paymentType?.name ?? "").trim().toLowerCase();
+      if (pType == "cash") cashTotal += net;
+      if (pType == "account") accountTotal += net;
+      parkingCongestion += (pc + cc);
+
+      String cleanDate = _formatHtmlDate(b.pickupDate);
+      String cleanTime = _formatHtmlTime(b.pickupTime);
+
+      tableRows += """
+      <tr>
+        <td>${b.referenceNumber ?? ""}</td>
+        <td>$cleanDate<br>$cleanTime</td>
+        <td>${(b.pickup ?? "").toUpperCase()}</td>
+        <td>${(b.dropoff ?? "").toUpperCase()}</td>
+        <td>${(b.vehicleType?.name ?? "").toUpperCase()}</td>
+        <td>${(b.account?.name ?? "").toUpperCase()}</td>
+        <td>${(b.journeyType?.journeyType ?? "").toUpperCase()}</td>
+        <td>${(b.paymentType?.name ?? "").toUpperCase()}</td>
+        <td>£${fare.toStringAsFixed(2)}</td>
+        <td>£${pc.toStringAsFixed(2)}</td>
+        <td>£${wc.toStringAsFixed(2)}</td>
+        <td>£${edc.toStringAsFixed(2)}</td>
+        <td>£${cc.toStringAsFixed(2)}</td>
+        <td>£${total.toStringAsFixed(2)}</td>
+      </tr>
+      """;
+    }
+
+    double rentTotalVal = isLive
+        ? rTotal
+        : (mainData.rentTotal != null && mainData.rentTotal.toString().isNotEmpty
+            ? pVal(mainData.rentTotal)
+            : pVal(mainData.driver?.driverCommission));
+    double finalCash = isLive ? updateCashTotal : (items.isEmpty ? pVal(mainData.cashJobsTotal) : cashTotal);
+    double finalAcc = isLive ? updateAccountTotal : (items.isEmpty ? pVal(mainData.accountJobsTotal) : accountTotal);
+    double grandTotal = isLive ? updateGrandTotal : (items.isEmpty ? pVal(mainData.jobsTotal) : (cashTotal + accountTotal));
+    double finalPC = isLive ? updateParkingCongestion : parkingCongestion;
+    double finalOwed = isLive ? updateOwed : (items.isEmpty ? pVal(mainData.owed) : (grandTotal - rentTotalVal));
+
+    String fromDate = isLive && updateRentFilterFromDate.isNotEmpty ? updateRentFilterFromDate : _formatHtmlDate(mainData.fromDate);
+    String toDate = isLive && updateRentFilterToDate.isNotEmpty ? updateRentFilterToDate : _formatHtmlDate(mainData.toDate);
+    String txDate = isLive && rentTransactionDateController.isNotEmpty ? _formatHtmlDate(rentTransactionDateController) : _formatHtmlDate(mainData.transactionDate);
+
+    return """
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+body { font-family: Arial; padding: 30px; font-size: 12px; }
+h2 { text-align: center; margin-bottom: 20px; }
+table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+th, td { border: 1px solid #ccc; padding: 6px; text-transform: uppercase; }
+th { background-color: #f2f2f2; }
+.right { text-align: right; }
+.no-border td { border: none; }
+.footer-note { font-size: 11px; text-align: right; margin-top: 30px; }
+p b { text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<h2>DRIVER RENT</h2>
+
+<table class="no-border" width="100%" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-top: 0; margin-bottom: 20px;">
+  <tr>
+    <td valign="top" align="left" style="border: none; padding: 0 20px 0 0; text-align: left; vertical-align: top; text-transform: uppercase;">
+      <b>EMAIL:</b> ${(subsidiaryData?.email ?? "").toUpperCase()}<br>
+      <b>MOBILE:</b> ${subsidiaryData?.emergencyContactNumber ?? ""}<br>
+      <b>TELEPHONE:</b> ${subsidiaryData?.telephoneNumber ?? ""}
+    </td>
+    <td valign="top" align="right" style="border: none; padding: 0 0 0 20px; text-align: right; vertical-align: top; text-transform: uppercase;">
+      <table class="no-border" cellpadding="0" cellspacing="0" align="right" style="width: auto; margin: 0 0 0 auto; border-collapse: collapse;">
+        <tr>
+          <td style="border: none; padding: 0; text-align: left; text-transform: uppercase;">
+            <b>DRIVER:</b> (${mainData.driver?.username ?? ""})<br>
+            <b>NAME:</b> ${(mainData.driver?.name ?? "").toUpperCase()}<br>
+            <b>RENT:</b> £${rentTotalVal.toStringAsFixed(2)}<br>
+            <b>DATE:</b> $txDate
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<p><b>PERIOD:</b> ($fromDate TO $toDate)</p>
+
+<table>
+<thead>
+<tr>
+  <th>REF#</th>
+  <th>D/T</th>
+  <th>PICKUP</th>
+  <th>DROPOFF</th>
+  <th>VEH</th>
+  <th>ACC</th>
+  <th>J/T</th>
+  <th>P/T</th>
+  <th>FARE</th>
+  <th>PC</th>
+  <th>WC</th>
+  <th>EDC</th>
+  <th>CC</th>
+  <th>TOTAL</th>
+</tr>
+</thead>
+<tbody>
+$tableRows
+<tr style="font-weight:bold;"><td colspan="13" class="right" style="text-align: right;">CASH TOTAL</td><td>£${finalCash.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="13" class="right" style="text-align: right;">TOTAL</td><td>£${grandTotal.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="13" class="right" style="text-align: right;">ACCOUNT TOTAL</td><td>£${finalAcc.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="13" class="right" style="text-align: right;">PARKING/CONGESTION TOTAL</td><td>£${finalPC.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="13" class="right" style="text-align: right;">RENT TOTAL</td><td>£${rentTotalVal.toStringAsFixed(2)}</td></tr>
+<tr style="font-weight:bold;"><td colspan="13" class="right" style="text-align: right;">OWED</td><td>£${finalOwed.toStringAsFixed(2)}</td></tr>
+</tbody>
+</table>
+
+</body>
+</html>
+""";
+  }
+
+  Future<String> getDriverEmailById({
+    required int id,
+    required bool isCommission,
+  }) async {
+    final res = await Api().get(
+      isCommission ? "driver_commission/getbyid/$id" : "driver_rent/getbyid/$id",
+    );
+    if (res == null || res.statusCode != 200) return "";
+    if (isCommission) {
+      final parsed = UpdateDriverCommissionByIdModel.fromJson(res.data);
+      updateDriverCommissionByIdModel = parsed;
+      return parsed.driverCommission?.driver?.email?.trim() ?? "";
+    } else {
+      final parsed = DriverRentByIdModel.fromJson(res.data);
+      updateDriverRentByIdModel = parsed;
+      return parsed.driverRent?.driver?.email?.trim() ?? "";
+    }
+  }
+
+  Future<bool> sendDriverEmail({
+    required String recipientEmail,
+    required bool isCommission,
+    int? id,
+  }) async {
+    final cleanEmail = recipientEmail.trim();
+    if (cleanEmail.isEmpty) {
+      BotToast.showText(text: "PLEASE ENTER RECIPIENT EMAIL");
+      return false;
+    }
+
+    isLoadingEmail = true;
+    update();
+
+    try {
+      dynamic mainData;
+      if (isCommission) {
+        mainData = updateDriverCommissionByIdModel?.driverCommission;
+        if (id != null && mainData?.id != id) {
+          var res = await Api().get("driver_commission/getbyid/$id");
+          mainData = (res != null && res.statusCode == 200)
+              ? UpdateDriverCommissionByIdModel.fromJson(res.data).driverCommission
+              : null;
+        }
+      } else {
+        mainData = updateDriverRentByIdModel?.driverRent;
+        if (id != null && mainData?.id != id) {
+          var res = await Api().get("driver_rent/getbyid/$id");
+          mainData = (res != null && res.statusCode == 200)
+              ? DriverRentByIdModel.fromJson(res.data).driverRent
+              : null;
+        }
+      }
+
+      if (mainData == null) {
+        BotToast.showText(text: "NO DATA FOUND TO SEND");
+        return false;
+      }
+
+      if (subsDiaryModel == null && (subsDiaryModel?.subsidiaries?.isEmpty ?? true)) {
+        await getSubsidiary();
+      }
+      final subId = mainData.driver?.subsidiaryId;
+      Subsidiaries? matchedSub;
+      if (subId != null && subsDiaryModel?.subsidiaries != null) {
+        matchedSub = subsDiaryModel!.subsidiaries!.firstWhereOrNull((s) => s.id == subId);
+      }
+      final subsidiaryData = matchedSub ??
+          selectedSubsidiary ??
+          ((subsDiaryModel?.subsidiaries?.isNotEmpty ?? false)
+              ? subsDiaryModel!.subsidiaries!.first
+              : null);
+
+      final isLive = id == null;
+      final String htmlContent = isCommission
+          ? _buildDriverCommissionHtml(
+              mainData: mainData as UpdateDriverCommission,
+              subsidiaryData: subsidiaryData,
+              isLive: isLive,
+            )
+          : _buildDriverRentHtml(
+              mainData: mainData,
+              subsidiaryData: subsidiaryData,
+              isLive: isLive,
+            );
+
+      final formData = {
+        "subsidiary_id": subsidiaryData?.id,
+        "to": cleanEmail,
+        "subject":
+            "${isCommission ? 'DRIVER COMMISSION' : 'DRIVER RENT'} #${(mainData.transactionNumber ?? '').toString().toUpperCase()}",
+        "html": htmlContent,
+      };
+
+      var response = await Api().post(
+        formData,
+        "emails/send",
+        sendCompanyId: true,
+        auth: true,
+      );
+
+      if (response != null && response.statusCode == 200) {
+        BotToast.showText(text: "EMAIL SENT SUCCESSFULLY!");
+        return true;
+      } else {
+        BotToast.showText(text: "FAILED TO SEND EMAIL");
+        return false;
+      }
+    } catch (e) {
+      print("Send Driver Email Error: $e");
+      BotToast.showText(text: "SOMETHING WENT WRONG WHILE SENDING EMAIL");
+      return false;
+    } finally {
+      isLoadingEmail = false;
+      update();
     }
   }
 
