@@ -26,6 +26,7 @@ import 'controller.dart';
 import '../dashboard_view/widgets/via_location.dart';
 import '../locations_view/Model/location_types_zoneModel.dart' show ZoneObject;
 import '../locations_view/controller/locations_controller.dart';
+import '../payment/controller/payment_controller.dart';
 import '../page_scroller.dart';
 
 class MultiReservationScreen extends StatefulWidget {
@@ -65,6 +66,10 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
       Get.isRegistered<LocationController>()
           ? Get.find<LocationController>()
           : Get.put(LocationController());
+  final PaymentController _paymentController =
+      Get.isRegistered<PaymentController>()
+          ? Get.find<PaymentController>()
+          : Get.put(PaymentController());
 
   /// Zones list — same source as the PICKUP / DROP zone dropdowns on the
   /// dashboard form.
@@ -194,8 +199,8 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
 
   /// SAVE: applies the form's pickup / dropoff (with lat/lng), date and time
   /// to every booking ticked in the left table. Clears the ticks on success.
-  Future<void> _saveSelectedReservations() async {
-    if (_bookingController.multiReservationsSaving.value) return;
+  Future<bool> _saveSelectedReservations({String? stripeCustomerId}) async {
+    if (_bookingController.multiReservationsSaving.value) return false;
     final rows = reservations;
     final ids = (selectedRowIndices.toList()..sort())
         .where((i) => i < rows.length)
@@ -207,6 +212,7 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
       time: _timeController.text,
       leadTime: _leadController.text,
       multiBookingId: widget.multiBookingId,
+      stripeCustomerId: stripeCustomerId,
     );
     if (ok && mounted) {
       setState(() {
@@ -214,6 +220,7 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
         isAllSelected = false;
       });
     }
+    return ok;
   }
 
   /// Loads a ticked booking into the form (addresses, lat/lng, vias, ...),
@@ -1678,6 +1685,22 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
+        if (controller.selectPaymentTypeValue?.name
+                ?.toUpperCase()
+                .contains('CREDIT') ==
+            true)
+          _alertIconBtn(
+            Icons.credit_card,
+            22.1,
+            () => _paymentController.openPaymentLinkAlert(
+              context,
+              controller,
+              requirePickupDropoff: false,
+              onSaveBooking: (stripeCustomerId) => _saveSelectedReservations(
+                stripeCustomerId: stripeCustomerId,
+              ),
+            ),
+          ),
         _alertIconBtn(
             Icons.settings_suggest,
             22.2,

@@ -66,6 +66,7 @@ import '../dashboard_view/widgets/fare_configuration.dart';
 import '../dashboard_view/widgets/via_location.dart';
 import '../locations_view/Model/location_types_zoneModel.dart' show ZoneObject;
 import '../locations_view/controller/locations_controller.dart';
+import '../payment/controller/payment_controller.dart';
 import 'receipt_details.dart';
 
 
@@ -353,6 +354,10 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
   final LocationController _controller = Get.isRegistered<LocationController>()
       ? Get.find<LocationController>()
       : Get.put(LocationController());
+  final PaymentController _paymentController =
+      Get.isRegistered<PaymentController>()
+          ? Get.find<PaymentController>()
+          : Get.put(PaymentController());
 
 
   @override
@@ -2359,7 +2364,9 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
     );
     final right = Row(mainAxisSize: MainAxisSize.min, children: [
       if (controller.selectPaymentTypeValue?.name?.toUpperCase().contains('CREDIT') == true)
-        _actionIconBtn(Icons.credit_card, tab: 34, onPressed: () {}),
+        _actionIconBtn(Icons.credit_card, tab: 34, onPressed: () {
+          _paymentController.openPaymentLinkAlert(context, controller);
+        }),
       _actionIconBtn(Icons.settings_suggest, tab: 35, onPressed: () {
         showDialog(
           context: context,

@@ -581,6 +581,7 @@ class BookingController extends GetxController{
     required String time,
     String leadTime = '',
     String? multiBookingId,
+    String? stripeCustomerId,
   }) async {
     final form = menuBarController;
     if (ids.isEmpty) {
@@ -752,6 +753,8 @@ class BookingController extends GetxController{
         'return_extra_drop_charges': t(form.extraDropChargesReturnController),
       if (t(form.meetGreetReturnController).isNotEmpty && form.selectJourneyTypeValue!.id == 3)
         'return_meet_and_greet': t(form.meetGreetReturnController),
+      if (stripeCustomerId != null && stripeCustomerId.trim().isNotEmpty)
+        'stripe_customer_id': stripeCustomerId.trim(),
     };
 
     print(formData);

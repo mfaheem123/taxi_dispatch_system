@@ -33,13 +33,18 @@ class PaymentController extends GetxController {
   }
 
   /// Validates booking fields sequentially in the required order and returns the
-   /// first error message, or `null` when all fields are valid.
-  String? validatePaymentFields(DashboardController dashboardController) {
-    if (dashboardController.pickupController.text.trim().isEmpty) {
-      return 'Please enter pickup';
-    }
-    if (dashboardController.dropOffController.text.trim().isEmpty) {
-      return 'Please enter dropoff';
+  /// first error message, or `null` when all fields are valid.
+  String? validatePaymentFields(
+    DashboardController dashboardController, {
+    bool requirePickupDropoff = true,
+  }) {
+    if (requirePickupDropoff) {
+      if (dashboardController.pickupController.text.trim().isEmpty) {
+        return 'Please enter pickup';
+      }
+      if (dashboardController.dropOffController.text.trim().isEmpty) {
+        return 'Please enter dropoff';
+      }
     }
     final bool hasEmail =
         dashboardController.emailController.text.trim().isNotEmpty;
@@ -58,9 +63,14 @@ class PaymentController extends GetxController {
   /// and opens [PaymentLinkAlert].
   Future<void> openPaymentLinkAlert(
     BuildContext context,
-    DashboardController dashboardController,
-  ) async {
-    final String? validationError = validatePaymentFields(dashboardController);
+    DashboardController dashboardController, {
+    bool requirePickupDropoff = true,
+    Future<bool> Function(String? stripeCustomerId)? onSaveBooking,
+  }) async {
+    final String? validationError = validatePaymentFields(
+      dashboardController,
+      requirePickupDropoff: requirePickupDropoff,
+    );
     if (validationError != null) {
       BotToast.showText(text: validationError);
       return;
@@ -116,11 +126,13 @@ class PaymentController extends GetxController {
                 dialogContext,
                 dashboardController,
                 url,
+                onSaveBooking: onSaveBooking,
               ),
               onSendEmail: () => sendEmailAndSaveBooking(
                 dialogContext,
                 dashboardController,
                 url,
+                onSaveBooking: onSaveBooking,
               ),
             ),
           );
@@ -162,13 +174,51 @@ class PaymentController extends GetxController {
     BotToast.showText(text: 'Payment link copied');
   }
 
-  /// Validates and saves the booking (same flow as SAVE [HOME] -> `bookings/add`),
-  /// then sends the payment link via `POST sms/send-sms`.
+  Future<bool> _saveBookingForPayment(
+    DashboardController dashboardController, {
+    Future<bool> Function(String? stripeCustomerId)? onSaveBooking,
+  }) async {
+    final String rawCustomerId = stripeCustomerId.value.trim();
+    final String? customerId = rawCustomerId.isNotEmpty ? rawCustomerId : null;
+
+    if (onSaveBooking != null) {
+      final bool saved = await onSaveBooking(customerId);
+      if (saved) stripeCustomerId.value = '';
+      return saved;
+    }
+
+    if (dashboardController.jourValue == 'R/N' &&
+        dashboardController.pickupTwoWayController.text.isEmpty &&
+        dashboardController.dropOffTwoWayController.text.isEmpty) {
+      BotToast.showText(text: 'Please chose waiting return');
+      return false;
+    }
+
+    final int? bookingId = (dashboardController.jobDetails == null ||
+            dashboardController.cliJobHit == true ||
+            dashboardController.isPickBooking == true)
+        ? null
+        : int.tryParse(dashboardController.jobDetails!.id ?? '');
+
+    final bool saved = await dashboardController.dashBoardApiValidation(
+      id: bookingId,
+      stripeCustomerId: customerId,
+    );
+    if (!saved) return false;
+
+    stripeCustomerId.value = '';
+    dashboardController.refreshPostAllFields();
+    return true;
+  }
+
+  /// Validates and saves the booking (same flow as SAVE [HOME] -> `bookings/add`,
+  /// or [onSaveBooking] when provided), then sends the payment link via `POST sms/send-sms`.
   Future<void> sendSmsAndSaveBooking(
     BuildContext dialogContext,
     DashboardController dashboardController,
-    String url,
-  ) async {
+    String url, {
+    Future<bool> Function(String? stripeCustomerId)? onSaveBooking,
+  }) async {
     if (isSendingSms.value) return;
 
     final String paymentLink = url.trim();
@@ -183,32 +233,14 @@ class PaymentController extends GetxController {
       return;
     }
 
-    if (dashboardController.jourValue == 'R/N' &&
-        dashboardController.pickupTwoWayController.text.isEmpty &&
-        dashboardController.dropOffTwoWayController.text.isEmpty) {
-      BotToast.showText(text: 'Please chose waiting return');
-      return;
-    }
-
     try {
       isSendingSms.value = true;
 
-      final int? bookingId = (dashboardController.jobDetails == null ||
-              dashboardController.cliJobHit == true ||
-              dashboardController.isPickBooking == true)
-          ? null
-          : int.tryParse(dashboardController.jobDetails!.id ?? '');
-
-      final String customerId = stripeCustomerId.value.trim();
-
-      final bool saved = await dashboardController.dashBoardApiValidation(
-        id: bookingId,
-        stripeCustomerId: customerId.isNotEmpty ? customerId : null,
+      final bool saved = await _saveBookingForPayment(
+        dashboardController,
+        onSaveBooking: onSaveBooking,
       );
       if (!saved) return;
-
-      stripeCustomerId.value = '';
-      dashboardController.refreshPostAllFields();
 
       final smsFormData = dio.FormData.fromMap({
         'mobile': jsonEncode([mobile]),
@@ -241,13 +273,14 @@ class PaymentController extends GetxController {
     }
   }
 
-  /// Validates and saves the booking (same flow as SAVE [HOME] -> `bookings/add`),
-  /// then sends the payment link via `POST emails/send`.
+  /// Validates and saves the booking (same flow as SAVE [HOME] -> `bookings/add`,
+  /// or [onSaveBooking] when provided), then sends the payment link via `POST emails/send`.
   Future<void> sendEmailAndSaveBooking(
     BuildContext dialogContext,
     DashboardController dashboardController,
-    String url,
-  ) async {
+    String url, {
+    Future<bool> Function(String? stripeCustomerId)? onSaveBooking,
+  }) async {
     if (isSendingEmail.value) return;
 
     final String paymentLink = url.trim();
@@ -262,32 +295,14 @@ class PaymentController extends GetxController {
       return;
     }
 
-    if (dashboardController.jourValue == 'R/N' &&
-        dashboardController.pickupTwoWayController.text.isEmpty &&
-        dashboardController.dropOffTwoWayController.text.isEmpty) {
-      BotToast.showText(text: 'Please chose waiting return');
-      return;
-    }
-
     try {
       isSendingEmail.value = true;
 
-      final int? bookingId = (dashboardController.jobDetails == null ||
-              dashboardController.cliJobHit == true ||
-              dashboardController.isPickBooking == true)
-          ? null
-          : int.tryParse(dashboardController.jobDetails!.id ?? '');
-
-      final String customerId = stripeCustomerId.value.trim();
-
-      final bool saved = await dashboardController.dashBoardApiValidation(
-        id: bookingId,
-        stripeCustomerId: customerId.isNotEmpty ? customerId : null,
+      final bool saved = await _saveBookingForPayment(
+        dashboardController,
+        onSaveBooking: onSaveBooking,
       );
       if (!saved) return;
-
-      stripeCustomerId.value = '';
-      dashboardController.refreshPostAllFields();
 
       var subsidiaryId = Employee.selectedEmployee?.subsidiaryId
           ?? Api().sp.read('userData')?['subsidiary_id']
