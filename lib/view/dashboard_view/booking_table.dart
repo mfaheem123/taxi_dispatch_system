@@ -1035,9 +1035,11 @@ class _BookingTableState extends State<BookingTable> {
                                         decoration: BoxDecoration(
                                           color: isSelected
                                               ? Colors.transparent
+                                              : ((item.dropoff ?? "").trim().toUpperCase() == "AS DIRECTED"
+                                              ? Colors.black
                                               : (item.airport?.dropoff?.locationType?.backgroundColor == null
                                               ? Colors.transparent
-                                              : Color(int.parse("0xFF${item.airport!.dropoff!.locationType!.backgroundColor}"))),
+                                              : Color(int.parse("0xFF${item.airport!.dropoff!.locationType!.backgroundColor}")))),
                                         ),
                                         child: Column(
                                           mainAxisAlignment: MainAxisAlignment.center,
@@ -1048,9 +1050,11 @@ class _BookingTableState extends State<BookingTable> {
                                               (item.dropoff ?? "-").toUpperCase(),
                                               style: mozillaTextRegularText(
                                                 fontSize: widthss / 140,
-                                                color: item.airport?.dropoff?.locationType?.foregroundColor == null
-                                                    ? DynamicColors.black
-                                                    : Color(int.parse("0xFF${item.airport!.dropoff!.locationType!.foregroundColor}")),
+                                                color: (item.dropoff ?? "").trim().toUpperCase() == "AS DIRECTED"
+                                                    ? Colors.white
+                                                    : (item.airport?.dropoff?.locationType?.foregroundColor == null
+                                                        ? DynamicColors.black
+                                                        : Color(int.parse("0xFF${item.airport!.dropoff!.locationType!.foregroundColor}"))),
                                               ),
                                               overflow: TextOverflow.ellipsis,
                                             ),

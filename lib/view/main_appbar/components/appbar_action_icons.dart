@@ -1,7 +1,11 @@
+import 'package:dashboard_new1/view/dashboard_view/Controller/dashboard_controller.dart';
+import 'package:dashboard_new1/view/dashboard_view/Controller/extionController.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../alert/cli_extention_alert.dart';
 import '../../../component/color.dart';
+import '../../dashboard_view/widgets/call_history_extention.dart';
 import '../menu/app_menu_item.dart';
 
 /// The icon row pinned to the right end of the web app bar — laid out like the
@@ -60,7 +64,16 @@ class AppbarActionIcons extends StatelessWidget {
           _ActionIcon(
             icon: Icons.call_outlined,
             tooltip: 'Phone',
-            onTap: () {},
+            onTap: () {
+
+              // if (Get.isRegistered<DashboardController>()) {
+              //   final dash = Get.find<DashboardController>();
+              //   dash.menuBarRefresh(
+              //     title: 'CALL LOGS',
+              //     pageName: const CallHistoryExtensionScreen(),
+              //   );
+              // }
+            },
           ),
           _ActionIcon(
             icon: Icons.notifications_outlined,

@@ -11,6 +11,7 @@ import 'package:dio/dio.dart' as dio;
 import '../../administration/controller/administration_controller.dart';
 import '../../administration/model/list_subsDiary.dart';
 import '../../drivers_view/model/driver_commission_payment_model.dart';
+import '../model/call_logs_by_status_model.dart';
 import '../model/call_recording_model.dart';
 import '../model/company_configuration_model.dart';
 import '../model/email_tracking_model.dart';
@@ -1166,6 +1167,8 @@ class SettingController extends GetxController {
   final TextEditingController callMobileController = TextEditingController();
 
   CallRecordingModel? callRecordingModel;
+  CallLogsByStatusModel? callLogsByStatusModel;
+  RxString selectedCallStatus = ''.obs;
   bool isCallLoading = false;
   bool isDateSelected = false;
 
@@ -1196,6 +1199,36 @@ class SettingController extends GetxController {
     if (response.statusCode == 200) {
       callRecordingModel = CallRecordingModel.fromJson(response.data);
       totalPages.value = callRecordingModel?.pagination?.totalPages ?? 1;
+    }
+    isCallLoading = false;
+    update();
+  }
+
+  getCallLogsByStatus() async {
+    isCallLoading = true;
+    update();
+
+    String fromDateStr = "${callFromDate.value.year}-${callFromDate.value.month.toString().padLeft(2, '0')}-${callFromDate.value.day.toString().padLeft(2, '0')}";
+    String toDateStr = "${callToDate.value.year}-${callToDate.value.month.toString().padLeft(2, '0')}-${callToDate.value.day.toString().padLeft(2, '0')}";
+
+    var response = await Api().get("calls/call-logs-by-status", sendCompanyId: true,
+        queryParameters: {
+          "page": currentPage.value,
+          "limit": limit,
+          if (isDateSelected) "from_date": fromDateStr,
+          if (isDateSelected) "to_date": toDateStr,
+          "start_time": callStartTimeController.text,
+          "end_time": callEndTimeController.text,
+          if (callMobileController.text.isNotEmpty)
+            "mobile": callMobileController.text,
+          if (selectedCallStatus.value.isNotEmpty)
+            "status": selectedCallStatus.value,
+        }
+    );
+
+    if (response.statusCode == 200) {
+      callLogsByStatusModel = CallLogsByStatusModel.fromJson(response.data);
+      totalPages.value = 1;
     }
     isCallLoading = false;
     update();
