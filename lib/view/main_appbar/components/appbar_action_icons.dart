@@ -65,14 +65,15 @@ class AppbarActionIcons extends StatelessWidget {
             icon: Icons.call_outlined,
             tooltip: 'Phone',
             onTap: () {
-              //
-              // if (Get.isRegistered<DashboardController>()) {
-              //   final dash = Get.find<DashboardController>();
-              //   dash.menuBarRefresh(
-              //     title: 'CALL LOGS',
-              //     pageName: const CallHistoryExtensionScreen(),
-              //   );
-              // }
+
+              if (Get.isRegistered<DashboardController>()) {
+                final dash = Get.find<DashboardController>();
+                dash.menuBarRefresh(
+                  title: 'CALL LOGS',
+                  pageName: const CallHistoryExtensionScreen(),
+                );
+              }
+
             },
           ),
           _ActionIcon(

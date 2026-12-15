@@ -2,7 +2,11 @@ import 'package:dashboard_new1/component/text_widget.dart';
 import 'package:dashboard_new1/view/dashboard_view/widgets/time_picker_widget.dart';
 import 'package:dashboard_new1/view/dashboard_view/widgets/user_info_widget.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import '../../../alert/search_booking.dart';
 import '../../../component/color.dart';
 import '../../../component/customButton.dart';
@@ -12,6 +16,10 @@ import '../../../component/textStyle.dart';
 import '../../../component/text_field.dart';
 import '../../page_scroller.dart';
 import '../../setting/controller/setting_controller.dart';
+import '../../setting/model/call_logs_by_status_model.dart';
+import 'callHistory_pdf.dart';
+
+
 
 /// ==========================================
 /// REUSABLE WIDGETS FOR CALL LOGS SCREEN
@@ -38,7 +46,7 @@ class CallLogHeaderWidget extends StatelessWidget {
           Text(
             "($totalCount)",
             style: mozillaTextSemiBoldText(
-                fontWeight: FontWeight.w800, fontSize: 23, color: Colors.green),
+                fontWeight: FontWeight.w800, fontSize: 23, color: DynamicColors.primaryClr),
           ),
         ],
       ),
@@ -129,6 +137,7 @@ class CallLogFilterToolbar extends StatelessWidget {
     required this.onSearch,
     required this.onClear,
     required this.onStatusFilter,
+    required this.onViewPdf,
   });
 
   final SettingController controller;
@@ -137,6 +146,7 @@ class CallLogFilterToolbar extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onClear;
   final Function(String status) onStatusFilter;
+  final VoidCallback onViewPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +254,7 @@ class CallLogFilterToolbar extends StatelessWidget {
                 title: "ALL",
                 isSelected: currentStatus.isEmpty,
                 onTap: () => onStatusFilter(''),
-                color: Colors.black87,
+                color: DynamicColors.primaryClr,
               ),
               const SizedBox(width: 6),
               _statusButton(
@@ -263,7 +273,7 @@ class CallLogFilterToolbar extends StatelessWidget {
             ],
           );
         }),
-        // View Button
+        // View Button -> Opens Call History PDF View
         CustomButton(
           height: 35,
           width: 70,
@@ -271,7 +281,7 @@ class CallLogFilterToolbar extends StatelessWidget {
           borderRadius: 4,
           btnText: "VIEW",
           fontSize: 14,
-          onTap: onSearch,
+          onTap: onViewPdf,
         ),
       ],
     );
@@ -368,6 +378,14 @@ class _CallHistoryExtensionScreenState extends State<CallHistoryExtensionScreen>
                         controller.selectedCallStatus.value = status;
                         controller.getCallLogsByStatus();
                       },
+                      onViewPdf: () {
+                        if (callLogs.isEmpty) {
+                          Get.snackbar("Call History PDF", "No call logs available to export.",
+                              backgroundColor: Colors.orange, colorText: Colors.white);
+                          return;
+                        }
+                        exportCallHistoryPdf(callLogs);
+                      },
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -430,7 +448,7 @@ class _CallHistoryExtensionScreenState extends State<CallHistoryExtensionScreen>
                                       child: CallLogActionButton(
                                       label: "PICK",
                                       icon: Icons.call_rounded,
-                                      color: Colors.green,
+                                      color: DynamicColors.primaryClr,
                                       onPressed: () {
                                         Get.snackbar(
                                           "Pick Call",
@@ -441,22 +459,14 @@ class _CallHistoryExtensionScreenState extends State<CallHistoryExtensionScreen>
                                         );
                                       },
                                     ),
-                                  ),
-                                ),
-                              ]);
-                            }).toList(),
+                                  )),
+                                ]);
+                              }).toList(),
+                            ),
                           ),
-                        ),
                   ),
                   const SizedBox(height: 15),
-                  PaginationWidget(
-                    currentPage: controller.currentPage.value,
-                    totalPages: controller.totalPages.value,
-                    onPageChange: (page) {
-                      controller.currentPage.value = page;
-                      controller.getCallLogsByStatus();
-                    },
-                  ),
+
                 ],
               ),
             );

@@ -1204,35 +1204,6 @@ class SettingController extends GetxController {
     update();
   }
 
-  getCallLogsByStatus() async {
-    isCallLoading = true;
-    update();
-
-    String fromDateStr = "${callFromDate.value.year}-${callFromDate.value.month.toString().padLeft(2, '0')}-${callFromDate.value.day.toString().padLeft(2, '0')}";
-    String toDateStr = "${callToDate.value.year}-${callToDate.value.month.toString().padLeft(2, '0')}-${callToDate.value.day.toString().padLeft(2, '0')}";
-
-    var response = await Api().get("calls/call-logs-by-status", sendCompanyId: true,
-        queryParameters: {
-          "page": currentPage.value,
-          "limit": limit,
-          if (isDateSelected) "from_date": fromDateStr,
-          if (isDateSelected) "to_date": toDateStr,
-          "start_time": callStartTimeController.text,
-          "end_time": callEndTimeController.text,
-          if (callMobileController.text.isNotEmpty)
-            "mobile": callMobileController.text,
-          if (selectedCallStatus.value.isNotEmpty)
-            "status": selectedCallStatus.value,
-        }
-    );
-
-    if (response.statusCode == 200) {
-      callLogsByStatusModel = CallLogsByStatusModel.fromJson(response.data);
-      totalPages.value = 1;
-    }
-    isCallLoading = false;
-    update();
-  }
 
   void onPageChange(int page) {
     currentPage.value = page;
@@ -1257,6 +1228,37 @@ class SettingController extends GetxController {
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo voip setting
 
 
+
+  ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo phone call logs
+
+
+  getCallLogsByStatus() async {
+    isCallLoading = true;
+    update();
+    String fromDateStr = "${callFromDate.value.year}-${callFromDate.value.month.toString().padLeft(2, '0')}-${callFromDate.value.day.toString().padLeft(2, '0')}";
+    String toDateStr = "${callToDate.value.year}-${callToDate.value.month.toString().padLeft(2, '0')}-${callToDate.value.day.toString().padLeft(2, '0')}";
+    var response = await Api().get("calls/call-logs-by-status", sendCompanyId: true,
+        queryParameters: {
+          // "page": currentPage.value,
+          // "limit": limit,
+          if (isDateSelected) "from": fromDateStr,
+          if (isDateSelected) "to": toDateStr,
+          "start_time": callStartTimeController.text,
+          "end_time": callEndTimeController.text,
+          if (callMobileController.text.isNotEmpty)
+            "mobile": callMobileController.text,
+          if (selectedCallStatus.value.isNotEmpty)
+            "status": selectedCallStatus.value,
+        }
+    );
+    if (response.statusCode == 200) {
+      callLogsByStatusModel = CallLogsByStatusModel.fromJson(response.data);
+    }
+    isCallLoading = false;
+    update();
+  }
+
+  ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo phone call logs
 
 
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo voip setting
