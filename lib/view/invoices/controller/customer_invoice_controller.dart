@@ -332,7 +332,7 @@ class CustomerInvoiceController extends GetxController {
 
     if (updateItems == null || updateItems.isEmpty) return 0.0;
     final list =
-    updateItems.map((e) => e.booking).where((b) => b != null).toList();
+        updateItems.map((e) => e.booking).where((b) => b != null).toList();
 
     return _calculateInvoiceListTotal(list, field);
   }
@@ -525,6 +525,24 @@ class CustomerInvoiceController extends GetxController {
     isPaid.value = !isPaid.value;
   }
 
+  Rxn<UpdateCustomerInvoice> updateInvoice = Rxn<UpdateCustomerInvoice>();
+  int? selectedUpdateInvoiceId;
+
+  RxString searchUpdateRef = ''.obs;
+  RxString searchUpdateDateTime = ''.obs;
+  RxString searchUpdatePickup = ''.obs;
+  RxString searchUpdateDropOff = ''.obs;
+  RxString searchUpdateVehicle = ''.obs;
+  RxString searchUpdateJourType = ''.obs;
+  RxString searchUpdatePaymentType = ''.obs;
+  RxString searchUpdateFare = ''.obs;
+  RxString searchUpdatePc = ''.obs;
+  RxString searchUpdateWc = ''.obs;
+  RxString searchUpdateEdc = ''.obs;
+  RxString searchUpdateMg = ''.obs;
+  RxString searchUpdateCc = ''.obs;
+  RxString searchUpdateTotal = ''.obs;
+
   CustomerInvoiceByIdModel? customerInvoiceByIdModel;
   bool isLoadingUpdate = false;
   SubsDiaryModel? subsDiaryModel;
@@ -550,57 +568,104 @@ class CustomerInvoiceController extends GetxController {
     update();
   }
 
-  getUpdateCustomerInvoice({selectedId}) async {
-    isLoadingUpdate = true;
-    update();
+  void _clearUpdateSearchQueries() {
+    searchUpdateRef.value = '';
+    searchUpdateDateTime.value = '';
+    searchUpdatePickup.value = '';
+    searchUpdateDropOff.value = '';
+    searchUpdateVehicle.value = '';
+    searchUpdateJourType.value = '';
+    searchUpdatePaymentType.value = '';
+    searchUpdateFare.value = '';
+    searchUpdatePc.value = '';
+    searchUpdateWc.value = '';
+    searchUpdateEdc.value = '';
+    searchUpdateMg.value = '';
+    searchUpdateCc.value = '';
+    searchUpdateTotal.value = '';
+  }
 
-    if (subsDiaryModel?.subsidiaries == null ||
-        subsDiaryModel!.subsidiaries!.isEmpty) {
-      await getSubsidiary();
+  getUpdateCustomerInvoice({selectedId, bool showLoading = true}) async {
+    if (selectedId != null) {
+      selectedUpdateInvoiceId = selectedId;
+      _clearUpdateSearchQueries();
     }
 
-    var response = await Api().get("customer-invoice/getbyid/$selectedId");
+    final invoiceId =
+        selectedId ?? selectedUpdateInvoiceId ?? customerInvoiceByIdModel?.customerInvoice?.id;
+    if (invoiceId == null) return;
 
-    if (response.statusCode == 200) {
-      customerInvoiceByIdModel =
-          CustomerInvoiceByIdModel.fromJson(response.data);
-      var data = customerInvoiceByIdModel?.customerInvoice;
+    if (showLoading) {
+      isLoadingUpdate = true;
+      update();
+    }
 
-      if (subsDiaryModel?.subsidiaries != null &&
-          subsDiaryModel!.subsidiaries!.isNotEmpty) {
-        selectedSubsidiary = subsDiaryModel!.subsidiaries!.first;
+    try {
+      if (subsDiaryModel?.subsidiaries == null ||
+          subsDiaryModel!.subsidiaries!.isEmpty) {
+        await getSubsidiary();
       }
 
-      isPaid.value = (data?.status?.toLowerCase() == "paid");
-      if (data?.customerInvoiceLineitems != null) {
-        for (var item in data!.customerInvoiceLineitems!) {
-          // recalculateRowTotal(item);
+      var response = await Api().get(
+        "customer-invoice/getbyid/$invoiceId",
+        queryParameters: {
+          "ref_number": searchUpdateRef.value.toLowerCase(),
+          "datetime": searchUpdateDateTime.value.toLowerCase(),
+          "pickup": searchUpdatePickup.value.toLowerCase(),
+          "dropoff": searchUpdateDropOff.value.toLowerCase(),
+          "vehicle": searchUpdateVehicle.value.toLowerCase(),
+          "journey_type": searchUpdateJourType.value.toLowerCase(),
+          "payment_type": searchUpdatePaymentType.value.toLowerCase(),
+          "fare": searchUpdateFare.value.toLowerCase(),
+          "parking_charges": searchUpdatePc.value.toLowerCase(),
+          "waiting_charges": searchUpdateWc.value.toLowerCase(),
+          "extra_drop_charges": searchUpdateEdc.value.toLowerCase(),
+          "meet_and_greet": searchUpdateMg.value.toLowerCase(),
+          "congestion_charges": searchUpdateCc.value.toLowerCase(),
+          "total_charges": searchUpdateTotal.value.toLowerCase(),
+        },
+      );
+
+      if (response != null && response.statusCode == 200) {
+        customerInvoiceByIdModel = CustomerInvoiceByIdModel.fromJson(response.data);
+        updateInvoice.value = customerInvoiceByIdModel?.customerInvoice;
+
+        var data = customerInvoiceByIdModel?.customerInvoice;
+
+        if (subsDiaryModel?.subsidiaries != null &&
+            subsDiaryModel!.subsidiaries!.isNotEmpty) {
+          selectedSubsidiary = subsDiaryModel!.subsidiaries!.first;
         }
-      }
-      // customerInvoiceDateController =
-      // "${data?.invoiceDate?.year}-${data?.invoiceDate?.month}-${data?.invoiceDate?.day}";
-      // customerInvoiceDueDateController =
-      // "${data?.invoiceDueDate?.year}-${data?.invoiceDueDate?.month}-${data?.invoiceDueDate?.day}";
-      if (data?.invoiceDate != null) {
-        customerInvoiceDateController =
-        "${data!.invoiceDate!.year}-${data.invoiceDate!.month.toString().padLeft(2, '0')}-${data.invoiceDate!.day.toString().padLeft(2, '0')}";
-      } else {
-        customerInvoiceDateController = "${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')}";
-      }
 
-      if (data?.invoiceDueDate != null) {
-        customerInvoiceDueDateController =
-        "${data!.invoiceDueDate!.year}-${data.invoiceDueDate!.month.toString().padLeft(2, '0')}-${data.invoiceDueDate!.day.toString().padLeft(2, '0')}";
-      } else {
-        customerInvoiceDueDateController = "${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')}";
+        isPaid.value = (data?.status?.toLowerCase() == "paid");
+        if (data?.invoiceDate != null) {
+          customerInvoiceDateController =
+              "${data!.invoiceDate!.year}-${data.invoiceDate!.month.toString().padLeft(2, '0')}-${data.invoiceDate!.day.toString().padLeft(2, '0')}";
+        } else {
+          customerInvoiceDateController =
+              "${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')}";
+        }
+
+        if (data?.invoiceDueDate != null) {
+          customerInvoiceDueDateController =
+              "${data!.invoiceDueDate!.year}-${data.invoiceDueDate!.month.toString().padLeft(2, '0')}-${data.invoiceDueDate!.day.toString().padLeft(2, '0')}";
+        } else {
+          customerInvoiceDueDateController =
+              "${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')}";
+        }
+        updateNameController.text = data?.customer?.name ?? "";
+        updateEmailController.text = data?.customer?.email ?? "";
+        updateMobileController.text = data?.customer?.mobile ?? "";
+        updateTelephoneController.text = data?.customer?.telephone ?? "";
       }
-      updateNameController.text = data?.customer?.name ?? "";
-      updateEmailController.text = data?.customer?.email ?? "";
-      updateMobileController.text = data?.customer?.mobile ?? "";
-      updateTelephoneController.text = data?.customer?.telephone ?? "";
+    } finally {
+      isLoadingUpdate = false;
+      update();
     }
-    isLoadingUpdate = false;
-    update();
+  }
+
+  void onSearchUpdateInvoice() {
+    getUpdateCustomerInvoice(showLoading: false);
   }
 
   /// Save Update customer Invoice
@@ -653,6 +718,9 @@ class CustomerInvoiceController extends GetxController {
 
   void clearUpdateData() {
     customerInvoiceByIdModel = null;
+    updateInvoice.value = null;
+    selectedUpdateInvoiceId = null;
+    _clearUpdateSearchQueries();
     selectedSubsidiary = null;
     customerInvoiceDateController = "";
     customerInvoiceDueDateController =

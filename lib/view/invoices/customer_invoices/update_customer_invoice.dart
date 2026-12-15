@@ -9,9 +9,7 @@ import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_state_manager/src/simple/get_state.dart';
 import 'package:intl/intl.dart';
-
 import '../../../alert/update_customer_invoice_email.dart';
-import '../../../alert/update_invoice_email_alt.dart';
 import '../../../component/editable_cell_widget.dart';
 import '../../../component/responsive_datatable_widget.dart';
 import '../../../component/text_widget.dart';
@@ -21,8 +19,6 @@ import '../../dashboard_view/Controller/dashboard_controller.dart';
 import '../../dashboard_view/widgets/time_picker_widget.dart';
 import '../../dashboard_view/widgets/user_info_widget.dart';
 import '../controller/customer_invoice_controller.dart';
-import '../account_invoices/account_invoice_preview_screen.dart';
-import 'customer_invoice_view_screen.dart';
 
 class UpdateCustomerInvoiceScreen extends StatefulWidget {
   const UpdateCustomerInvoiceScreen({super.key});
@@ -379,20 +375,76 @@ class _UpdateCustomerInvoiceState extends State<UpdateCustomerInvoiceScreen> {
                           : ResponsiveDataTableWidget(
                           totalWidth: totalAvailableWidth,
                           columnConfigs: [
-                            TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium),
-                            TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium),
-                            TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large),
-                            TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large),
-                            TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "M&G", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium),
+                            TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium,
+                                onChanged: (v) {
+                                  controller.searchUpdateRef.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium,
+                                onChanged: (v) {
+                                  controller.searchUpdateDateTime.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large,
+                                onChanged: (v) {
+                                  controller.searchUpdatePickup.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large,
+                                onChanged: (v) {
+                                  controller.searchUpdateDropOff.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateVehicle.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateJourType.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdatePaymentType.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateFare.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdatePc.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateWc.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateEdc.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "M&G", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateMg.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateCc.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
+                            TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium,
+                                onChanged: (v) {
+                                  controller.searchUpdateTotal.value = v;
+                                  controller.onSearchUpdateInvoice();
+                                }),
                             TableColumnConfig(title: "ACTIONS", sizeType: ColumnSizeType.fixed, fixedWidth: 65, removeSearching: true),
                           ],
                           items: [
@@ -434,100 +486,73 @@ class _UpdateCustomerInvoiceState extends State<UpdateCustomerInvoiceScreen> {
 
                             final lineItem = item;
                             final booking = lineItem.booking;
+                            final rowKeyId = booking?.id ?? lineItem.id ?? lineItem.hashCode;
                             return [
-                              (booking.referenceNumber ?? "").toUpperCase(),
-                              "${booking.pickupDate != null ? DateFormat("yyyy-MM-dd").format(DateFormat("yyyy-M-d").parse(booking.pickupDate.toString())) : "-"} ${booking.pickupTime != null ? booking.pickupTime.toString().split('.')[0].substring(0, 5) : ""}",
-                              (booking.pickup ?? "").toUpperCase(),
-                              (booking.dropoff ?? "").toUpperCase(),
-                              (booking.vehicleType?.name ?? "").toUpperCase(),
-                              (booking.journeyType?.journeyType ?? "").toUpperCase(),
-                              (booking.paymentType?.name ?? "").toUpperCase(),
+                              (booking?.referenceNumber ?? "").toUpperCase(),
+                              "${booking?.pickupDate != null ? DateFormat("yyyy-MM-dd").format(DateFormat("yyyy-M-d").parse(booking!.pickupDate.toString())) : "-"} ${booking?.pickupTime != null ? booking!.pickupTime.toString().split('.')[0].substring(0, 5) : ""}",
+                              (booking?.pickup ?? "").toUpperCase(),
+                              (booking?.dropoff ?? "").toUpperCase(),
+                              (booking?.vehicleType?.name ?? "").toUpperCase(),
+                              (booking?.journeyType?.journeyType ?? "").toUpperCase(),
+                              (booking?.paymentType?.name ?? "").toUpperCase(),
                               EditableCellWidget(
-                                initialValue: (booking.fares ?? 0).toString(),
+                                key: ValueKey('fare_$rowKeyId'),
+                                initialValue: (booking?.fares ?? 0).toString(),
                                 onChanged: (val) {
+                                  if (booking == null) return;
                                   booking.fares = double.tryParse(val) ?? 0.0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: (booking.parkingCharges ?? 0).toString(),
+                                key: ValueKey('pc_$rowKeyId'),
+                                initialValue: (booking?.parkingCharges ?? 0).toString(),
                                 onChanged: (val) {
+                                  if (booking == null) return;
                                   booking.parkingCharges = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: (booking.waitingCharges ?? 0).toString(),
+                                key: ValueKey('wc_$rowKeyId'),
+                                initialValue: (booking?.waitingCharges ?? 0).toString(),
                                 onChanged: (val) {
+                                  if (booking == null) return;
                                   booking.waitingCharges = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: (booking.extraDropCharges ?? 0).toString(),
+                                key: ValueKey('edc_$rowKeyId'),
+                                initialValue: (booking?.extraDropCharges ?? 0).toString(),
                                 onChanged: (val) {
+                                  if (booking == null) return;
                                   booking.extraDropCharges = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: (booking.meetAndGreet ?? 0).toString(),
+                                key: ValueKey('mg_$rowKeyId'),
+                                initialValue: (booking?.meetAndGreet ?? 0).toString(),
                                 onChanged: (val) {
+                                  if (booking == null) return;
                                   booking.meetAndGreet = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
                               EditableCellWidget(
-                                initialValue: (booking.congestionCharges ?? 0).toString(),
+                                key: ValueKey('cc_$rowKeyId'),
+                                initialValue: (booking?.congestionCharges ?? 0).toString(),
                                 onChanged: (val) {
+                                  if (booking == null) return;
                                   booking.congestionCharges = int.tryParse(val) ?? 0;
                                   controller.recalculateTotalRow(booking);
                                 },
                               ),
-                              // EditableCellWidget(
-                              //   initialValue: booking.fares,
-                              //   onChanged: (val) {
-                              //     booking.fares = val;
-                              //     controller.recalculateTotalRow(booking);
-                              //   },
-                              // ),
-                              // EditableCellWidget(
-                              //   initialValue: booking.parkingCharges,
-                              //   onChanged: (val) {
-                              //     booking.parkingCharges = val;
-                              //     controller.recalculateTotalRow(booking);
-                              //   },
-                              // ),
-                              // EditableCellWidget(
-                              //   initialValue: booking.waitingCharges,
-                              //   onChanged: (val) {
-                              //     booking.waitingCharges = val;
-                              //     controller.recalculateTotalRow(booking);
-                              //   },
-                              // ),
-                              // EditableCellWidget(
-                              //   initialValue: booking.extraDropCharges,
-                              //   onChanged: (val) {
-                              //     booking.extraDropCharges = val;
-                              //     controller.recalculateTotalRow(booking);
-                              //   },
-                              // ),
-                              // EditableCellWidget(
-                              //   initialValue: booking.meetAndGreet,
-                              //   onChanged: (val) {
-                              //     booking.meetAndGreet = val;
-                              //     controller.recalculateTotalRow(booking);
-                              //   },
-                              // ),
-                              // EditableCellWidget(
-                              //   initialValue: booking.congestionCharges,
-                              //   onChanged: (val) {
-                              //     booking.congestionCharges = val;
-                              //     controller.recalculateTotalRow(booking);
-                              //   },
-                              // ),
-                              Center(child: Text(controller.calculateTotalCharges(booking))),
-                              // Center(child: Text("£ ${booking.totalCharges ?? "0"}")),
+                              Center(
+                                  child: Text(booking == null
+                                      ? "0.00"
+                                      : controller.calculateTotalCharges(booking))),
                               Center(
                                 child: CustomButton(
                                   verticalPadding: 0.0,

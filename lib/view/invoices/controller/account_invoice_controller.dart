@@ -619,6 +619,26 @@ class InvoiceController extends GetxController {
   bool isAllUpdateSelected = false;
   String updateInvoiceDateController = "2000-01-01";
   String updateInvoiceDueDateController = "2000-01-01";
+
+  Rxn<AccountInvoiceAccountInvoice> updateAccountInvoice = Rxn<AccountInvoiceAccountInvoice>();
+  int? selectedUpdateInvoiceId;
+
+  RxString searchUpdateRef = ''.obs;
+  RxString searchUpdateDateTime = ''.obs;
+  RxString searchUpdatePickup = ''.obs;
+  RxString searchUpdateDropOff = ''.obs;
+  RxString searchUpdateCustomer = ''.obs;
+  RxString searchUpdateVehicle = ''.obs;
+  RxString searchUpdateJourType = ''.obs;
+  RxString searchUpdatePaymentType = ''.obs;
+  RxString searchUpdateFare = ''.obs;
+  RxString searchUpdatePc = ''.obs;
+  RxString searchUpdateWc = ''.obs;
+  RxString searchUpdateEdc = ''.obs;
+  RxString searchUpdateMg = ''.obs;
+  RxString searchUpdateCc = ''.obs;
+  RxString searchUpdateTotal = ''.obs;
+
   UpdateInvoiceByIdModel? updateInvoiceByIdModel;
   AccountInvoiceAccountInvoice? accountInvoiceAccountInvoice;
 
@@ -632,16 +652,65 @@ class InvoiceController extends GetxController {
   Account? account;
   bool isLoadingUpdate = false;
 
-  getAccountInvoice({selectedInvoiceId}) async {
-    isLoadingUpdate = true;
-    update();
+  void _clearUpdateSearchQueries() {
+    searchUpdateRef.value = '';
+    searchUpdateDateTime.value = '';
+    searchUpdatePickup.value = '';
+    searchUpdateDropOff.value = '';
+    searchUpdateCustomer.value = '';
+    searchUpdateVehicle.value = '';
+    searchUpdateJourType.value = '';
+    searchUpdatePaymentType.value = '';
+    searchUpdateFare.value = '';
+    searchUpdatePc.value = '';
+    searchUpdateWc.value = '';
+    searchUpdateEdc.value = '';
+    searchUpdateMg.value = '';
+    searchUpdateCc.value = '';
+    searchUpdateTotal.value = '';
+  }
+
+  getAccountInvoice({selectedInvoiceId, bool showLoading = true}) async {
+    if (selectedInvoiceId != null) {
+      selectedUpdateInvoiceId = selectedInvoiceId;
+      _clearUpdateSearchQueries();
+    }
+
+    final invoiceId =
+        selectedInvoiceId ?? selectedUpdateInvoiceId ?? updateInvoiceByIdModel?.accountInvoice?.accountInvoice?.id;
+    if (invoiceId == null) return;
+
+    if (showLoading) {
+      isLoadingUpdate = true;
+      update();
+    }
 
     try {
       await getSubsidiary();
 
-      var response = await Api().get("account_invoice/getid/$selectedInvoiceId", sendCompanyId: true);
+      var response = await Api().get("account_invoice/getid/$invoiceId", sendCompanyId: true,
+      queryParameters: {
+        "ref_number": searchUpdateRef.value.toLowerCase(),
+        "datetime": searchUpdateDateTime.value.toLowerCase(),
+        "pickup": searchUpdatePickup.value.toLowerCase(),
+        "dropoff": searchUpdateDropOff.value.toLowerCase(),
+        "customer": searchUpdateCustomer.value.toLowerCase(),
+        "vehicle": searchUpdateVehicle.value.toLowerCase(),
+        "journey_type": searchUpdateJourType.value.toLowerCase(),
+        "payment_type": searchUpdatePaymentType.value.toLowerCase(),
+        "fare": searchUpdateFare.value.toLowerCase(),
+        "parking_charges": searchUpdatePc.value.toLowerCase(),
+        "waiting_charges": searchUpdateWc.value.toLowerCase(),
+        "extra_drop_charges": searchUpdateEdc.value.toLowerCase(),
+        "meet_and_greet": searchUpdateMg.value.toLowerCase(),
+        "congestion_charges": searchUpdateCc.value.toLowerCase(),
+        "total_charges": searchUpdateTotal.value.toLowerCase(),
+      });
+
       if (response != null && response.statusCode == 200) {
         updateInvoiceByIdModel = UpdateInvoiceByIdModel.fromJson(response.data);
+        updateAccountInvoice.value = updateInvoiceByIdModel?.accountInvoice?.accountInvoice;
+
         var data = updateInvoiceByIdModel?.accountInvoice?.accountInvoice;
         totalFare = 0;
         totalPC = 0;
@@ -661,42 +730,37 @@ class InvoiceController extends GetxController {
         invoiceDueDateController = _formatDateYmd(data?.invoiceDueDate);
         if (data != null) {
           subsidiaries = subsDiaryModel?.subsidiaries?.firstWhereOrNull(
-                  (s) => "${s.id}" == "${data.subsidiaryId}") ??
-              (data.account?.subsidiary != null
-                  ? Subsidiaries(
-                      id: data.account?.subsidiary?.id,
-                      name: data.account?.subsidiary?.name,
-                    )
-                  : null);
+                  (s) => "${s.id}" == "${data.subsidiaryId}") ?? (data.account?.subsidiary != null
+                  ? Subsidiaries(id: data.account?.subsidiary?.id, name: data.account?.subsidiary?.name,
+          ) : null);
           if (data.subsidiaryId != null) {
             await getAccountData(subsidiariesId: data.subsidiaryId);
           }
           selectAccountValue = dashboardAccountData?.accounts
                   ?.firstWhereOrNull((a) => "${a.id}" == "${data.accountId}") ??
-              (data.account != null
-                  ? DashboardAccountObject(
-                      id: data.account?.id,
-                      name: data.account?.name,
-                    )
-                  : null);
+              (data.account != null ? DashboardAccountObject(
+                id: data.account?.id,
+                name: data.account?.name,
+              ) : null);
           selectDepartmentData = selectAccountValue?.departments
                   ?.firstWhereOrNull((d) => "${d.id}" == "${data.departmentId}") ??
-              (data.accountDepartment != null
-                  ? DepartmentObject(
-                      id: data.accountDepartment?.id,
-                      name: data.accountDepartment?.name,
-                    )
-                  : null);
+              (data.accountDepartment != null ? DepartmentObject(
+                id: data.accountDepartment?.id,
+                name: data.accountDepartment?.name,
+              ) : null);
         }
       }
 
     } catch (e, st) {
       print("Error in getAccountInvoice: $e\n$st");
     } finally {
-
       isLoadingUpdate = false;
       update();
     }
+  }
+
+  void onSearchUpdateInvoice() {
+    getAccountInvoice(showLoading: false);
   }
 
   String _buildAccountInvoiceHtml({
