@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
 import '../../../component/color.dart';
-import '../../../component/customButton.dart';
 import '../../../component/networks/api.dart';
 import '../../../component/textStyle.dart';
 import '../../../component/text_field.dart';
@@ -103,7 +101,6 @@ class _PaymentConfigurationViewState extends State<PaymentConfigurationView> {
                 controller: controller.stripePublicKey,
                 hintText: AppText.strippublickey,
                 columnText: true,
-                inputFormatters: [UpperCaseTextFormatter()]
             )),
             const SizedBox(width: horizontalSpacing),
             Expanded(child: CustomTextField(
@@ -111,7 +108,6 @@ class _PaymentConfigurationViewState extends State<PaymentConfigurationView> {
                 controller: controller.stripeSecretKey,
                 hintText: AppText.stripSecretKey,
                 columnText: true,
-                inputFormatters: [UpperCaseTextFormatter()]
             )),
             const SizedBox(width: horizontalSpacing),
             Expanded(child: CustomTextField(
@@ -119,7 +115,6 @@ class _PaymentConfigurationViewState extends State<PaymentConfigurationView> {
                 controller: controller.endPointKey,
                 hintText: AppText.endPointKey,
                 columnText: true,
-                inputFormatters: [UpperCaseTextFormatter()]
             )),
             const SizedBox(width: horizontalSpacing),
             Expanded(child: CustomTextField(
@@ -127,7 +122,6 @@ class _PaymentConfigurationViewState extends State<PaymentConfigurationView> {
                 controller: controller.invoiceEndPointKey,
                 hintText: "INVOICE ENDPOINT KEY",
                 columnText: true,
-                inputFormatters: [UpperCaseTextFormatter()]
             )),
           ],
         ),

@@ -138,6 +138,7 @@ class InvoiceController extends GetxController {
   RxString searchMg = ''.obs;
   RxString searchCc = ''.obs;
   RxString searchTotal = ''.obs;
+  int _preInvoiceSearchSeq = 0;
 
   getPreInvoiceFilter({bool showToastOnEmpty = true}) async {
     if (subsidiaries == null) {
@@ -147,6 +148,7 @@ class InvoiceController extends GetxController {
 
     resolveDefaultDates(isPreInvoice: true);
 
+    final seq = ++_preInvoiceSearchSeq;
     isLoadingPreInv = true;
 
     var response = await Api().get("account_invoice/pre-bookings",
@@ -174,14 +176,16 @@ class InvoiceController extends GetxController {
         "total_charges": searchTotal.value.toLowerCase(),
       },
     );
+    if (seq != _preInvoiceSearchSeq) return;
 
     if (response.statusCode == 200) {
       accPreInvFilterModel = AccPreInvFilterModel.fromJson(response.data);
       preInvoiceAll.value = accPreInvFilterModel?.bookings ?? [];
       filteredAccountPreInvoice = preInvoiceAll;
       recalculateCreateInvoiceTotal(null, isPreInvoice: true);
-      if (accPreInvFilterModel?.bookings == null ||
-          accPreInvFilterModel!.bookings!.isEmpty) {
+      if (showToastOnEmpty &&
+          (accPreInvFilterModel?.bookings == null ||
+              accPreInvFilterModel!.bookings!.isEmpty)) {
         BotToast.showText(text: "No Booking Found!");
       }
     }
@@ -216,6 +220,7 @@ class InvoiceController extends GetxController {
   RxString searchInvMg = ''.obs;
   RxString searchInvCc = ''.obs;
   RxString searchInvTotal = ''.obs;
+  int _invoiceSearchSeq = 0;
 
   getAccountInvoiceByFilter({bool showToastOnEmpty = true}) async {
     if (subsidiaries == null || selectAccountValue == null|| fromDate == null || toDate == null) {
@@ -224,6 +229,7 @@ class InvoiceController extends GetxController {
     }
 
     resolveDefaultDates(isPreInvoice: false);
+    final seq = ++_invoiceSearchSeq;
     isLoadingInvoice = true;
 
     var response = await Api().get(
@@ -252,13 +258,16 @@ class InvoiceController extends GetxController {
         "total_charges": searchInvTotal.value.toLowerCase(),
       },
     );
+    if (seq != _invoiceSearchSeq) return;
+
     if (response.statusCode == 200) {
       accountInvoiceBookingModel = AccountInvoiceBookingModel.fromJson(response.data);
       invoiceAll.value = accountInvoiceBookingModel?.bookings ?? [];
       filteredInvoice = invoiceAll;
       recalculateCreateInvoiceTotal(null);
-      if (accountInvoiceBookingModel?.bookings == null ||
-          accountInvoiceBookingModel!.bookings!.isEmpty) {
+      if (showToastOnEmpty &&
+          (accountInvoiceBookingModel?.bookings == null ||
+              accountInvoiceBookingModel!.bookings!.isEmpty)) {
         BotToast.showText(text: "No Booking Found!");
       }
       print(' Filter Data');
@@ -348,7 +357,42 @@ class InvoiceController extends GetxController {
 
   var datePickerKey = 0;
 
+  void _clearCreateSearchQueries() {
+    searchRef.value = '';
+    searchDateTime.value = '';
+    searchPickup.value = '';
+    searchDropOff.value = '';
+    searchCustomer.value = '';
+    searchVehicle.value = '';
+    searchJourType.value = '';
+    searchPaymentType.value = '';
+    searchFare.value = '';
+    searchPc.value = '';
+    searchWc.value = '';
+    searchEdc.value = '';
+    searchMg.value = '';
+    searchCc.value = '';
+    searchTotal.value = '';
+
+    searchInvRef.value = '';
+    searchInvDateTime.value = '';
+    searchInvPickup.value = '';
+    searchInvDropOff.value = '';
+    searchInvCustomer.value = '';
+    searchInvVehicle.value = '';
+    searchInvJourType.value = '';
+    searchInvPaymentType.value = '';
+    searchInvFare.value = '';
+    searchInvPc.value = '';
+    searchInvWc.value = '';
+    searchInvEdc.value = '';
+    searchInvMg.value = '';
+    searchInvCc.value = '';
+    searchInvTotal.value = '';
+  }
+
   void clearInvoiceData() {
+    _clearCreateSearchQueries();
     subsidiaries = null;
     selectAccountValue = null;
     selectDepartmentData = null;

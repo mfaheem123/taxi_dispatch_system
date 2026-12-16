@@ -447,8 +447,8 @@ class SettingController extends GetxController {
           smsUserNameController.text = (config.smsUsername ?? '').toUpperCase();
           smsPasswordController.text = config.smsPassword ?? '';
 
-          mapApiKeyController.text = (config.mapApiKey ?? '').toUpperCase();
-          geoApifyApiKeyController.text = (config.mainApiKey ?? '').toUpperCase();
+          mapApiKeyController.text = config.mapApiKey ?? '';
+          geoApifyApiKeyController.text = config.mainApiKey ?? '';
           distanceFactorController.text = config.mapDistanceFactor ?? '';
           timeFactorController.text = config.mapTimeFactor ?? '';
 
@@ -470,16 +470,16 @@ class SettingController extends GetxController {
           roundOffFares.text = config.roundoffFares?.toString() ?? '';
           flightTrackerAPI.text = config.flightTrackerApi ?? '';
 
-          stripePublicKey.text = (config.stripePublicKey ?? '').toUpperCase();
-          stripeSecretKey.text = (config.stripeSecretKey ?? '').toUpperCase();
-          endPointKey.text = (config.endpointKey ?? '').toUpperCase();
-          invoiceEndPointKey.text = (config.invoiceEndpointKey ?? '').toUpperCase();
+          stripePublicKey.text = config.stripePublicKey ?? '';
+          stripeSecretKey.text = config.stripeSecretKey ?? '';
+          endPointKey.text = config.endpointKey ?? '';
+          invoiceEndPointKey.text = config.invoiceEndpointKey ?? '';
 
           baseAddress.text = (config.baseAddress ?? '').toUpperCase();
           deadMileageMiles.text = config.deadMileageMiles ?? '';
           deadMileageMethods.text = (config.deadMileageMethods ?? '').toUpperCase();
           huntGroup.text = config.huntGroup?.toString() ?? '';
-          serviceApiKeyController.text = (config.serviceApiKey ?? '').toUpperCase();
+          serviceApiKeyController.text = config.serviceApiKey ?? '';
           smsServiceIpController.text = config.smsServiceIp ?? '';
 
           voipServiceValue = (config.voipService?.toUpperCase() == "V4VOIP") ? "V4VOIP" : "YESTECH";

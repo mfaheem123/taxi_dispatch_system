@@ -443,6 +443,7 @@ class _UpdateAccountPreInvoiceState extends State<UpdateAccountPreInvoice> {
 
                       final lineItem = item;
                       final booking = lineItem.booking;
+                      final rowKeyId = booking?.id ?? lineItem.id ?? lineItem.hashCode;
 
                       return [
                         booking?.referenceNumber ?? "-",
@@ -456,6 +457,7 @@ class _UpdateAccountPreInvoiceState extends State<UpdateAccountPreInvoice> {
                         (booking?.paymentType?.name ?? "-").toUpperCase(),
 
                         EditableCellWidget(
+                          key: ValueKey('fare_$rowKeyId'),
                           initialValue: booking?.fares?.toString() ?? "0.0",
                           onChanged: (val) {
                             if (booking == null) return;
@@ -464,6 +466,7 @@ class _UpdateAccountPreInvoiceState extends State<UpdateAccountPreInvoice> {
                           },
                         ),
                         EditableCellWidget(
+                          key: ValueKey('pc_$rowKeyId'),
                           initialValue: booking?.parkingCharges?.toString() ?? "0.0",
                           onChanged: (val) {
                             if (booking == null) return;
@@ -472,6 +475,7 @@ class _UpdateAccountPreInvoiceState extends State<UpdateAccountPreInvoice> {
                           },
                         ),
                         EditableCellWidget(
+                          key: ValueKey('wc_$rowKeyId'),
                           initialValue: booking?.waitingCharges?.toString() ?? "0.0",
                           onChanged: (val) {
                             if (booking == null) return;
@@ -480,6 +484,7 @@ class _UpdateAccountPreInvoiceState extends State<UpdateAccountPreInvoice> {
                           },
                         ),
                         EditableCellWidget(
+                          key: ValueKey('edc_$rowKeyId'),
                           initialValue: booking?.extraDropCharges?.toString() ?? "0.0",
                           onChanged: (val) {
                             if (booking == null) return;
@@ -488,6 +493,7 @@ class _UpdateAccountPreInvoiceState extends State<UpdateAccountPreInvoice> {
                           },
                         ),
                         EditableCellWidget(
+                          key: ValueKey('mg_$rowKeyId'),
                           initialValue: booking?.meetAndGreet?.toString() ?? "0.0",
                           onChanged: (val) {
                             if (booking == null) return;
@@ -496,6 +502,7 @@ class _UpdateAccountPreInvoiceState extends State<UpdateAccountPreInvoice> {
                           },
                         ),
                         EditableCellWidget(
+                          key: ValueKey('cc_$rowKeyId'),
                           initialValue: booking?.congestionCharges?.toString() ?? "0.0",
                           onChanged: (val) {
                             if (booking == null) return;

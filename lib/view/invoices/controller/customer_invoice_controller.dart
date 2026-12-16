@@ -126,7 +126,7 @@ class CustomerInvoiceController extends GetxController {
   RxString searchMg = ''.obs;
   RxString searchCc = ''.obs;
   RxString searchTotal = ''.obs;
-
+  int _preInvoiceSearchSeq = 0;
 
   CustomerPreInvFilterModel? customerPreInvFilterModel;
   bool isLoadingPreInv = false;
@@ -139,6 +139,7 @@ class CustomerInvoiceController extends GetxController {
 
     resolveDefaultDates(isPreInvoice: true);
 
+    final seq = ++_preInvoiceSearchSeq;
     isLoadingPreInv = true;
     // update();
 
@@ -168,6 +169,7 @@ class CustomerInvoiceController extends GetxController {
         "total_charges": searchTotal.value.toLowerCase(),
       },
     );
+    if (seq != _preInvoiceSearchSeq) return;
 
     if (response.statusCode == 200) {
       customerPreInvFilterModel = CustomerPreInvFilterModel.fromJson(response.data);
@@ -217,7 +219,7 @@ class CustomerInvoiceController extends GetxController {
   RxString searchInvMg = ''.obs;
   RxString searchInvCc = ''.obs;
   RxString searchInvTotal = ''.obs;
-
+  int _invoiceSearchSeq = 0;
 
   bool isFilteredLoading = false;
   CustomerInvoiceFilterModel? customerInvoiceFilterModel;
@@ -228,6 +230,7 @@ class CustomerInvoiceController extends GetxController {
     }
 
     resolveDefaultDates(isPreInvoice: false);
+    final seq = ++_invoiceSearchSeq;
     isFilteredLoading = true;
     // update();
 
@@ -257,12 +260,16 @@ class CustomerInvoiceController extends GetxController {
         "total_charges": searchInvTotal.value.toLowerCase(),
       },
     );
+    if (seq != _invoiceSearchSeq) return;
+
     if (response.statusCode == 200) {
       customerInvoiceFilterModel = CustomerInvoiceFilterModel.fromJson(response.data);
       invoiceAll.value = customerInvoiceFilterModel?.bookings ?? [];
       filteredInvoice = invoiceAll;
 
-      if (customerInvoiceFilterModel?.bookings == null || customerInvoiceFilterModel!.bookings!.isEmpty) {
+      if (showToastOnEmpty &&
+          (customerInvoiceFilterModel?.bookings == null ||
+              customerInvoiceFilterModel!.bookings!.isEmpty)) {
         BotToast.showText(text: "NO BOOKING FOUND!");
       }
 
@@ -434,7 +441,40 @@ class CustomerInvoiceController extends GetxController {
 
   var datePickerKey = 0;
 
+  void _clearCreateSearchQueries() {
+    searchRef.value = '';
+    searchDateTime.value = '';
+    searchPickup.value = '';
+    searchDropOff.value = '';
+    searchVehicle.value = '';
+    searchJourType.value = '';
+    searchPaymentType.value = '';
+    searchFare.value = '';
+    searchPc.value = '';
+    searchWc.value = '';
+    searchEdc.value = '';
+    searchMg.value = '';
+    searchCc.value = '';
+    searchTotal.value = '';
+
+    searchInvRef.value = '';
+    searchInvDateTime.value = '';
+    searchInvPickup.value = '';
+    searchInvDropOff.value = '';
+    searchInvVehicle.value = '';
+    searchInvJourType.value = '';
+    searchInvPaymentType.value = '';
+    searchInvFare.value = '';
+    searchInvPc.value = '';
+    searchInvWc.value = '';
+    searchInvEdc.value = '';
+    searchInvMg.value = '';
+    searchInvCc.value = '';
+    searchInvTotal.value = '';
+  }
+
   void clearCustomerInvoice() {
+    _clearCreateSearchQueries();
     selectedIds.clear();
     selectedPaymentTypeIds.clear();
     customerNameController.clear();

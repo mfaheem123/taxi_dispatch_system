@@ -12,9 +12,6 @@ import '../model/update_customer_invoice_model.dart' show UpdateCustomerInvoice;
 
 
 class CustomerInvoiceViewScreen extends StatefulWidget {
-  /// The invoice to show. Passed in when the screen is opened in its own
-  /// window (see utils/new_window.dart), where no CustomerInvoiceController
-  /// exists; otherwise read from the controller as before.
   final UpdateCustomerInvoice? invoice;
   final Subsidiaries? subsidiary;
 
@@ -175,12 +172,12 @@ class _CustomerInvoiceViewScreenState extends State<CustomerInvoiceViewScreen> {
       final b = item.booking;
       if (b == null) continue;
 
-      totalFare += double.tryParse(b.fares ?? '0') ?? 0.0;
-      totalPC += double.tryParse(b.parkingCharges ?? '0') ?? 0.0;
-      totalWC += double.tryParse(b.waitingCharges ?? '0') ?? 0.0;
-      totalEDC += double.tryParse(b.extraDropCharges ?? '0') ?? 0.0;
-      totalMG += double.tryParse(b.meetAndGreet ?? '0') ?? 0.0;
-      totalCC += double.tryParse(b.congestionCharges ?? '0') ?? 0.0;
+      totalFare += b.fares ?? 0.0;
+      totalPC += (b.parkingCharges ?? '0').toDouble();
+      totalWC += (b.waitingCharges ?? '0').toDouble();
+      totalEDC += (b.extraDropCharges ?? '0').toDouble();
+      totalMG += (b.meetAndGreet ?? '0').toDouble();
+      totalCC += (b.congestionCharges ?? '0').toDouble();
       // grandTotal += double.tryParse(b.totalCharges ?? '0') ?? 0.0;
       final rowTotal = double.tryParse(_calculateTotalCharges(b)) ?? 0.0;
       grandTotal += rowTotal;
@@ -275,12 +272,12 @@ class _CustomerInvoiceViewScreenState extends State<CustomerInvoiceViewScreen> {
                       ...lineItems.map((item) {
                         final b = item.booking;
 
-                        final fareVal = double.tryParse(b?.fares ?? '0') ?? 0.0;
-                        final pcVal = double.tryParse(b?.parkingCharges ?? '0') ?? 0.0;
-                        final wcVal = double.tryParse(b?.waitingCharges ?? '0') ?? 0.0;
-                        final edcVal = double.tryParse(b?.extraDropCharges ?? '0') ?? 0.0;
-                        final mgVal = double.tryParse(b?.meetAndGreet ?? '0') ?? 0.0;
-                        final ccVal = double.tryParse(b?.congestionCharges ?? '0') ?? 0.0;
+                        final fareVal = b?.fares ??0.0;
+                        final pcVal = (b?.parkingCharges ?? '0').toDouble();
+                        final wcVal = (b?.waitingCharges ?? '0').toDouble();
+                        final edcVal = (b?.extraDropCharges ?? '0').toDouble();
+                        final mgVal = (b?.meetAndGreet ?? '0').toDouble();
+                        final ccVal = (b?.congestionCharges ?? '0').toDouble();
                         // final totalVal = double.tryParse(b?.totalCharges ?? '0') ?? 0.0;
                         final totalText = _calculateTotalCharges(b);
 

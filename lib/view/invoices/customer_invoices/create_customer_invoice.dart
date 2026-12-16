@@ -756,6 +756,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                         }
 
                         final booking = item;
+                        final rowKeyId = booking.id ?? booking.hashCode;
                         final isRowSelected = controller.selectedIds.contains(booking.id.toString());
 
                         return [
@@ -780,6 +781,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                           (booking.journeyType?.journeyType ?? "").toUpperCase(),
                           (booking.paymentType?.name ?? "").toUpperCase(),
                           EditableCellWidget(
+                            key: ValueKey('fare_$rowKeyId'),
                             initialValue: booking.fares,
                             onChanged: (val) {
                               booking.fares = val;
@@ -787,6 +789,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                             },
                           ),
                           EditableCellWidget(
+                            key: ValueKey('pc_$rowKeyId'),
                             initialValue: booking.parkingCharges,
                             onChanged: (val) {
                               booking.parkingCharges = val;
@@ -794,6 +797,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                             },
                           ),
                           EditableCellWidget(
+                            key: ValueKey('wc_$rowKeyId'),
                             initialValue: booking.waitingCharges,
                             onChanged: (val) {
                               booking.waitingCharges = val;
@@ -801,6 +805,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                             },
                           ),
                           EditableCellWidget(
+                            key: ValueKey('edc_$rowKeyId'),
                             initialValue: booking.extraDropCharges,
                             onChanged: (val) {
                               booking.extraDropCharges = val;
@@ -808,6 +813,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                             },
                           ),
                           EditableCellWidget(
+                            key: ValueKey('mg_$rowKeyId'),
                             initialValue: booking.meetAndGreet,
                             onChanged: (val) {
                               booking.meetAndGreet = val;
@@ -815,6 +821,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
                             },
                           ),
                           EditableCellWidget(
+                            key: ValueKey('cc_$rowKeyId'),
                             initialValue: booking.congestionCharges,
                             onChanged: (val) {
                               booking.congestionCharges = val;
