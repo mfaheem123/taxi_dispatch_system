@@ -30,13 +30,14 @@ Future<void> exportCallHistoryPdf(List<CallLogItem> callLogs) async {
     final imageBytes = await rootBundle.load('assets/cabflow_logo.png');
     logoImage = pw.MemoryImage(imageBytes.buffer.asUint8List());
   } catch (e) {
+
     print("Error loading asset logo image: $e");
   }
 
   final pdf = pw.Document();
-
   pdf.addPage(
     pw.MultiPage(
+
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(30),
       footer: (pw.Context context) {
