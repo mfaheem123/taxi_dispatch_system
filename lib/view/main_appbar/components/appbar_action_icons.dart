@@ -104,8 +104,7 @@ class _ActionIcon extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    this.badgeCount = 0,
-  });
+  }) : badgeCount = 0;
 
   final IconData icon;
   final String tooltip;
