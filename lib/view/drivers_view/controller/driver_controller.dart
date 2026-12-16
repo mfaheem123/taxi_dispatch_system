@@ -1730,15 +1730,52 @@ class DriverController extends GetxController {
   }
 
   // Filter Button
+
+  RxList<Booking> commissionAll = <Booking>[].obs;
+  RxList<Booking> filteredCommission = <Booking>[].obs;
+
+  RxString searchRef = ''.obs;
+  RxString searchDateTime = ''.obs;
+  RxString searchPickup = ''.obs;
+  RxString searchDropOff = ''.obs;
+  RxString searchVehicle = ''.obs;
+  RxString searchAccount = ''.obs;
+  RxString searchJourType = ''.obs;
+  RxString searchPaymentType = ''.obs;
+  RxString searchFare = ''.obs;
+  RxString searchPc = ''.obs;
+  RxString searchWc = ''.obs;
+  RxString searchEdc = ''.obs;
+  RxString searchCc = ''.obs;
+  RxString searchWComm = ''.obs;
+  RxString searchCommission = ''.obs;
+  RxString searchTotal = ''.obs;
+
   DriverCommissionFilterModel? filterData;
   Booking? bookings;
   String filterFromDate = "";
   String filterToDate = "";
+
+  void resolveDefaultDates() {
+    final now = DateTime.now();
+
+    if (filterFromDate.isEmpty) {
+      final defaultFrom = now.subtract(const Duration(days: 7));
+      filterFromDate = defaultFrom.toIso8601String().split("T").first;
+    }
+
+    if (filterToDate.isEmpty) {
+      final defaultTo =  now;
+      filterToDate = defaultTo.toIso8601String().split("T").first;
+    }
+  }
+
   bool isFilterLoading = false;
 
   getDriverCommissionByFilter() async {
+    resolveDefaultDates();
     isFilterLoading = true;
-    update();
+    // update();
 
     final selectedText = driverSelectionController.text;
     final driver = listDriverCommission?.drivers?.firstWhere(
@@ -1758,10 +1795,28 @@ class DriverController extends GetxController {
         'payment_type_id': pIds,
         'from_date': filterFromDate,
         'to_date': filterToDate,
+        "ref_number": searchRef.value.toLowerCase(),
+        "datetime": searchDateTime.value.toLowerCase(),
+        "pickup": searchPickup.value.toLowerCase(),
+        "dropoff": searchDropOff.value.toLowerCase(),
+        "vehicle": searchVehicle.value.toLowerCase(),
+        "account": searchAccount.value.toLowerCase(),
+        "journey_type": searchJourType.value.toLowerCase(),
+        "payment_type": searchPaymentType.value.toLowerCase(),
+        "fare": searchFare.value.toLowerCase(),
+        "parking_charges": searchPc.value.toLowerCase(),
+        "waiting_charges": searchWc.value.toLowerCase(),
+        "extra_drop_charges": searchEdc.value.toLowerCase(),
+        "congestion_charges": searchCc.value.toLowerCase(),
+        "commission": searchCommission.value.toLowerCase(),
+        "total_charges": searchTotal.value.toLowerCase(),
       },
     );
     if (response.statusCode == 200) {
       filterData = DriverCommissionFilterModel.fromJson(response.data);
+      commissionAll.value = filterData?.bookings ?? [];
+      filteredCommission = commissionAll;
+
       print("API Response: ${response.data}");
       if (filterData?.bookings != null) {
         for (var booking in filterData!.bookings!) {
@@ -1772,6 +1827,10 @@ class DriverController extends GetxController {
     isFilterLoading = false;
     update();
   }
+
+  void onSearch() {
+    getDriverCommissionByFilter();
+}
 
   /// Editable cell
   String calculateFinalDriverComm(dynamic booking) {
@@ -2215,22 +2274,73 @@ class DriverController extends GetxController {
   CreateDriverCommission? UpdatedDriverCommission;
   bool isLoadingUpdate = false;
 
+  Rxn<UpdateDriverCommission> updateDriverComm = Rxn<UpdateDriverCommission>();
+  int? selectedUpdateInvoiceId;
 
-  getDriverCommissionData({selectedId}) async {
-    isLoadingUpdate = true;
-    update();
+  RxString searchUpdateRef = ''.obs;
+  RxString searchUpdateDateTime = ''.obs;
+  RxString searchUpdatePickup = ''.obs;
+  RxString searchUpdateDropOff = ''.obs;
+  RxString searchUpdateVehicle = ''.obs;
+  RxString searchUpdateAccount = ''.obs;
+  RxString searchUpdateJourType = ''.obs;
+  RxString searchUpdatePaymentType = ''.obs;
+  RxString searchUpdateFare = ''.obs;
+  RxString searchUpdatePc = ''.obs;
+  RxString searchUpdateWc = ''.obs;
+  RxString searchUpdateEdc = ''.obs;
+  RxString searchUpdateCc = ''.obs;
+  RxString searchUpdateWComm = ''.obs;
+  RxString searchUpdateCommission = ''.obs;
+  RxString searchUpdateTotal = ''.obs;
 
-    var response = await Api().get("driver_commission/getbyid/$selectedId");
+
+  getDriverCommissionData({selectedId, bool showLoading = true}) async {
+    if (selectedId != null) {
+      selectedUpdateInvoiceId = selectedId;
+    }
+
+    final commId = selectedId ?? selectedUpdateInvoiceId ?? updateDriverCommissionByIdModel?.driverCommission?.id;
+    if (commId == null) return;
+
+    if (showLoading) {
+      isLoadingUpdate = true;
+      update();
+    }
+
+    var response = await Api().get("driver_commission/getbyid/$commId",
+    queryParameters: {
+      "ref_number": searchUpdateRef.value.toLowerCase(),
+      "datetime": searchUpdateDateTime.value.toLowerCase(),
+      "pickup": searchUpdatePickup.value.toLowerCase(),
+      "dropoff": searchUpdateDropOff.value.toLowerCase(),
+      "vehicle": searchUpdateVehicle.value.toLowerCase(),
+      "account": searchUpdateAccount.value.toLowerCase(),
+      "journey_type": searchUpdateJourType.value.toLowerCase(),
+      "payment_type": searchUpdatePaymentType.value.toLowerCase(),
+      "fare": searchUpdateFare.value.toLowerCase(),
+      "parking_charges": searchUpdatePc.value.toLowerCase(),
+      "waiting_charges": searchUpdateWc.value.toLowerCase(),
+      "extra_drop_charges": searchUpdateEdc.value.toLowerCase(),
+      "congestion_charges": searchUpdateCc.value.toLowerCase(),
+      "commission": searchUpdateCommission.value.toLowerCase(),
+      "total_charges": searchUpdateTotal.value.toLowerCase(),
+    });
 
     if (response.statusCode == 200) {
-      updateDriverCommissionByIdModel =
-          UpdateDriverCommissionByIdModel.fromJson(response.data);
-      _assignApiResponseToVariables(
-          updateDriverCommissionByIdModel?.driverCommission);
+      updateDriverCommissionByIdModel = UpdateDriverCommissionByIdModel.fromJson(response.data);
+      updateDriverComm.value = updateDriverCommissionByIdModel?.driverCommission;
+
+      _assignApiResponseToVariables(updateDriverCommissionByIdModel?.driverCommission);
     }
     isLoadingUpdate = false;
     update();
   }
+
+  void onSearchUpdate() {
+    getDriverCommissionData(showLoading: false);
+  }
+
 
 // Helper Function
   void _assignApiResponseToVariables(dynamic data) {

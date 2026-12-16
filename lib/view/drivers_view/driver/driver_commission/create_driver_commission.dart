@@ -196,7 +196,9 @@ class _ListDriverCommissionState extends State<ListDriverCommission> {
                           height: 30,
                           child: KeyboardDatePicker(
                             key: ValueKey("from_date_${controller.datePickerKey}"),
-                            initialDate: DateTime.now(),
+                            initialDate: controller.filterFromDate.isNotEmpty
+                                ? DateTime.parse(controller.filterFromDate)
+                                : DateTime.now().subtract(Duration(days: 7)),
                             allowFutureDates: false,
                             onChanged: (date) {
                               controller.filterFromDate = date.toIso8601String().split("T").first;
@@ -222,7 +224,9 @@ class _ListDriverCommissionState extends State<ListDriverCommission> {
                           height: 30,
                           child: KeyboardDatePicker(
                             key: ValueKey("to_date_${controller.datePickerKey}"),
-                            initialDate: DateTime.now(),
+                            initialDate: controller.filterToDate.isNotEmpty
+                                ? DateTime.parse(controller.filterToDate)
+                                : DateTime.now(),
                             onChanged: (date) {
                               controller.filterToDate = date.toIso8601String().split("T").first;
                               controller.update();
@@ -351,23 +355,87 @@ class _ListDriverCommissionState extends State<ListDriverCommission> {
                                       controller.calculateAllTotals();
                                       controller.update();
                                     })),
-                            TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium),
-                            TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium),
-                            TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large),
-                            TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large),
-                            TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "ACC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "W/COMM", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium),
+                            TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small, removeSearching: true),
+                            TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium,
+                                onChanged: (v) {
+                                  controller.searchRef.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium,
+                                onChanged: (v) {
+                                  controller.searchDateTime.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large,
+                                onChanged: (v) {
+                                  controller.searchPickup.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large,
+                                onChanged: (v) {
+                                  controller.searchDropOff.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchVehicle.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "ACC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchAccount.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchJourType.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchPaymentType.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchFare.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchPc.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchWc.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchEdc.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchCc.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "W/COMM", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchWComm.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchCommission.value = v;
+                                  controller.onSearch();
+                                }),
+                            TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium,
+                                onChanged: (v) {
+                                  controller.searchTotal.value = v;
+                                  controller.onSearch();
+                                }),
                             TableColumnConfig(title: "ACTIONS", sizeType: ColumnSizeType.fixed, fixedWidth: 70, removeSearching: true),
                           ],
                           // ...
