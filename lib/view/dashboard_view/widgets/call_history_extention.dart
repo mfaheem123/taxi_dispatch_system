@@ -1,28 +1,25 @@
 import 'package:dashboard_new1/component/text_widget.dart';
+import 'package:dashboard_new1/utils/open_new_tab_web.dart';
 import 'package:dashboard_new1/view/dashboard_view/widgets/time_picker_widget.dart';
 import 'package:dashboard_new1/view/dashboard_view/widgets/user_info_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 import '../../../alert/search_booking.dart';
 import '../../../component/color.dart';
 import '../../../component/customButton.dart';
 import '../../../component/datatable_widget.dart';
-import '../../../component/pagination.dart';
 import '../../../component/textStyle.dart';
 import '../../../component/text_field.dart';
+import '../../../routes/app_pages.dart';
 import '../../page_scroller.dart';
 import '../../setting/controller/setting_controller.dart';
-import '../../setting/model/call_logs_by_status_model.dart';
 import 'callHistory_pdf.dart';
 
 
 
 /// ==========================================
-/// REUSABLE WIDGETS FOR CALL LOGS SCREEN
+///  CALL LOGS SCREEN
 /// ==========================================
 
 /// Reusable Header Widget displaying "CALL LOGS (count)"
@@ -54,7 +51,7 @@ class CallLogHeaderWidget extends StatelessWidget {
   }
 }
 
-/// Reusable Status Badge Widget (e.g. Received / missed / Incoming with phone icon in green/red pill)
+///  Received / missed / Incoming with phone icon in green/red pill
 class CallLogStatusBadge extends StatelessWidget {
   const CallLogStatusBadge({super.key, this.status = "Received"});
   final String status;
@@ -90,7 +87,7 @@ class CallLogStatusBadge extends StatelessWidget {
   }
 }
 
-/// Reusable Action Button Widget (e.g. PICK button with phone icon)
+///  PICK button
 class CallLogActionButton extends StatelessWidget {
   const CallLogActionButton({
     super.key,
@@ -127,7 +124,7 @@ class CallLogActionButton extends StatelessWidget {
   }
 }
 
-/// Reusable Filter Toolbar Widget
+/// Filter
 class CallLogFilterToolbar extends StatelessWidget {
   const CallLogFilterToolbar({
     super.key,
@@ -318,7 +315,7 @@ class CallLogFilterToolbar extends StatelessWidget {
 }
 
 /// ==========================================
-/// MAIN SCREEN: CallHistoryExtensionScreen
+///  CallHistoryExtensionScreen
 /// ==========================================
 
 class CallHistoryExtensionScreen extends StatefulWidget {
@@ -356,11 +353,11 @@ class _CallHistoryExtensionScreenState extends State<CallHistoryExtensionScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 15),
-                  // Reusable Header
+                  //  Header
                   CallLogHeaderWidget(totalCount: totalCount),
                   const SizedBox(height: 25),
 
-                  // Reusable Filters Toolbar
+                  //  Toolbar
                   Padding(
                     padding: const EdgeInsets.only(left: 8.0, right: 8.0),
                     child: CallLogFilterToolbar(
@@ -450,13 +447,8 @@ class _CallHistoryExtensionScreenState extends State<CallHistoryExtensionScreen>
                                       icon: Icons.call_rounded,
                                       color: DynamicColors.primaryClr,
                                       onPressed: () {
-                                        Get.snackbar(
-                                          "Pick Call",
-                                          "Picking call for number: ${log.callerId ?? log.dialedNumber ?? ''} on extension ${log.extensionNumber ?? ''}",
-                                          snackPosition: SnackPosition.BOTTOM,
-                                          backgroundColor: Colors.green,
-                                          colorText: Colors.white,
-                                        );
+                                        final mobile = log.callerId ?? log.dialedNumber ?? '';
+                                        openInNewTab('${Uri.base.origin}/#${Routes.createBooking}?mobile=$mobile');
                                       },
                                     ),
                                   )),

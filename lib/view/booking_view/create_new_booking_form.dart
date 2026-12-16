@@ -189,6 +189,15 @@ class _CreateNewBookingFormState extends State<CreateNewBookingForm> {
     if (controller.seeZoneOnMapModel == null) controller.seeZoneOnMapp();
     // The dashboard's list may still be loading (or have failed); fetch our own.
     if (controller.escortList.isEmpty) controller.fetchEscortList();
+    
+    // Check for mobile query parameter from URL (e.g. from call history pick)
+    final fragmentUri = Uri.tryParse(Uri.base.fragment);
+    final mobileParam = Uri.base.queryParameters['mobile'] ?? fragmentUri?.queryParameters['mobile'];
+    if (mobileParam != null && mobileParam.isNotEmpty) {
+      controller.mobileController.text = mobileParam;
+      _onMobileSearch(mobileParam);
+    }
+
     if (mounted) setState(() {});
     controller.update();
   }

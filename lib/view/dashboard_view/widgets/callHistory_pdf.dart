@@ -1,19 +1,30 @@
-
-
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import '../../administration/controller/administration_controller.dart';
+import '../../../component/networks/api.dart';
 import '../../administration/model/list_subsDiary.dart';
 import '../../setting/model/call_logs_by_status_model.dart';
+import 'dart:html' as html;
 
 /// ==========================================
 /// PDF EXPORT UTILITY FOR CALL HISTORY
 /// ==========================================
 Future<void> exportCallHistoryPdf(List<CallLogItem> callLogs) async {
-  AdministrationController controller = AdministrationController();
+  Subsidiaries? subsidiary;
+  try {
+    var response = await Api().get('subsidiaries/get', sendCompanyId: true);
+    if (response.statusCode == 200) {
+      SubsDiaryModel subsDiaryModel = SubsDiaryModel.fromJson(response.data);
+      if (subsDiaryModel.subsidiaries?.isNotEmpty == true) {
+        subsidiary = subsDiaryModel.subsidiaries!.first;
+      }
+    }
+  } catch (e) {
+    print("Error fetching subsidiary for call history PDF: $e");
+  }
+
   pw.MemoryImage? logoImage;
   try {
     final imageBytes = await rootBundle.load('assets/cabflow_logo.png');
@@ -22,8 +33,6 @@ Future<void> exportCallHistoryPdf(List<CallLogItem> callLogs) async {
     print("Error loading asset logo image: $e");
   }
 
-  final subData=  controller.subsDiaryModel;
-  // subsDiaryModel
   final pdf = pw.Document();
 
   pdf.addPage(
@@ -34,7 +43,7 @@ Future<void> exportCallHistoryPdf(List<CallLogItem> callLogs) async {
         return pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text('MY CABIFY', style: pw.TextStyle(fontSize: 8)),
+             pw.Text('MY CABIFY', style: pw.TextStyle(fontSize: 8)),
             pw.Text(
               '${context.pageNumber}/${context.pagesCount}',
               style: const pw.TextStyle(fontSize: 8),
@@ -59,7 +68,7 @@ Future<void> exportCallHistoryPdf(List<CallLogItem> callLogs) async {
           ),
           pw.SizedBox(height: 15),
 
-          // Address & Contact
+          // Address & Contact from API
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -68,17 +77,24 @@ Future<void> exportCallHistoryPdf(List<CallLogItem> callLogs) async {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(
-                      subData!.subsidiaries!.isNotEmpty? subData.subsidiaries!.first.address! :
-                      '1 STONECOURT MEWS, NORTHIAM, RYE TN31 6AF',
+                      subsidiary?.address?.isNotEmpty == true
+                          ? subsidiary!.address!
+                          : '1 STONE COURT MEWS, NORTHIAM, RYE TN31 6AF',
                       style: const pw.TextStyle(fontSize: 9)),
-                  pw.Text('MOBILE: ${subData.subsidiaries!.isNotEmpty? subData.subsidiaries!.first.emergencyContactNumber : '02082017777'}', style: const pw.TextStyle(fontSize: 9)),
+                  pw.Text(
+                      'MOBILE: ${subsidiary?.emergencyContactNumber?.isNotEmpty == true ? subsidiary!.emergencyContactNumber! : '02082017777'}',
+                      style: const pw.TextStyle(fontSize: 9)),
                 ],
               ),
               pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.end,
                 children: [
-                  pw.Text('EMAIL: ${subData.subsidiaries!.isNotEmpty? subData.subsidiaries!.first.email :  "cabflow@example.com"}', style: const pw.TextStyle(fontSize: 9)),
-                  pw.Text('TELEPHONE: ${subData.subsidiaries!.isNotEmpty? subData.subsidiaries!.first.telephoneNumber : '02082017777'}', style: const pw.TextStyle(fontSize: 9)),
+                  pw.Text(
+                      'EMAIL: ${subsidiary?.email?.isNotEmpty == true ? subsidiary!.email! : "cabflow@example.com"}',
+                      style: const pw.TextStyle(fontSize: 9)),
+                  pw.Text(
+                      'TELEPHONE: ${subsidiary?.telephoneNumber?.isNotEmpty == true ? subsidiary!.telephoneNumber! : '02082017777'}',
+                      style: const pw.TextStyle(fontSize: 9)),
                 ],
               ),
             ],
@@ -97,7 +113,7 @@ Future<void> exportCallHistoryPdf(List<CallLogItem> callLogs) async {
             headerAlignment: pw.Alignment.centerLeft,
             cellAlignment: pw.Alignment.centerLeft,
             headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.black),
-            headerDecoration: pw.BoxDecoration(color: PdfColor.fromHex('#F1F5F9')),
+            headerDecoration:  pw.BoxDecoration(color: PdfColor.fromHex('#F1F5F9')),
             rowDecoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfColors.grey200, width: 0.5))),
             cellStyle: const pw.TextStyle(fontSize: 8.5),
             cellPadding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 6),
@@ -135,8 +151,17 @@ Future<void> exportCallHistoryPdf(List<CallLogItem> callLogs) async {
     ),
   );
 
-  await Printing.layoutPdf(
-    onLayout: (format) => pdf.save(),
-    name: 'Call_History.pdf',
-  );
+  final bytes = await pdf.save();
+
+  if (kIsWeb) {
+    final blob = html.Blob([bytes], 'application/pdf');
+    print("PDF generated successfully");
+    final url = html.Url.createObjectUrlFromBlob(blob);
+    html.window.open(url, '_blank');
+  } else {
+    await Printing.layoutPdf(
+      onLayout: (format) => bytes,
+      name: 'Call_History.pdf',
+    );
+  }
 }
