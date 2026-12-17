@@ -480,12 +480,12 @@ class _UpdateDriverCommissionScreenState
                             TableColumnConfig(title: "W/COMM", sizeType: ColumnSizeType.small,
                                 onChanged: (v) {
                                   controller.searchUpdateWComm.value = v;
-                                  controller.onSearchUpdate();
+                                  controller.update();
                                 }),
                             TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small,
                                 onChanged: (v) {
                                   controller.searchUpdateCommission.value = v;
-                                  controller.onSearchUpdate();
+                                  controller.update();
                                 }),
                             TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium,
                                 onChanged: (v) {
@@ -495,7 +495,7 @@ class _UpdateDriverCommissionScreenState
                             TableColumnConfig(title: "ACTION", sizeType: ColumnSizeType.fixed, fixedWidth: 65, removeSearching: true),
                           ],
                           items: [
-                            ...(controller.updateDriverCommissionByIdModel?.driverCommission?.driverCommissionLineitems ?? []),
+                            ...(controller.filteredUpdateLineItems),
                             if (controller.updateDriverCommissionByIdModel?.driverCommission?.driverCommissionLineitems != null) "TOTAL_ROW"
                           ],
                           rowBuilder: (item, widths) {

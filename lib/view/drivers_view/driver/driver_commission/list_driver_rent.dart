@@ -3,11 +3,9 @@ import 'package:dashboard_new1/view/page_scroller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-
 import '../../../../alert/driver_rent_alt.dart';
 import '../../../../component/color.dart';
 import '../../../../component/datatable_widget.dart';
-import '../../../../component/networks/api.dart';
 import '../../../../component/textStyle.dart';
 import '../../../../component/text_widget.dart';
 import '../../../dashboard_view/Controller/dashboard_controller.dart';
@@ -73,8 +71,13 @@ class _DriverRentState extends State<DriverRent> {
       onKey: _handleKey,
       child: PageScrollWrapper(
         child: GetBuilder<DriverController>(
-          initState: (state) {
-            controller.getDriverRent();
+          initState: (state) async{
+           await controller.getDriverRent();
+           if (controller.listDriverRentModel?.driverRents?.isNotEmpty ?? false) {
+             var firstDriverId =
+                 controller.listDriverRentModel!.driverRents!.first.driverId;
+             controller.getDriverRentDetails(firstDriverId);
+           }
           },
           builder: (controller) {
             final driverRentList = controller.listDriverRentModel?.driverRents ?? [];
@@ -114,11 +117,27 @@ class _DriverRentState extends State<DriverRent> {
                     width: Get.width,
                     child: DatatableWidget(
                       columns: [
-                        buildHeaderWithSearch(title: "USERNAME"),
-                        buildHeaderWithSearch(title: "NAME"),
+                        buildHeaderWithSearch(title: "USERNAME",
+                            onChanged: (v) {
+                              controller.searchRentUsername.value = v;
+                              controller.onSearchRentList();
+                            }),
+                        buildHeaderWithSearch(title: "NAME",
+                            onChanged: (v) {
+                              controller.searchRentName.value = v;
+                              controller.onSearchRentList();
+                            }),
                         buildHeaderWithSearch(title: "TYPE"),
-                        buildHeaderWithSearch(title: "RENT"),
-                        buildHeaderWithSearch(title: "LAST MODIFIED"),
+                        buildHeaderWithSearch(title: "RENT",
+                            onChanged: (v) {
+                              controller.searchDriverRent.value = v;
+                              controller.onSearchRentList();
+                            }),
+                        buildHeaderWithSearch(title: "LAST MODIFIED",
+                            onChanged: (v) {
+                              controller.searchRentLastModified.value = v;
+                              controller.onSearchRentList();
+                            }),
                       ],
                       totalRow: driverRentList.length,
                       rows: List<DataRow>.generate(driverRentList.length, (index) {

@@ -7,11 +7,9 @@ import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:get/get_state_manager/src/simple/get_state.dart';
 import 'package:get_storage/get_storage.dart';
-
 import '../../../../alert/update_driver_rent_email.dart';
 import '../../../../component/color.dart';
 import '../../../../component/customButton.dart';
-import '../../../../component/datatable_widget.dart';
 import '../../../../component/editable_cell_widget.dart';
 import '../../../../component/responsive_datatable_widget.dart';
 import '../../../../component/textStyle.dart';
@@ -19,13 +17,10 @@ import '../../../../component/text_field.dart';
 import '../../../../component/text_widget.dart';
 import '../../../../routes/app_pages.dart';
 import '../../../../utils/new_window.dart';
-import '../../../booking_view/reusable_widget.dart';
 import '../../../dashboard_view/Controller/dashboard_controller.dart';
-import '../../../dashboard_view/booking_table.dart';
 import '../../../dashboard_view/widgets/time_picker_widget.dart';
 import '../../controller/driver_controller.dart';
 import '../../model/create_driver_rent_model.dart';
-import 'driver_rent_preview_screen.dart';
 
 class UpdateDriverRentScreen extends StatefulWidget {
   const UpdateDriverRentScreen({super.key});
@@ -391,20 +386,76 @@ class _UpdateDriverRentScreenState extends State<UpdateDriverRentScreen> {
                               : ResponsiveDataTableWidget(
                                   totalWidth: totalAvailableWidth,
                                   columnConfigs: [
-                                    TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium),
-                                    TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium),
-                                    TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large),
-                                    TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large),
-                                    TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small),
-                                    TableColumnConfig(title: "ACC", sizeType: ColumnSizeType.small),
-                                    TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small),
-                                    TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small),
-                                    TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small),
-                                    TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small),
-                                    TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small),
-                                    TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small),
-                                    TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small),
-                                    TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium),
+                                    TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentRef.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentDateTime.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentPickup.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentDropOff.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentVehicle.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "ACC", sizeType: ColumnSizeType.small,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentAccount.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentJourType.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentPaymentType.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentFare.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentPc.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentWc.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentEdc.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentCc.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
+                                    TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium,
+                                        onChanged: (v) {
+                                          controller.searchUpdateRentTotal.value = v;
+                                          controller.onSearchUpdateRent();
+                                        }),
                                     TableColumnConfig(title: "ACTION", sizeType: ColumnSizeType.fixed, fixedWidth: 65, removeSearching: true),
                                   ],
                                   items: [
@@ -439,6 +490,7 @@ class _UpdateDriverRentScreenState extends State<UpdateDriverRentScreen> {
                                     // DATA ROWS
                                     final lineItem = item;
                                     final booking = lineItem.booking;
+                                    final rowKeyId = booking?.id ?? lineItem.id ?? lineItem.hashCode;
 
                                     if (booking == null) {
                                       return List.generate(18, (_) => "");
@@ -455,6 +507,7 @@ class _UpdateDriverRentScreenState extends State<UpdateDriverRentScreen> {
                                       (booking.paymentType?.name ?? "").toUpperCase(),
 
                                       EditableCellWidget(
+                                        key: ValueKey('fare_$rowKeyId'),
                                         initialValue: booking.fares,
                                         onChanged: (val) {
                                           booking.fares = val;
@@ -462,6 +515,7 @@ class _UpdateDriverRentScreenState extends State<UpdateDriverRentScreen> {
                                         },
                                       ),
                                       EditableCellWidget(
+                                        key: ValueKey('pc_$rowKeyId'),
                                         initialValue: booking.parkingCharges,
                                         onChanged: (val) {
                                           booking.parkingCharges = val;
@@ -469,6 +523,7 @@ class _UpdateDriverRentScreenState extends State<UpdateDriverRentScreen> {
                                         },
                                       ),
                                       EditableCellWidget(
+                                        key: ValueKey('wc_$rowKeyId'),
                                         initialValue: booking.waitingCharges,
                                         onChanged: (val) {
                                           booking.waitingCharges = val;
@@ -476,6 +531,7 @@ class _UpdateDriverRentScreenState extends State<UpdateDriverRentScreen> {
                                         },
                                       ),
                                       EditableCellWidget(
+                                        key: ValueKey('edc_$rowKeyId'),
                                         initialValue: booking.extraDropCharges,
                                         onChanged: (val) {
                                           booking.extraDropCharges = val;
@@ -483,6 +539,7 @@ class _UpdateDriverRentScreenState extends State<UpdateDriverRentScreen> {
                                         },
                                       ),
                                       EditableCellWidget(
+                                        key: ValueKey('cc_$rowKeyId'),
                                         initialValue: booking.congestionCharges,
                                         onChanged: (val) {
                                           booking.congestionCharges = val;

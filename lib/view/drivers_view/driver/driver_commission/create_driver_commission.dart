@@ -344,13 +344,16 @@ class _ListDriverCommissionState extends State<ListDriverCommission> {
                               title: "SELECT_ALL",
                               sizeType: ColumnSizeType.fixed, fixedWidth: 40,
                                customHeader: Checkbox(
-                                 value: controller.selectedIds.isNotEmpty &&
-                                     controller.selectedIds.length == controller.filterData?.bookings?.length,
+                                 value: controller.filteredCreateBookings.isNotEmpty &&
+                                     controller.filteredCreateBookings.every((b) =>
+                                         controller.selectedIds.contains(b.id.toString())),
                                     onChanged: (bool? val) {
+                                      final visibleIds = controller.filteredCreateBookings
+                                          .map((booking) => booking.id.toString());
                                       if (val == true) {
-                                        controller.selectedIds = controller.filterData!.bookings!.map((booking) => booking.id.toString()).toSet();
+                                        controller.selectedIds.addAll(visibleIds);
                                       } else {
-                                        controller.selectedIds.clear();
+                                        controller.selectedIds.removeAll(visibleIds);
                                       }
                                       controller.calculateAllTotals();
                                       controller.update();
@@ -424,12 +427,12 @@ class _ListDriverCommissionState extends State<ListDriverCommission> {
                             TableColumnConfig(title: "W/COMM", sizeType: ColumnSizeType.small,
                                 onChanged: (v) {
                                   controller.searchWComm.value = v;
-                                  controller.onSearch();
+                                  controller.update();
                                 }),
                             TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small,
                                 onChanged: (v) {
                                   controller.searchCommission.value = v;
-                                  controller.onSearch();
+                                  controller.update();
                                 }),
                             TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium,
                                 onChanged: (v) {
@@ -440,7 +443,7 @@ class _ListDriverCommissionState extends State<ListDriverCommission> {
                           ],
                           // ...
                           items: [
-                            ...?(controller.filterData?.bookings),
+                            ...(controller.filteredCreateBookings),
                             if(controller.filterData?.bookings != null) "TOTAL_ROW"
                           ],
                           rowBuilder: (item, widths) {

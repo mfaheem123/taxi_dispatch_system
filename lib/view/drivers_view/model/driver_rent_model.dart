@@ -11,7 +11,7 @@ String listDriverRentModelToJson(ListDriverRentModel data) => json.encode(data.t
 class ListDriverRentModel {
   bool? status;
   List<Count>? count;
-  List<DriverRent>? driverRents;
+  List<DriverRentList>? driverRents;
 
   ListDriverRentModel({
     this.status,
@@ -22,7 +22,7 @@ class ListDriverRentModel {
   factory ListDriverRentModel.fromJson(Map<String, dynamic> json) => ListDriverRentModel(
     status: json["status"],
     count: json["count"] == null ? [] : List<Count>.from(json["count"]!.map((x) => Count.fromJson(x))),
-    driverRents: json["driver_rents"] == null ? [] : List<DriverRent>.from(json["driver_rents"]!.map((x) => DriverRent.fromJson(x))),
+    driverRents: json["driver_rents"] == null ? [] : List<DriverRentList>.from(json["driver_rents"]!.map((x) => DriverRentList.fromJson(x))),
   );
 
   Map<String, dynamic> toJson() => {
@@ -60,16 +60,16 @@ class Count {
   };
 }
 
-class DriverRent {
+class DriverRentList {
   int? driverId;
   DriverInfo? driver;
 
-  DriverRent({
+  DriverRentList({
     this.driverId,
     this.driver,
   });
 
-  factory DriverRent.fromJson(Map<String, dynamic> json) => DriverRent(
+  factory DriverRentList.fromJson(Map<String, dynamic> json) => DriverRentList(
     driverId: json["driver_id"],
     driver: json["driver"] == null ? null : DriverInfo.fromJson(json["driver"]),
   );
