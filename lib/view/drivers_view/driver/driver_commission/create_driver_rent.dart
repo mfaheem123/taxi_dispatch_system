@@ -2,11 +2,8 @@ import 'package:dashboard_new1/view/page_scroller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-
-import '../../../../alert/restrict_drivers_alert.dart';
 import '../../../../component/color.dart';
 import '../../../../component/customButton.dart';
-import '../../../../component/datatable_widget.dart';
 import '../../../../component/dropdown_button.dart';
 import '../../../../component/editable_cell_widget.dart';
 import '../../../../component/responsive_datatable_widget.dart';
@@ -14,7 +11,6 @@ import '../../../../component/textStyle.dart';
 import '../../../../component/text_field.dart';
 import '../../../../component/text_widget.dart';
 import '../../../dashboard_view/Controller/dashboard_controller.dart';
-import '../../../dashboard_view/booking_table.dart';
 import '../../../dashboard_view/widgets/time_picker_widget.dart';
 import '../../controller/driver_controller.dart';
 
@@ -194,7 +190,9 @@ class _CreateDriverRentState extends State<CreateDriverRent> {
                           height: 30,
                           child: KeyboardDatePicker(
                             key: ValueKey("from_date_${controller.datePickerKey}"),
-                            initialDate: DateTime.now(),
+                            initialDate: controller.rentFilterFromDate.isNotEmpty
+                                ? DateTime.parse(controller.rentFilterFromDate)
+                                : DateTime.now().subtract(Duration(days: 7)),
                               allowFutureDates: false,
                             onChanged: (date) {
                               controller.rentFilterFromDate = date.toIso8601String().split("T").first;
@@ -221,7 +219,9 @@ class _CreateDriverRentState extends State<CreateDriverRent> {
                             height: 30,
                             child: KeyboardDatePicker(
                               key: ValueKey("to_date_${controller.datePickerKey}"),
-                              initialDate: DateTime.now(),
+                              initialDate: controller.rentFilterToDate.isNotEmpty
+                                  ? DateTime.parse(controller.rentFilterToDate)
+                                  : DateTime.now(),
                               onChanged: (date) {
                                 controller.rentFilterToDate = date.toIso8601String().split("T").first;
                                 controller.update();
@@ -345,20 +345,76 @@ class _CreateDriverRentState extends State<CreateDriverRent> {
                                     controller.calculateTotals();
                                     controller.update();
                                   })),
-                          TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium),
-                          TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium),
-                          TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large),
-                          TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large),
-                          TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small),
-                          TableColumnConfig(title: "ACC", sizeType: ColumnSizeType.small),
-                          TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small),
-                          TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small),
-                          TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small),
-                          TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small),
-                          TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small),
-                          TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small),
-                          TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small),
-                          TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium),
+                          TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium,
+                              onChanged: (v) {
+                                controller.searchRentRef.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium,
+                              onChanged: (v) {
+                                controller.searchRentDateTime.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large,
+                              onChanged: (v) {
+                                controller.searchRentPickup.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large,
+                              onChanged: (v) {
+                                controller.searchRentDropOff.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small,
+                              onChanged: (v) {
+                                controller.searchRentVehicle.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "ACC", sizeType: ColumnSizeType.small,
+                              onChanged: (v) {
+                                controller.searchRentAccount.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small,
+                              onChanged: (v) {
+                                controller.searchRentJourType.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small,
+                              onChanged: (v) {
+                                controller.searchRentPaymentType.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small,
+                              onChanged: (v) {
+                                controller.searchRentFare.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small,
+                              onChanged: (v) {
+                                controller.searchRentPc.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small,
+                              onChanged: (v) {
+                                controller.searchRentWc.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small,
+                              onChanged: (v) {
+                                controller.searchRentEdc.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small,
+                              onChanged: (v) {
+                                controller.searchRentCc.value = v;
+                                controller.onSearchRent();
+                              }),
+                          TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium,
+                              onChanged: (v) {
+                                controller.searchRentTotal.value = v;
+                                controller.onSearchRent();
+                              }),
                           TableColumnConfig(title: "ACTIONS", sizeType: ColumnSizeType.fixed, fixedWidth: 70, removeSearching: true),
                         ],
                         items: [

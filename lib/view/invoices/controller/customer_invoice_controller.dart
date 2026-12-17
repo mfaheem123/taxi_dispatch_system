@@ -525,7 +525,7 @@ class CustomerInvoiceController extends GetxController {
           "invoice_number": searchInvoiceNumber.value.toLowerCase(),
           "invoice_date": searchDate.value.toLowerCase(),
           "invoice_due_date": searchDueDate.value.toLowerCase(),
-          "customer_name": searchCustomer.value.toLowerCase(),
+          "customer": searchCustomer.value.toLowerCase(),
           "amount": searchAmount.value.toLowerCase(),
         }, sendCompanyId: true);
 
