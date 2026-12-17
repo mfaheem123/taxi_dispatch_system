@@ -41,7 +41,7 @@ class NotificationIconMenu extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.08),
+                  color: Color(0xff424899).withOpacity(0.08),
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                 ),
                 child: Row(
@@ -103,7 +103,7 @@ class NotificationIconMenu extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           color: (item.read == false)
-                              ? DynamicColors.primaryClr
+                              ? Color(0xff424899).withOpacity(0.08)
                               : Colors.transparent,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,

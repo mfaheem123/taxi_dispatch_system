@@ -80,11 +80,13 @@ class AppbarActionIcons extends StatelessWidget {
               }
             },
           ),
+
           _ActionIcon(
             icon: Icons.notifications_outlined,
-            tooltip: 'Log out',
+            tooltip: 'Notification',
             onTap: () {},
           ),
+
           // NotificationIconMenu(badgeCount: notificationCount),
           _SettingsIconMenu(menu: settingsMenu),
           _ActionIcon(
