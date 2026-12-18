@@ -1730,15 +1730,52 @@ class DriverController extends GetxController {
   }
 
   // Filter Button
+
+  RxList<Booking> commissionAll = <Booking>[].obs;
+  RxList<Booking> filteredCommission = <Booking>[].obs;
+
+  RxString searchRef = ''.obs;
+  RxString searchDateTime = ''.obs;
+  RxString searchPickup = ''.obs;
+  RxString searchDropOff = ''.obs;
+  RxString searchVehicle = ''.obs;
+  RxString searchAccount = ''.obs;
+  RxString searchJourType = ''.obs;
+  RxString searchPaymentType = ''.obs;
+  RxString searchFare = ''.obs;
+  RxString searchPc = ''.obs;
+  RxString searchWc = ''.obs;
+  RxString searchEdc = ''.obs;
+  RxString searchCc = ''.obs;
+  RxString searchWComm = ''.obs;
+  RxString searchCommission = ''.obs;
+  RxString searchTotal = ''.obs;
+
   DriverCommissionFilterModel? filterData;
   Booking? bookings;
   String filterFromDate = "";
   String filterToDate = "";
+
+  void resolveDefaultDates() {
+    final now = DateTime.now();
+
+    if (filterFromDate.isEmpty) {
+      final defaultFrom = now.subtract(const Duration(days: 7));
+      filterFromDate = defaultFrom.toIso8601String().split("T").first;
+    }
+
+    if (filterToDate.isEmpty) {
+      final defaultTo =  now;
+      filterToDate = defaultTo.toIso8601String().split("T").first;
+    }
+  }
+
   bool isFilterLoading = false;
 
   getDriverCommissionByFilter() async {
+    resolveDefaultDates();
     isFilterLoading = true;
-    update();
+    // update();
 
     final selectedText = driverSelectionController.text;
     final driver = listDriverCommission?.drivers?.firstWhere(
@@ -1758,10 +1795,27 @@ class DriverController extends GetxController {
         'payment_type_id': pIds,
         'from_date': filterFromDate,
         'to_date': filterToDate,
+        "ref_number": searchRef.value.toLowerCase(),
+        "datetime": searchDateTime.value.toLowerCase(),
+        "pickup": searchPickup.value.toLowerCase(),
+        "dropoff": searchDropOff.value.toLowerCase(),
+        "vehicle": searchVehicle.value.toLowerCase(),
+        "account": searchAccount.value.toLowerCase(),
+        "journey_type": searchJourType.value.toLowerCase(),
+        "payment_type": searchPaymentType.value.toLowerCase(),
+        "fare": searchFare.value.toLowerCase(),
+        "parking_charges": searchPc.value.toLowerCase(),
+        "waiting_charges": searchWc.value.toLowerCase(),
+        "extra_drop_charges": searchEdc.value.toLowerCase(),
+        "congestion_charges": searchCc.value.toLowerCase(),
+        "total_charges": searchTotal.value.toLowerCase(),
       },
     );
     if (response.statusCode == 200) {
       filterData = DriverCommissionFilterModel.fromJson(response.data);
+      commissionAll.value = filterData?.bookings ?? [];
+      filteredCommission = commissionAll;
+
       print("API Response: ${response.data}");
       if (filterData?.bookings != null) {
         for (var booking in filterData!.bookings!) {
@@ -1771,6 +1825,45 @@ class DriverController extends GetxController {
     }
     isFilterLoading = false;
     update();
+  }
+
+  void onSearch() {
+    getDriverCommissionByFilter();
+  }
+
+  /// Frontend filter for calculated W/COMM and COMM columns.
+  bool _matchesCommSearch(dynamic booking, String wQuery, String cQuery) {
+    final w = wQuery.trim().toLowerCase();
+    final c = cQuery.trim().toLowerCase();
+    if (w.isEmpty && c.isEmpty) return true;
+    if (booking == null) return false;
+    if (w.isNotEmpty &&
+        !calculateWithoutCommission(booking).toLowerCase().contains(w)) {
+      return false;
+    }
+    if (c.isNotEmpty &&
+        !calculateFinalDriverComm(booking).toLowerCase().contains(c)) {
+      return false;
+    }
+    return true;
+  }
+
+  List<Booking> get filteredCreateBookings {
+    final list = filterData?.bookings ?? [];
+    return list
+        .where((b) =>
+            _matchesCommSearch(b, searchWComm.value, searchCommission.value))
+        .toList();
+  }
+
+  List<dynamic> get filteredUpdateLineItems {
+    final list = updateDriverCommissionByIdModel
+            ?.driverCommission?.driverCommissionLineitems ??
+        [];
+    return list
+        .where((item) => _matchesCommSearch(
+            item.booking, searchUpdateWComm.value, searchUpdateCommission.value))
+        .toList();
   }
 
   /// Editable cell
@@ -2147,6 +2240,8 @@ class DriverController extends GetxController {
     accountWOCmmVar = 0.0;
     parkingCongestionVar = 0.0;
     totalCommissionVar = 0.0;
+    searchWComm.value = '';
+    searchCommission.value = '';
     datePickerKey++;
     update();
   }
@@ -2154,12 +2249,27 @@ class DriverController extends GetxController {
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo DRIVER Commission screen functionality
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo DRIVER Commission list functionality
 
+  RxList<DriverCommissionModel> commissionListAll = <DriverCommissionModel>[].obs;
+  RxList<DriverCommissionModel> filteredCommissionList = <DriverCommissionModel>[].obs;
+
+  RxString searchUserName = ''.obs;
+  RxString searchDrvName = ''.obs;
+  RxString searchDrvCommission = ''.obs;
+  RxString searchLastModified = ''.obs;
+
+
   DriverCommissionModel? driverCommission;
   RxBool isLoading = false.obs;
 
   getDriverCommission() async {
     isLoading(true);
-    var response = await Api().get("driver_commission/distinct", sendCompanyId: true);
+    var response = await Api().get("driver_commission/distinct", sendCompanyId: true,
+    queryParameters: {
+      "username": searchUserName.value.toLowerCase(),
+      "name": searchDrvName.value.toLowerCase(),
+      "commission": searchDrvCommission.value.toLowerCase(),
+      "last_modified": searchLastModified.value.toLowerCase(),
+    });
 
     if (response.statusCode == 200) {
       driverCommission = DriverCommissionModel.fromJson(response.data);
@@ -2167,6 +2277,10 @@ class DriverController extends GetxController {
       isLoading(false);
       update();
     }
+  }
+
+  void onSearchCommission() {
+    getDriverCommission();
   }
 
 
@@ -2215,22 +2329,72 @@ class DriverController extends GetxController {
   CreateDriverCommission? UpdatedDriverCommission;
   bool isLoadingUpdate = false;
 
+  Rxn<UpdateDriverCommission> updateDriverComm = Rxn<UpdateDriverCommission>();
+  int? selectedUpdateCommissionId;
 
-  getDriverCommissionData({selectedId}) async {
-    isLoadingUpdate = true;
-    update();
+  RxString searchUpdateRef = ''.obs;
+  RxString searchUpdateDateTime = ''.obs;
+  RxString searchUpdatePickup = ''.obs;
+  RxString searchUpdateDropOff = ''.obs;
+  RxString searchUpdateVehicle = ''.obs;
+  RxString searchUpdateAccount = ''.obs;
+  RxString searchUpdateJourType = ''.obs;
+  RxString searchUpdatePaymentType = ''.obs;
+  RxString searchUpdateFare = ''.obs;
+  RxString searchUpdatePc = ''.obs;
+  RxString searchUpdateWc = ''.obs;
+  RxString searchUpdateEdc = ''.obs;
+  RxString searchUpdateCc = ''.obs;
+  RxString searchUpdateWComm = ''.obs;
+  RxString searchUpdateCommission = ''.obs;
+  RxString searchUpdateTotal = ''.obs;
 
-    var response = await Api().get("driver_commission/getbyid/$selectedId");
+
+  getDriverCommissionData({selectedId, bool showLoading = true}) async {
+    if (selectedId != null) {
+      selectedUpdateCommissionId = selectedId;
+    }
+
+    final commId = selectedId ?? selectedUpdateCommissionId ?? updateDriverCommissionByIdModel?.driverCommission?.id;
+    if (commId == null) return;
+
+    if (showLoading) {
+      isLoadingUpdate = true;
+      update();
+    }
+
+    var response = await Api().get("driver_commission/getbyid/$commId",
+    queryParameters: {
+      "ref_number": searchUpdateRef.value.toLowerCase(),
+      "datetime": searchUpdateDateTime.value.toLowerCase(),
+      "pickup": searchUpdatePickup.value.toLowerCase(),
+      "dropoff": searchUpdateDropOff.value.toLowerCase(),
+      "vehicle": searchUpdateVehicle.value.toLowerCase(),
+      "account": searchUpdateAccount.value.toLowerCase(),
+      "journey_type": searchUpdateJourType.value.toLowerCase(),
+      "payment_type": searchUpdatePaymentType.value.toLowerCase(),
+      "fare": searchUpdateFare.value.toLowerCase(),
+      "parking_charges": searchUpdatePc.value.toLowerCase(),
+      "waiting_charges": searchUpdateWc.value.toLowerCase(),
+      "extra_drop_charges": searchUpdateEdc.value.toLowerCase(),
+      "congestion_charges": searchUpdateCc.value.toLowerCase(),
+      "total_charges": searchUpdateTotal.value.toLowerCase(),
+    });
 
     if (response.statusCode == 200) {
-      updateDriverCommissionByIdModel =
-          UpdateDriverCommissionByIdModel.fromJson(response.data);
-      _assignApiResponseToVariables(
-          updateDriverCommissionByIdModel?.driverCommission);
+      updateDriverCommissionByIdModel = UpdateDriverCommissionByIdModel.fromJson(response.data);
+      updateDriverComm.value = updateDriverCommissionByIdModel?.driverCommission;
+
+      _assignApiResponseToVariables(updateDriverCommissionByIdModel?.driverCommission);
     }
     isLoadingUpdate = false;
     update();
   }
+
+  void onSearchUpdate() {
+    getDriverCommissionData(showLoading: false);
+  }
+
 
 // Helper Function
   void _assignApiResponseToVariables(dynamic data) {
@@ -2329,6 +2493,8 @@ class DriverController extends GetxController {
     updateNewBalanceVar = 0.0;
     updateAccountFareTotalVar = 0.0;
     updateTotalCommissionVar = 0.0;
+    searchUpdateWComm.value = '';
+    searchUpdateCommission.value = '';
 
     updateDriverCommissionByIdModel = null;
     update();
@@ -2609,15 +2775,49 @@ class DriverController extends GetxController {
   }
 
   // Filter Button
+  RxList<RentBooking> rentAll = <RentBooking>[].obs;
+  RxList<RentBooking> filteredRent = <RentBooking>[].obs;
+
+  RxString searchRentRef = ''.obs;
+  RxString searchRentDateTime = ''.obs;
+  RxString searchRentPickup = ''.obs;
+  RxString searchRentDropOff = ''.obs;
+  RxString searchRentVehicle = ''.obs;
+  RxString searchRentAccount = ''.obs;
+  RxString searchRentJourType = ''.obs;
+  RxString searchRentPaymentType = ''.obs;
+  RxString searchRentFare = ''.obs;
+  RxString searchRentPc = ''.obs;
+  RxString searchRentWc = ''.obs;
+  RxString searchRentEdc = ''.obs;
+  RxString searchRentCc = ''.obs;
+  RxString searchRentTotal = ''.obs;
+
   DriverRentFilterModel? driverRentFilterModel;
   RentBooking? rentBooking;
   String rentFilterFromDate = "";
   String rentFilterToDate = "";
   bool isRentFilterLoading = false;
 
+  void resolveDefaultRentDates() {
+    final now = DateTime.now();
+
+    if (rentFilterFromDate.isEmpty) {
+      final defaultFrom = now.subtract(const Duration(days: 7));
+      rentFilterFromDate = defaultFrom.toIso8601String().split("T").first;
+    }
+
+    if (rentFilterToDate.isEmpty) {
+      final defaultTo =  now;
+      rentFilterToDate = defaultTo.toIso8601String().split("T").first;
+    }
+  }
+
   getDriverRentByFilter() async {
+
+    resolveDefaultRentDates();
     isRentFilterLoading = true;
-    update();
+    // update();
 
     final selectedText = rentDriverSelectionController.text;
     final driver = driverRentModel?.drivers?.firstWhere(
@@ -2637,11 +2837,28 @@ class DriverController extends GetxController {
         'payment_type_id': pIds,
         'from_date': rentFilterFromDate,
         'to_date': rentFilterToDate,
+        "ref_number": searchRentRef.value.toLowerCase(),
+        "datetime": searchRentDateTime.value.toLowerCase(),
+        "pickup": searchRentPickup.value.toLowerCase(),
+        "dropoff": searchRentDropOff.value.toLowerCase(),
+        "vehicle": searchRentVehicle.value.toLowerCase(),
+        "account": searchRentAccount.value.toLowerCase(),
+        "journey_type": searchRentJourType.value.toLowerCase(),
+        "payment_type": searchRentPaymentType.value.toLowerCase(),
+        "fare": searchRentFare.value.toLowerCase(),
+        "parking_charges": searchRentPc.value.toLowerCase(),
+        "waiting_charges": searchRentWc.value.toLowerCase(),
+        "extra_drop_charges": searchRentEdc.value.toLowerCase(),
+        "congestion_charges": searchRentCc.value.toLowerCase(),
+        "total_charges": searchRentTotal.value.toLowerCase(),
       },
     );
     print("API Response: ${response.data}");
     if (response.statusCode == 200) {
       driverRentFilterModel = DriverRentFilterModel.fromJson(response.data);
+      rentAll.value = driverRentFilterModel?.bookings ?? [];
+      filteredRent = rentAll;
+
       if (driverRentFilterModel?.bookings != null) {
         for (var booking in driverRentFilterModel!.bookings!) {
           recalculateDriverCommissionRow(booking);
@@ -2650,6 +2867,10 @@ class DriverController extends GetxController {
     }
     isRentFilterLoading = false;
     update();
+  }
+
+  void onSearchRent() {
+    getDriverRentByFilter();
   }
 
   double doubleParse(dynamic value) =>
@@ -2892,20 +3113,47 @@ class DriverController extends GetxController {
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo Driver Rent List functionality
 
   ListDriverRentModel? listDriverRentModel;
-  bool isListLoading = false;
+  RxBool isListLoading = false.obs;
+
+  RxList<DriverRentList> driverRentAll = <DriverRentList>[].obs;
+  RxList<DriverRentList> filteredRentAll = <DriverRentList>[].obs;
+
+  RxString searchRentUsername = ''.obs;
+  RxString searchRentName = ''.obs;
+  RxString searchDriverRent = ''.obs;
+  RxString searchRentLastModified = ''.obs;
 
   getDriverRent() async {
-    isListLoading = true;
-    update();
+    isListLoading(true);
+    // update();
 
-    var response = await Api().get("driver_rent/distinct", sendCompanyId: true,);
+    try {
+    var response = await Api().get("driver_rent/distinct", sendCompanyId: true,
+    queryParameters: {
+      "username": searchRentUsername.value.toLowerCase(),
+      "name": searchRentName.value.toLowerCase(),
+      "driver_rent": searchDriverRent.value.toLowerCase(),
+      "last_modified": searchRentLastModified.value.toLowerCase(),
+    }
+    );
 
     if (response.statusCode == 200) {
       listDriverRentModel = ListDriverRentModel.fromJson(response.data);
+      driverRentAll.value = listDriverRentModel?.driverRents ?? [];
+      filteredRentAll = driverRentAll;
+    } else {
+      print("Error fetching driver rent: ${response.statusCode}");
+    }
+    } catch (e) {
       print("Error fetching driver rent: $e");
-      isListLoading = false;
+    } finally {
+      isListLoading(false);
       update();
     }
+  }
+
+  void onSearchRentList() {
+    getDriverRent();
   }
 
   // For Alert
@@ -2942,23 +3190,72 @@ class DriverController extends GetxController {
   String updateRentFilterFromDate = "";
   String updateRentFilterToDate = "";
 
+  Rxn<UpdateDriverRent> updateDriverRent = Rxn<UpdateDriverRent>();
+  int? selectedUpdateRentId;
+
+  RxString searchUpdateRentRef = ''.obs;
+  RxString searchUpdateRentDateTime = ''.obs;
+  RxString searchUpdateRentPickup = ''.obs;
+  RxString searchUpdateRentDropOff = ''.obs;
+  RxString searchUpdateRentVehicle = ''.obs;
+  RxString searchUpdateRentAccount = ''.obs;
+  RxString searchUpdateRentJourType = ''.obs;
+  RxString searchUpdateRentPaymentType = ''.obs;
+  RxString searchUpdateRentFare = ''.obs;
+  RxString searchUpdateRentPc = ''.obs;
+  RxString searchUpdateRentWc = ''.obs;
+  RxString searchUpdateRentEdc = ''.obs;
+  RxString searchUpdateRentCc = ''.obs;
+  RxString searchUpdateRentTotal = ''.obs;
+
   DriverRentByIdModel? updateDriverRentByIdModel;
   bool isLoadingRentUpdate = false;
 
-  getDriverRentData({selectedId}) async {
-    isLoadingRentUpdate = true;
-    update();
+  getDriverRentData({selectedId, bool showLoading = true}) async {
 
-    var response = await Api().get("driver_rent/getbyid/$selectedId");
+    if (selectedId != null) {
+      selectedUpdateRentId = selectedId;
+    }
+
+    final rentId =
+        selectedId ?? selectedUpdateRentId ?? updateDriverRentByIdModel?.driverRent?.id;
+    if (rentId == null) return;
+
+    if (showLoading) {
+      isLoadingRentUpdate = true;
+      update();
+    }
+
+    var response = await Api().get("driver_rent/getbyid/$rentId",
+        queryParameters: {
+          "ref_number": searchUpdateRentRef.value.toLowerCase(),
+          "datetime": searchUpdateRentDateTime.value.toLowerCase(),
+          "pickup": searchUpdateRentPickup.value.toLowerCase(),
+          "dropoff": searchUpdateRentDropOff.value.toLowerCase(),
+          "vehicle": searchUpdateRentVehicle.value.toLowerCase(),
+          "account": searchUpdateRentAccount.value.toLowerCase(),
+          "journey_type": searchUpdateRentJourType.value.toLowerCase(),
+          "payment_type": searchUpdateRentPaymentType.value.toLowerCase(),
+          "fare": searchUpdateRentFare.value.toLowerCase(),
+          "parking_charges": searchUpdateRentPc.value.toLowerCase(),
+          "waiting_charges": searchUpdateRentWc.value.toLowerCase(),
+          "extra_drop_charges": searchUpdateRentEdc.value.toLowerCase(),
+          "congestion_charges": searchUpdateRentCc.value.toLowerCase(),
+          "total_charges": searchUpdateRentTotal.value.toLowerCase(),
+        });
 
     if (response.statusCode == 200) {
-      updateDriverRentByIdModel =
-          DriverRentByIdModel.fromJson(response.data);
-      _ApiVariables(
-          updateDriverRentByIdModel?.driverRent);
+      updateDriverRentByIdModel = DriverRentByIdModel.fromJson(response.data);
+      updateDriverRent.value = updateDriverRentByIdModel?.driverRent;
+
+      _ApiVariables(updateDriverRentByIdModel?.driverRent);
     }
     isLoadingRentUpdate = false;
     update();
+  }
+
+  void onSearchUpdateRent() {
+    getDriverRentData(showLoading: false);
   }
 
 // Helper Function

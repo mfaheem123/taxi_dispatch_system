@@ -35,12 +35,23 @@ class DriversView extends StatefulWidget {
   State<DriversView> createState() => _DriversViewState();
 }
 
-class _DriversViewState extends State<DriversView> {
+class _DriversViewState extends State<DriversView> with TickerProviderStateMixin {
   // Shared with the booking form's Home/SAVE button. When the user Tabs off
   // that button it calls `controller.driverPanelFocusNode.requestFocus()`,
   // which hands focus to this panel's RawKeyboardListener below so the driver
   // header icons / list become keyboard-active.
   final DashboardController _driverController = Get.find<DashboardController>();
+
+  late final AnimationController _refreshController = AnimationController(
+    duration: const Duration(milliseconds: 800),
+    vsync: this,
+  );
+
+  @override
+  void dispose() {
+    _refreshController.dispose();
+    super.dispose();
+  }
 
   // Header icons list
   final List<IconData> headerIcons = [
@@ -125,8 +136,9 @@ class _DriversViewState extends State<DriversView> {
         break;
       case 1: // refresh
         debugPrint("Header action: REFRESH");
+        _refreshController.forward(from: 0.0);
         await _driverController.getAllOnlineDrivers(clearExisting: true);
-        BotToast.showText(text: "Driver Refreshed");
+        // BotToast.showText(text: "Driver Refreshed");
         break;
       case 2: // visibility_off_sharp
         _driverController.focusMapOnJourney();
@@ -426,10 +438,28 @@ class _DriversViewState extends State<DriversView> {
                                     : Colors.transparent,
                               ),
                               padding: const EdgeInsets.all(4),
-                              child: Icon(
-                                icon,
-                                size: 18,
-                                color: DynamicColors.primaryClr,
+                              child: Builder(
+                                builder: (context) {
+                                  Widget iconWidget = Icon(
+                                    icon,
+                                    size: 18,
+                                    color: DynamicColors.primaryClr,
+                                  );
+
+                                  if (index == 1) {
+                                    return AnimatedBuilder(
+                                      animation: _refreshController,
+                                      builder: (context, child) {
+                                        return Transform.rotate(
+                                          angle: _refreshController.value * 2.0 * 3.1415926535,
+                                          child: child,
+                                        );
+                                      },
+                                      child: iconWidget,
+                                    );
+                                  }
+                                  return iconWidget;
+                                },
                               ),
                             ),
                           );

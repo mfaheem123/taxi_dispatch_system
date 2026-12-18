@@ -382,21 +382,81 @@ class _UpdateAccountInvoiceScreenState
                   : ResponsiveDataTableWidget(
                   totalWidth: Get.width,
                   columnConfigs: [
-                    TableColumnConfig(title: "REF #", sizeType: ColumnSizeType.medium),
-                    TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium),
-                    TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large),
-                    TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large),
-                    TableColumnConfig(title: "CUST", sizeType: ColumnSizeType.medium),
-                    TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small),
-                    TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small),
-                    TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small),
-                    TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.fixed, fixedWidth: 80),
-                    TableColumnConfig(title: "PC", sizeType: ColumnSizeType.fixed, fixedWidth: 80),
-                    TableColumnConfig(title: "WC", sizeType: ColumnSizeType.fixed, fixedWidth: 80),
-                    TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.fixed, fixedWidth: 80),
-                    TableColumnConfig(title: "M&G", sizeType: ColumnSizeType.fixed, fixedWidth: 80),
-                    TableColumnConfig(title: "CC", sizeType: ColumnSizeType.fixed, fixedWidth: 80),
-                    TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium),
+                    TableColumnConfig(title: "REF #", sizeType: ColumnSizeType.medium,
+                        onChanged: (v) {
+                          controller.searchUpdateRef.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium,
+                        onChanged: (v) {
+                          controller.searchUpdateDateTime.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large,
+                        onChanged: (v) {
+                          controller.searchUpdatePickup.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large,
+                        onChanged: (v) {
+                          controller.searchUpdateDropOff.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "CUST", sizeType: ColumnSizeType.medium,
+                        onChanged: (v) {
+                          controller.searchUpdateCustomer.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small,
+                        onChanged: (v) {
+                          controller.searchUpdateVehicle.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small,
+                        onChanged: (v) {
+                          controller.searchUpdateJourType.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small,
+                        onChanged: (v) {
+                          controller.searchUpdatePaymentType.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.fixed, fixedWidth: 80,
+                        onChanged: (v) {
+                          controller.searchUpdateFare.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "PC", sizeType: ColumnSizeType.fixed, fixedWidth: 80,
+                        onChanged: (v) {
+                          controller.searchUpdatePc.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "WC", sizeType: ColumnSizeType.fixed, fixedWidth: 80,
+                        onChanged: (v) {
+                          controller.searchUpdateWc.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.fixed, fixedWidth: 80,
+                        onChanged: (v) {
+                          controller.searchUpdateEdc.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "M&G", sizeType: ColumnSizeType.fixed, fixedWidth: 80,
+                        onChanged: (v) {
+                          controller.searchUpdateMg.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "CC", sizeType: ColumnSizeType.fixed, fixedWidth: 80,
+                        onChanged: (v) {
+                          controller.searchUpdateCc.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
+                    TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium,
+                        onChanged: (v) {
+                          controller.searchUpdateTotal.value = v;
+                          controller.onSearchUpdateInvoice();
+                        }),
                     TableColumnConfig(title: "ACTIONS", sizeType: ColumnSizeType.fixed, fixedWidth: 70, removeSearching: true),
                   ],
                   items: [
@@ -447,6 +507,7 @@ class _UpdateAccountInvoiceScreenState
 
                     final lineItem = item;
                     final booking = lineItem.booking;
+                    final rowKeyId = booking?.id ?? lineItem.id ?? lineItem.hashCode;
 
                     return [
                       (booking?.referenceNumber ?? "").toUpperCase(),
@@ -460,6 +521,7 @@ class _UpdateAccountInvoiceScreenState
                       (booking?.paymentType?.name ?? "").toUpperCase(),
 
                       EditableCellWidget(
+                        key: ValueKey('fare_$rowKeyId'),
                         initialValue: booking?.fares?.toString() ?? "0.0",
                         onChanged: (val) {
                           if (booking == null) return;
@@ -468,6 +530,7 @@ class _UpdateAccountInvoiceScreenState
                         },
                       ),
                       EditableCellWidget(
+                        key: ValueKey('pc_$rowKeyId'),
                         initialValue: booking?.parkingCharges?.toString() ?? "0.0",
                         onChanged: (val) {
                           if (booking == null) return;
@@ -476,6 +539,7 @@ class _UpdateAccountInvoiceScreenState
                         },
                       ),
                       EditableCellWidget(
+                        key: ValueKey('wc_$rowKeyId'),
                         initialValue: booking?.waitingCharges?.toString() ?? "0.0",
                         onChanged: (val) {
                           if (booking == null) return;
@@ -484,6 +548,7 @@ class _UpdateAccountInvoiceScreenState
                         },
                       ),
                       EditableCellWidget(
+                        key: ValueKey('edc_$rowKeyId'),
                         initialValue: booking?.extraDropCharges?.toString() ?? "0.0",
                         onChanged: (val) {
                           if (booking == null) return;
@@ -492,6 +557,7 @@ class _UpdateAccountInvoiceScreenState
                         },
                       ),
                       EditableCellWidget(
+                        key: ValueKey('mg_$rowKeyId'),
                         initialValue: booking?.meetAndGreet?.toString() ?? "0.0",
                         onChanged: (val) {
                           if (booking == null) return;
@@ -500,6 +566,7 @@ class _UpdateAccountInvoiceScreenState
                         },
                       ),
                       EditableCellWidget(
+                        key: ValueKey('cc_$rowKeyId'),
                         initialValue: booking?.congestionCharges?.toString() ?? "0.0",
                         onChanged: (val) {
                           if (booking == null) return;

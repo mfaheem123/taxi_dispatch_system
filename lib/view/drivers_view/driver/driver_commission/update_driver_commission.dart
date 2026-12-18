@@ -411,27 +411,91 @@ class _UpdateDriverCommissionScreenState
                           : ResponsiveDataTableWidget(
                           totalWidth: totalAvailableWidth,
                           columnConfigs: [
-                            TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium),
-                            TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium),
-                            TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large),
-                            TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large),
-                            TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "ACC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "W/COMM", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small),
-                            TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium),
+                            TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small, removeSearching: true),
+                            TableColumnConfig(title: "REF#", sizeType: ColumnSizeType.medium,
+                                onChanged: (v) {
+                                  controller.searchUpdateRef.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "DATETIME", sizeType: ColumnSizeType.medium,
+                                onChanged: (v) {
+                                  controller.searchUpdateDateTime.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "PICKUP", sizeType: ColumnSizeType.large,
+                                onChanged: (v) {
+                                  controller.searchUpdatePickup.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "DROPOFF", sizeType: ColumnSizeType.large,
+                                onChanged: (v) {
+                                  controller.searchUpdateDropOff.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "VEH", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateVehicle.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "ACC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateAccount.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "J/T", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateJourType.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "P/T", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdatePaymentType.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "FARE", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateFare.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "PC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdatePc.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "WC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateWc.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "EDC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateEdc.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "CC", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateCc.value = v;
+                                  controller.onSearchUpdate();
+                                }),
+                            TableColumnConfig(title: "W/COMM", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateWComm.value = v;
+                                  controller.update();
+                                }),
+                            TableColumnConfig(title: "COMM", sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.searchUpdateCommission.value = v;
+                                  controller.update();
+                                }),
+                            TableColumnConfig(title: "TOTAL", sizeType: ColumnSizeType.medium,
+                                onChanged: (v) {
+                                  controller.searchUpdateTotal.value = v;
+                                  controller.onSearchUpdate();
+                                }),
                             TableColumnConfig(title: "ACTION", sizeType: ColumnSizeType.fixed, fixedWidth: 65, removeSearching: true),
                           ],
                           items: [
-                            ...(controller.updateDriverCommissionByIdModel?.driverCommission?.driverCommissionLineitems ?? []),
+                            ...(controller.filteredUpdateLineItems),
                             if (controller.updateDriverCommissionByIdModel?.driverCommission?.driverCommissionLineitems != null) "TOTAL_ROW"
                           ],
                           rowBuilder: (item, widths) {
@@ -466,6 +530,7 @@ class _UpdateDriverCommissionScreenState
                             // DATA ROWS
                             final lineItem = item;
                             final booking = lineItem.booking;
+                            final rowKeyId = booking?.id ?? lineItem.id ?? lineItem.hashCode;
 
                             if (booking == null) {
                               return List.generate(18, (_) => "");
@@ -493,6 +558,7 @@ class _UpdateDriverCommissionScreenState
                               (booking.journeyType?.journeyType ?? "").toUpperCase(),
                               (booking.paymentType?.name ?? "").toUpperCase(),
                               EditableCellWidget(
+                                key: ValueKey('fare_$rowKeyId'),
                                 initialValue: booking.fares,
                                 onChanged: (val) {
                                   booking.fares = (double.tryParse(val) ?? 0.0).toString();
@@ -500,6 +566,7 @@ class _UpdateDriverCommissionScreenState
                                 },
                               ),
                               EditableCellWidget(
+                                key: ValueKey('pc_$rowKeyId'),
                                 initialValue: booking.parkingCharges,
                                 onChanged: (val) {
                                   booking.parkingCharges = (double.tryParse(val) ?? 0.0).toString();
@@ -508,6 +575,7 @@ class _UpdateDriverCommissionScreenState
                               ),
 
                               EditableCellWidget(
+                                key: ValueKey('wc_$rowKeyId'),
                                 initialValue: booking.waitingCharges,
                                 onChanged: (val) {
                                   booking.waitingCharges = (double.tryParse(val) ?? 0.0).toString();
@@ -515,6 +583,7 @@ class _UpdateDriverCommissionScreenState
                                 },
                               ),
                               EditableCellWidget(
+                                key: ValueKey('edc_$rowKeyId'),
                                 initialValue: booking.extraDropCharges,
                                 onChanged: (val) {
                                   booking.extraDropCharges = (double.tryParse(val) ?? 0.0).toString();
@@ -522,6 +591,7 @@ class _UpdateDriverCommissionScreenState
                                 },
                               ),
                               EditableCellWidget(
+                                key: ValueKey('cc_$rowKeyId'),
                                 initialValue: booking.congestionCharges,
                                 onChanged: (val) {
                                   booking.congestionCharges = (double.tryParse(val) ?? 0.0).toString();

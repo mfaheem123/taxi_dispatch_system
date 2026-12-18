@@ -14,7 +14,7 @@ String? _ymd(DateTime? d) => d == null ? null : DateFormat('yyyy-MM-dd').format(
 
 class DriverRentByIdModel {
   bool? status;
-  DriverRent? driverRent;
+  UpdateDriverRent? driverRent;
 
   DriverRentByIdModel({
     this.status,
@@ -23,7 +23,7 @@ class DriverRentByIdModel {
 
   factory DriverRentByIdModel.fromJson(Map<String, dynamic> json) => DriverRentByIdModel(
     status: json["status"],
-    driverRent: json["driver_rent"] == null ? null : DriverRent.fromJson(json["driver_rent"]),
+    driverRent: json["driver_rent"] == null ? null : UpdateDriverRent.fromJson(json["driver_rent"]),
   );
 
   Map<String, dynamic> toJson() => {
@@ -32,7 +32,7 @@ class DriverRentByIdModel {
   };
 }
 
-class DriverRent {
+class UpdateDriverRent {
   int? id;
   String? transactionNumber;
   DateTime? transactionDate;
@@ -51,7 +51,7 @@ class DriverRent {
   DriverUpdate? driver;
   List<DriverRentLineitem>? driverRentLineitems;
 
-  DriverRent({
+  UpdateDriverRent({
     this.id,
     this.transactionNumber,
     this.transactionDate,
@@ -71,7 +71,7 @@ class DriverRent {
     this.driverRentLineitems,
   });
 
-  factory DriverRent.fromJson(Map<String, dynamic> json) => DriverRent(
+  factory UpdateDriverRent.fromJson(Map<String, dynamic> json) => UpdateDriverRent(
     id: json["id"],
     transactionNumber: json["transaction_number"],
     transactionDate: json["transaction_date"] == null ? null : DateTime.parse(json["transaction_date"]),

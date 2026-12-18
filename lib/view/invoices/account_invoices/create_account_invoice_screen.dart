@@ -597,6 +597,7 @@ class _CreateAccountInvoiceScreenState
                             ];
                           }
                           final booking = item;
+                          final rowKeyId = booking.id ?? booking.hashCode;
                           return [
                             Center(
                               child:
@@ -626,6 +627,7 @@ class _CreateAccountInvoiceScreenState
                             (booking.paymentType?.name ?? "").toUpperCase(),
 
                             EditableCellWidget(
+                              key: ValueKey('fare_$rowKeyId'),
                               initialValue: booking.fares,
                               onChanged: (val) {
                                 booking.fares = (double.tryParse(val) ?? 0.0).toString();
@@ -633,6 +635,7 @@ class _CreateAccountInvoiceScreenState
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('pc_$rowKeyId'),
                               initialValue: booking.parkingCharges,
                               onChanged: (val) {
                                 booking.parkingCharges = (double.tryParse(val) ?? 0.0).toString();
@@ -640,6 +643,7 @@ class _CreateAccountInvoiceScreenState
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('wc_$rowKeyId'),
                               initialValue: booking.waitingCharges,
                               onChanged: (val) {
                                 booking.waitingCharges = (double.tryParse(val) ?? 0.0).toString();
@@ -647,6 +651,7 @@ class _CreateAccountInvoiceScreenState
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('edc_$rowKeyId'),
                               initialValue: booking.extraDropCharges,
                               onChanged: (val) {
                                 booking.extraDropCharges = (double.tryParse(val) ?? 0.0).toString();
@@ -654,6 +659,7 @@ class _CreateAccountInvoiceScreenState
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('mg_$rowKeyId'),
                               initialValue: booking.meetAndGreet,
                               onChanged: (val) {
                                 booking.meetAndGreet = (double.tryParse(val) ?? 0.0).toString();
@@ -661,6 +667,7 @@ class _CreateAccountInvoiceScreenState
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('cc_$rowKeyId'),
                               initialValue: booking.congestionCharges,
                               onChanged: (val) {
                                 booking.congestionCharges = (double.tryParse(val) ?? 0.0).toString();

@@ -8,10 +8,10 @@ import '../../../../component/color.dart';
 import '../../../../component/networks/api.dart';
 import '../../../../component/textStyle.dart';
 import '../../../administration/model/list_subsDiary.dart';
-import '../../model/update_driver_rent_model.dart' show DriverRent;
+import '../../model/update_driver_rent_model.dart' show UpdateDriverRent;
 
 class DriverRentViewScreen extends StatefulWidget {
-  final DriverRent? rent;
+  final UpdateDriverRent? rent;
   final Subsidiaries? subsidiary;
   const DriverRentViewScreen({super.key, this.rent, this.subsidiary});
 

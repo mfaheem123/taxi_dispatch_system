@@ -11,6 +11,7 @@ import 'package:dio/dio.dart' as dio;
 import '../../administration/controller/administration_controller.dart';
 import '../../administration/model/list_subsDiary.dart';
 import '../../drivers_view/model/driver_commission_payment_model.dart';
+import '../model/call_logs_by_status_model.dart';
 import '../model/call_recording_model.dart';
 import '../model/company_configuration_model.dart';
 import '../model/email_tracking_model.dart';
@@ -446,8 +447,8 @@ class SettingController extends GetxController {
           smsUserNameController.text = (config.smsUsername ?? '').toUpperCase();
           smsPasswordController.text = config.smsPassword ?? '';
 
-          mapApiKeyController.text = (config.mapApiKey ?? '').toUpperCase();
-          geoApifyApiKeyController.text = (config.mainApiKey ?? '').toUpperCase();
+          mapApiKeyController.text = config.mapApiKey ?? '';
+          geoApifyApiKeyController.text = config.mainApiKey ?? '';
           distanceFactorController.text = config.mapDistanceFactor ?? '';
           timeFactorController.text = config.mapTimeFactor ?? '';
 
@@ -469,16 +470,16 @@ class SettingController extends GetxController {
           roundOffFares.text = config.roundoffFares?.toString() ?? '';
           flightTrackerAPI.text = config.flightTrackerApi ?? '';
 
-          stripePublicKey.text = (config.stripePublicKey ?? '').toUpperCase();
-          stripeSecretKey.text = (config.stripeSecretKey ?? '').toUpperCase();
-          endPointKey.text = (config.endpointKey ?? '').toUpperCase();
-          invoiceEndPointKey.text = (config.invoiceEndpointKey ?? '').toUpperCase();
+          stripePublicKey.text = config.stripePublicKey ?? '';
+          stripeSecretKey.text = config.stripeSecretKey ?? '';
+          endPointKey.text = config.endpointKey ?? '';
+          invoiceEndPointKey.text = config.invoiceEndpointKey ?? '';
 
           baseAddress.text = (config.baseAddress ?? '').toUpperCase();
           deadMileageMiles.text = config.deadMileageMiles ?? '';
           deadMileageMethods.text = (config.deadMileageMethods ?? '').toUpperCase();
           huntGroup.text = config.huntGroup?.toString() ?? '';
-          serviceApiKeyController.text = (config.serviceApiKey ?? '').toUpperCase();
+          serviceApiKeyController.text = config.serviceApiKey ?? '';
           smsServiceIpController.text = config.smsServiceIp ?? '';
 
           voipServiceValue = (config.voipService?.toUpperCase() == "V4VOIP") ? "V4VOIP" : "YESTECH";
@@ -1166,6 +1167,8 @@ class SettingController extends GetxController {
   final TextEditingController callMobileController = TextEditingController();
 
   CallRecordingModel? callRecordingModel;
+  CallLogsByStatusModel? callLogsByStatusModel;
+  RxString selectedCallStatus = ''.obs;
   bool isCallLoading = false;
   bool isDateSelected = false;
 
@@ -1201,6 +1204,7 @@ class SettingController extends GetxController {
     update();
   }
 
+
   void onPageChange(int page) {
     currentPage.value = page;
     getCallRecordings();
@@ -1224,6 +1228,37 @@ class SettingController extends GetxController {
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo voip setting
 
 
+
+  ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo phone call logs
+
+
+  getCallLogsByStatus() async {
+    isCallLoading = true;
+    update();
+    String fromDateStr = "${callFromDate.value.year}-${callFromDate.value.month.toString().padLeft(2, '0')}-${callFromDate.value.day.toString().padLeft(2, '0')}";
+    String toDateStr = "${callToDate.value.year}-${callToDate.value.month.toString().padLeft(2, '0')}-${callToDate.value.day.toString().padLeft(2, '0')}";
+    var response = await Api().get("calls/call-logs-by-status", sendCompanyId: true,
+        queryParameters: {
+          // "page": currentPage.value,
+          // "limit": limit,
+          if (isDateSelected) "from": fromDateStr,
+          if (isDateSelected) "to": toDateStr,
+          "start_time": callStartTimeController.text,
+          "end_time": callEndTimeController.text,
+          if (callMobileController.text.isNotEmpty)
+            "mobile": callMobileController.text,
+          if (selectedCallStatus.value.isNotEmpty)
+            "status": selectedCallStatus.value,
+        }
+    );
+    if (response.statusCode == 200) {
+      callLogsByStatusModel = CallLogsByStatusModel.fromJson(response.data);
+    }
+    isCallLoading = false;
+    update();
+  }
+
+  ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo phone call logs
 
 
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo voip setting

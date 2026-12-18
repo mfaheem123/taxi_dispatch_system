@@ -17,6 +17,7 @@ class EditableCellWidget extends StatefulWidget {
 
 class _EditableCellWidgetState extends State<EditableCellWidget> {
   late TextEditingController _controller;
+  late final FocusNode _focusNode = FocusNode();
   String _lastValidText = "0";
   bool _isNewFocus = true;
 
@@ -30,8 +31,22 @@ class _EditableCellWidgetState extends State<EditableCellWidget> {
   }
 
   @override
+  void didUpdateWidget(covariant EditableCellWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_focusNode.hasFocus && oldWidget.initialValue != widget.initialValue) {
+      String valStr = widget.initialValue?.toString() ?? "0";
+      if (valStr.isEmpty) valStr = "0";
+      if (_controller.text != valStr) {
+        _lastValidText = valStr;
+        _controller.text = valStr;
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -42,6 +57,7 @@ class _EditableCellWidgetState extends State<EditableCellWidget> {
         width: 50,
         child: TextFormField(
           controller: _controller,
+          focusNode: _focusNode,
           autofillHints: const [],
           enableSuggestions: false,
           autocorrect: false,

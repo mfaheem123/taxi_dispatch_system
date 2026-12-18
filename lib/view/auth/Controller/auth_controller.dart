@@ -46,8 +46,8 @@ class AuthController extends GetxController {
       print("FCM Token: $fcmToken");
 
       var formData = {
-        "username": usernameController.text,
-        "password": passwordController.text,
+        "username": usernameController.text.trim(),
+        "password": passwordController.text.trim(),
         "web_device_id": fcmToken ?? "",
       };
 

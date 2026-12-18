@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-
 import '../../../component/color.dart';
-import '../../../component/customButton.dart';
 import '../../../component/dropdown_button.dart';
 import '../../../component/keyboard_checkBox_widget.dart';
 import '../../../component/networks/api.dart';
@@ -142,7 +140,6 @@ class _MapConfigurationViewState extends State<MapConfigurationView> {
                 controller: controller.geoApifyApiKeyController,
                 hintText: "GEOAPIFY API KEY",
                 columnText: true,
-                inputFormatters: [UpperCaseTextFormatter()]
             )),
             const SizedBox(width: horizontalSpacing),
             Expanded(
@@ -151,7 +148,6 @@ class _MapConfigurationViewState extends State<MapConfigurationView> {
                     controller: controller.serviceApiKeyController,
                     hintText: AppText.serviceApiKey,
                     columnText: true,
-                    inputFormatters: [UpperCaseTextFormatter()]
                 )),
             const SizedBox(width: horizontalSpacing),
             Expanded(
@@ -160,7 +156,6 @@ class _MapConfigurationViewState extends State<MapConfigurationView> {
                     controller: controller.mapApiKeyController,
                     hintText: AppText.mapApiKey,
                     columnText: true,
-                    inputFormatters: [UpperCaseTextFormatter()]
                 )),
           ],
         ),

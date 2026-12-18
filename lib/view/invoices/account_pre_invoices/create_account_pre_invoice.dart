@@ -525,6 +525,7 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                           }
 
                           final modelItem = item;
+                          final rowKeyId = modelItem.id ?? modelItem.hashCode;
                           return [
                             Center(
                               child:  Checkbox(
@@ -551,6 +552,7 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                             Center(child: Text((modelItem.journeyType?.journeyType ?? "").toUpperCase())),
                             Center(child: Text((modelItem.paymentType?.name ?? "").toUpperCase())),
                             EditableCellWidget(
+                              key: ValueKey('fare_$rowKeyId'),
                               initialValue: modelItem.fares,
                               onChanged: (val) {
                                 modelItem.fares = (double.tryParse(val) ?? 0.0).toString();
@@ -558,6 +560,7 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('pc_$rowKeyId'),
                               initialValue: modelItem.parkingCharges,
                               onChanged: (val) {
                                 modelItem.parkingCharges = (double.tryParse(val) ?? 0.0).toString();
@@ -565,6 +568,7 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('wc_$rowKeyId'),
                               initialValue: modelItem.waitingCharges,
                               onChanged: (val) {
                                 modelItem.waitingCharges = (double.tryParse(val) ?? 0.0).toString();
@@ -572,6 +576,7 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('edc_$rowKeyId'),
                               initialValue: modelItem.extraDropCharges,
                               onChanged: (val) {
                                 modelItem.extraDropCharges = (double.tryParse(val) ?? 0.0).toString();
@@ -579,6 +584,7 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('mg_$rowKeyId'),
                               initialValue: modelItem.meetAndGreet,
                               onChanged: (val) {
                                 modelItem.meetAndGreet = (double.tryParse(val) ?? 0.0).toString();
@@ -586,6 +592,7 @@ class _CreateAccountPreInvoiceState extends State<CreateAccountPreInvoice> {
                               },
                             ),
                             EditableCellWidget(
+                              key: ValueKey('cc_$rowKeyId'),
                               initialValue: modelItem.congestionCharges,
                               onChanged: (val) {
                                 modelItem.congestionCharges = (double.tryParse(val) ?? 0.0).toString();

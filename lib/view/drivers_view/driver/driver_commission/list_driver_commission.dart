@@ -2,7 +2,6 @@ import 'package:dashboard_new1/component/customButton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-
 import '../../../../alert/driver_commission_alt.dart';
 import '../../../../component/color.dart';
 import '../../../../component/datatable_widget.dart';
@@ -197,11 +196,27 @@ class _DriverCommissionState extends State<DriverCommission> {
                   // ),
                   DatatableWidget(
                     columns: [
-                      buildHeaderWithSearch(title: "USERNAME"),
-                      buildHeaderWithSearch(title: "NAME"),
+                      buildHeaderWithSearch(title: "USERNAME",
+                          onChanged: (v) {
+                            controller.searchUserName.value = v;
+                            controller.onSearchCommission();
+                          }),
+                      buildHeaderWithSearch(title: "NAME",
+                          onChanged: (v) {
+                            controller.searchDrvName.value = v;
+                            controller.onSearchCommission();
+                          }),
                       buildHeaderWithSearch(title: "TYPE"),
-                      buildHeaderWithSearch(title: "COMMISSION"),
-                      buildHeaderWithSearch(title: "LAST MODIFIED"),
+                      buildHeaderWithSearch(title: "COMMISSION",
+                          onChanged: (v) {
+                            controller.searchDrvCommission.value = v;
+                            controller.onSearchCommission();
+                          }),
+                      buildHeaderWithSearch(title: "LAST MODIFIED",
+                          onChanged: (v) {
+                            controller.searchLastModified.value = v;
+                            controller.onSearchCommission();
+                          }),
                     ],
                     totalRow: driverList.length,
                     rows: driverList.map((driverItem) {
