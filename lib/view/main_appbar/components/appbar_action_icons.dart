@@ -70,7 +70,6 @@ class AppbarActionIcons extends StatelessWidget {
             icon: Icons.call_outlined,
             tooltip: 'Phone',
             onTap: () {
-
               if (Get.isRegistered<DashboardController>()) {
                 final dash = Get.find<DashboardController>();
                 dash.menuBarRefresh(
@@ -80,14 +79,13 @@ class AppbarActionIcons extends StatelessWidget {
               }
             },
           ),
+          // _ActionIcon(
+          //   icon: Icons.notifications_outlined,
+          //   tooltip: 'Notification',
+          //   onTap: () {},
+          // ),
 
-          _ActionIcon(
-            icon: Icons.notifications_outlined,
-            tooltip: 'Notification',
-            onTap: () {},
-          ),
-
-          // NotificationIconMenu(badgeCount: notificationCount),
+          NotificationIconMenu(badgeCount: notificationCount),
           _SettingsIconMenu(menu: settingsMenu),
           _ActionIcon(
             icon: Icons.power_settings_new,
