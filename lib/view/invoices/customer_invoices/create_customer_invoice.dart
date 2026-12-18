@@ -64,7 +64,7 @@ class _CreateCustomerInvoiceState extends State<CreateCustomerInvoice> {
         .instance.platformDispatcher.views.first.physicalSize.width /
         WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
 
-    return PageScrollWrapper(
+    return PageScrollWrapper( 
       child: GetBuilder<CustomerInvoiceController>(initState: (v) {
         controller.clearCustomerInvoice();
         controller.getPaymentTypes();
