@@ -55,9 +55,7 @@ class _ListOfAccountPreInvoiceScreenState extends State<ListOfAccountPreInvoiceS
         controller.listAccountInvoice(isFirstTime: true, invoiceType: "PRE");
       },
           builder: (controller) {
-            final listToShow = controller.filteredAccountInvoice.isNotEmpty
-                ? controller.filteredAccountInvoice
-                : controller.accountInvoiceListAll;
+            final listToShow = controller.filteredAccountInvoice;
 
       return LayoutBuilder(builder: (context, constraints) {
         final double maxWidth = constraints.maxWidth;
@@ -152,6 +150,7 @@ class _ListOfAccountPreInvoiceScreenState extends State<ListOfAccountPreInvoiceS
                         initialDate: controller.invoiceListFromDate ?? DateTime.now(),
                         onChanged: (fromDate) {
                           controller.invoiceListFromDate = fromDate;
+                          controller.isListDateFilterApplied = true;
                           controller.update();
                         },
                       ),
@@ -169,6 +168,7 @@ class _ListOfAccountPreInvoiceScreenState extends State<ListOfAccountPreInvoiceS
                         initialDate: controller.invoiceListToDate ?? DateTime.now(),
                         onChanged: (toDate) {
                           controller.invoiceListToDate = toDate;
+                          controller.isListDateFilterApplied = true;
                           controller.update();
                         },
                       ),
@@ -192,7 +192,12 @@ class _ListOfAccountPreInvoiceScreenState extends State<ListOfAccountPreInvoiceS
                         onChanged: (val) {
                           if (val != null) {
                             controller.status = val;
-                            controller.update();
+                            controller.searchStatus.value = "";
+                            controller.currentPage.value = 1;
+                            controller.listAccountInvoice(
+                              isFirstTime: !controller.isListDateFilterApplied,
+                              invoiceType: "PRE",
+                            );
                           }
                         },
                       ),

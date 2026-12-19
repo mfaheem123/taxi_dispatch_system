@@ -585,8 +585,18 @@ class InvoiceController extends GetxController {
           totalPages.value <= 1) {
         listOfAccountInvoice?.count = filtered.length;
       }
-      accountInvoiceListAll.value = filtered;
-      filteredAccountInvoice.value = filtered;
+      accountInvoiceListAll.assignAll(filtered);
+
+      final typedStatus = searchStatus.value.trim().toLowerCase();
+      if (typedStatus.isEmpty) {
+        filteredAccountInvoice.assignAll(filtered);
+      } else {
+        filteredAccountInvoice.assignAll(
+          filtered.where(
+                (item) => (item.status ?? "").toLowerCase().contains(typedStatus),
+          ),
+        );
+      }
     }
     isLoadingListOfAccountInvoice.value = false;
     update();

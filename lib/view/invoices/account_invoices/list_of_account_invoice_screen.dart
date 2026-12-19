@@ -57,9 +57,7 @@ class _ListOfAccountInvoiceScreenState extends State<ListOfAccountInvoiceScreen>
         controller.clearData();
         controller.listAccountInvoice(isFirstTime: true, invoiceType: "POST");
       }, builder: (controller) {
-        final listToShow = controller.filteredAccountInvoice.isNotEmpty
-            ? controller.filteredAccountInvoice
-            : controller.accountInvoiceListAll;
+        final listToShow = controller.filteredAccountInvoice;
         bool isAllSelected = listToShow.isNotEmpty &&
             controller.selectedIds.length == listToShow.length;
 
@@ -155,6 +153,7 @@ class _ListOfAccountInvoiceScreenState extends State<ListOfAccountInvoiceScreen>
                           initialDate: controller.invoiceListFromDate ?? DateTime.now(),
                           onChanged: (fromDate) {
                             controller.invoiceListFromDate = fromDate;
+                            controller.isListDateFilterApplied = true;
                             controller.update();
                           },
                         ),
@@ -172,6 +171,7 @@ class _ListOfAccountInvoiceScreenState extends State<ListOfAccountInvoiceScreen>
                           initialDate: controller.invoiceListToDate ?? DateTime.now(),
                           onChanged: (toDate) {
                             controller.invoiceListToDate = toDate;
+                            controller.isListDateFilterApplied = true;
                             controller.update();
                           },
                         ),
@@ -196,7 +196,12 @@ class _ListOfAccountInvoiceScreenState extends State<ListOfAccountInvoiceScreen>
                           onChanged: (val) {
                             if (val != null) {
                               controller.status = val;
-                              controller.update();
+                              controller.searchStatus.value = "";
+                              controller.currentPage.value = 1;
+                              controller.listAccountInvoice(
+                                isFirstTime: !controller.isListDateFilterApplied,
+                                invoiceType: "POST",
+                              );
                             }
                           },
                         ),
