@@ -45,9 +45,7 @@ class _InvoiceListState extends State<InvoiceList> {
         },
         builder: (controller) {
 
-          final listToShow = controller.filteredCustomerInvoice.isNotEmpty
-              ? controller.filteredCustomerInvoice
-              : controller.customerInvoiceListAll;
+          final listToShow = controller.filteredCustomerInvoice;
           // final invoices = controller.filteredInvoices;
           // final totalRows = invoices.length;
 
@@ -83,8 +81,8 @@ class _InvoiceListState extends State<InvoiceList> {
                         KeyboardCheckbox(
                           onChanged: (v) {
                             controller.paid.value = v;
+                            controller.searchStatus.value = "";
                             controller.getCustomerInvoice(invoiceType: "post");
-                            controller.update();
                           },
                           label: AppText.paid,
                           value: controller.paid.value,
