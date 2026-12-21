@@ -30,6 +30,7 @@ abstract class Routes {
   static const employeeView = _Paths.employeeView;
   static const incomeView = _Paths.incomeView;
   static const companyIncomeView = _Paths.companyIncomeView;
+  static const bulkDriverView = _Paths.bulkDriverView;
 }
 
 abstract class _Paths {
@@ -61,4 +62,5 @@ abstract class _Paths {
   static const employeeView = '/view/employeeReport';
   static const incomeView = '/view/incomeReport';
   static const companyIncomeView = '/view/companyIncomeReport';
+  static const bulkDriverView = '/view/bulkDriver';
 }

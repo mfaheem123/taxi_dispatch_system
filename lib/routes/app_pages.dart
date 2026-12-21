@@ -19,6 +19,7 @@ import '../view/customer/create_lost_propertyScreen.dart';
 import '../view/dashboard_view/Controller/dashboard_controller.dart';
 import '../view/dashboard_view/utils/booking_routes_window.dart';
 import '../view/dashboard_view/widgets/view_drivers_map.dart';
+import '../view/drivers_view/driver/bulk_drivers/bulk_driver_preview.dart';
 import '../view/drivers_view/driver/driver_commission/driver_commission_preview_screen.dart';
 import '../view/drivers_view/driver/driver_commission/driver_rent_preview_screen.dart';
 import '../view/drivers_view/model/update_driver_commission_model.dart' show UpdateDriverCommissionByIdModel;
@@ -301,6 +302,13 @@ class AppPages {
         builder: (context, data) => CompanyIncomeContent(
           companyDataList: data.data,
         ),
+      ),
+    ),
+    GetPage(
+      name: _Paths.bulkDriverView,
+      page: () => NewWindowScreen<Map<String, dynamic>>(
+        fromJson: (json) => json,
+        builder: (context, data) => BulkDriverPreviewScreen(data: data),
       ),
     ),
   ];

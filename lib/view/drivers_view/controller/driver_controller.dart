@@ -3817,10 +3817,14 @@ $tableRows
     required String recipientEmail,
     required bool isCommission,
     int? id,
+    dynamic directData,
+    String? customSubject,
+    Subsidiaries? overrideSubsidiary,
+    bool showToast = true,
   }) async {
     final cleanEmail = recipientEmail.trim();
     if (cleanEmail.isEmpty) {
-      BotToast.showText(text: "PLEASE ENTER RECIPIENT EMAIL");
+      if (showToast) BotToast.showText(text: "PLEASE ENTER RECIPIENT EMAIL");
       return false;
     }
 
@@ -3828,27 +3832,34 @@ $tableRows
     update();
 
     try {
-      dynamic mainData;
+      dynamic mainData = directData;
+      if (mainData == null) {
       if (isCommission) {
-        mainData = updateDriverCommissionByIdModel?.driverCommission;
-        if (id != null && mainData?.id != id) {
-          var res = await Api().get("driver_commission/getbyid/$id");
-          mainData = (res != null && res.statusCode == 200)
-              ? UpdateDriverCommissionByIdModel.fromJson(res.data).driverCommission
-              : null;
+        if (id != null) {
+            var res = await Api().get("driver_commission/getbyid/$id");
+            mainData = (res != null && res.statusCode == 200)
+                ? UpdateDriverCommissionByIdModel.fromJson(res.data).driverCommission
+                : updateDriverCommissionByIdModel?.driverCommission;
+            for (final line in (mainData?.driverCommissionLineitems ?? [])) {
+              line.booking?.commission = true;
+            }
+        } else {
+          mainData = updateDriverCommissionByIdModel?.driverCommission;
         }
       } else {
-        mainData = updateDriverRentByIdModel?.driverRent;
-        if (id != null && mainData?.id != id) {
+        if (id != null) {
           var res = await Api().get("driver_rent/getbyid/$id");
           mainData = (res != null && res.statusCode == 200)
               ? DriverRentByIdModel.fromJson(res.data).driverRent
-              : null;
+              : updateDriverRentByIdModel?.driverRent;
+        } else {
+          mainData = updateDriverRentByIdModel?.driverRent;
         }
+      }
       }
 
       if (mainData == null) {
-        BotToast.showText(text: "NO DATA FOUND TO SEND");
+        if (showToast) BotToast.showText(text: "NO DATA FOUND TO SEND");
         return false;
       }
 
@@ -3860,13 +3871,14 @@ $tableRows
       if (subId != null && subsDiaryModel?.subsidiaries != null) {
         matchedSub = subsDiaryModel!.subsidiaries!.firstWhereOrNull((s) => s.id == subId);
       }
-      final subsidiaryData = matchedSub ??
+      final subsidiaryData = overrideSubsidiary ??
+          matchedSub ??
           selectedSubsidiary ??
           ((subsDiaryModel?.subsidiaries?.isNotEmpty ?? false)
               ? subsDiaryModel!.subsidiaries!.first
               : null);
 
-      final isLive = id == null;
+      final isLive = id == null && directData == null;
       final String htmlContent = isCommission
           ? _buildDriverCommissionHtml(
               mainData: mainData as UpdateDriverCommission,
@@ -3879,13 +3891,20 @@ $tableRows
               isLive: isLive,
             );
 
+      final subject = (customSubject != null && customSubject.trim().isNotEmpty)
+          ? customSubject.trim()
+          : "${isCommission ? 'DRIVER COMMISSION' : 'DRIVER RENT'} #${(mainData.transactionNumber ?? '').toString().toUpperCase()}";
+
+
       final formData = {
         "subsidiary_id": subsidiaryData?.id,
         "to": cleanEmail,
-        "subject":
-            "${isCommission ? 'DRIVER COMMISSION' : 'DRIVER RENT'} #${(mainData.transactionNumber ?? '').toString().toUpperCase()}",
+        "subject": subject,
         "html": htmlContent,
       };
+
+      print("emails/send payload -> subsidiary_id: ${subsidiaryData?.id}, to: $cleanEmail, "
+          "subject: $subject, htmlLen: ${htmlContent.length}");
 
       var response = await Api().post(
         formData,
@@ -3894,16 +3913,34 @@ $tableRows
         auth: true,
       );
 
-      if (response != null && response.statusCode == 200) {
-        BotToast.showText(text: "EMAIL SENT SUCCESSFULLY!");
+      print("emails/send response -> statusCode: ${response?.statusCode}, data: ${response?.data}");
+
+      final resMap = response?.data is Map ? response!.data as Map : null;
+      final bool apiRejected = resMap != null &&
+          (resMap["status"] == false ||
+              resMap["status"]?.toString() == "false" ||
+              resMap["success"] == false ||
+              resMap["success"]?.toString() == "false");
+
+      if (response != null && response.statusCode == 200 && !apiRejected) {
+        if (showToast) {
+          BotToast.showText(
+              text: resMap?["message"]?.toString() ??
+                  "EMAIL SENT SUCCESSFULLY!");
+        }
         return true;
       } else {
-        BotToast.showText(text: "FAILED TO SEND EMAIL");
+        print(
+            "Send Driver Email Failed -> status: ${response?.statusCode}, data: ${response?.data}, payload_to: $cleanEmail, sub: ${subsidiaryData?.id}");
+        if (showToast || apiRejected) {
+          BotToast.showText(
+              text: resMap?["message"]?.toString() ?? "FAILED TO SEND EMAIL");
+        }
         return false;
       }
     } catch (e) {
       print("Send Driver Email Error: $e");
-      BotToast.showText(text: "SOMETHING WENT WRONG WHILE SENDING EMAIL");
+      if (showToast) BotToast.showText(text: "SOMETHING WENT WRONG WHILE SENDING EMAIL");
       return false;
     } finally {
       isLoadingEmail = false;
@@ -3940,12 +3977,18 @@ $tableRows
 
   final fromBulkCommissionController = TextEditingController();
   bool isBulkCommission = false;
+  bool isSendingBulkCommissionEmail = false;
+  bool isBulkCommissionEmailSent = false;
   GetBulkCommissionModel? getBulkCommissionModel;
 
   getBulkCommission() async {
     isBulkCommission = true;
+    isBulkCommissionEmailSent = false;
+    selectedDriverIds.clear();
+    selectBulkDrivers.value = false;
     update();
 
+    try {
     var response = await Api().get("driver_commission/bulk-preview", sendCompanyId: true,
       queryParameters: {
         "subsidiary_id": selectedSubsidiary?.id,
@@ -3957,6 +4000,9 @@ $tableRows
     if (response.statusCode == 200) {
       getBulkCommissionModel = GetBulkCommissionModel.fromJson(response.data);
       isBulkCommission = false;
+    }
+    } finally {
+      isBulkCommission = false;
       update();
     }
   }
@@ -3966,7 +4012,10 @@ $tableRows
     bulkToDate = "";
     selectedSubsidiary = null;
     getBulkCommissionModel = null;
-    selectBulkDrivers = false.obs;
+    selectBulkDrivers.value = false;
+    selectedDriverIds.clear();
+    isBulkCommissionEmailSent = false;
+    isSendingBulkCommissionEmail = false;
     emailSubjectController.clear();
     update();
   }
