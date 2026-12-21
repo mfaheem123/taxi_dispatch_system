@@ -17,7 +17,7 @@ class LiveCallsMenu extends StatelessWidget {
 
     final MenuController menuController = MenuController();
     final screenWidth = MediaQuery.of(context).size.width;
-    final menuWidth = screenWidth < 600 ? screenWidth * 0.8 : 280.0;
+    final menuWidth = screenWidth < 600 ? screenWidth * 0.45 : 165.0;
 
     return MenuAnchor(
       controller: menuController,
@@ -26,17 +26,17 @@ class LiveCallsMenu extends StatelessWidget {
         surfaceTintColor: const WidgetStatePropertyAll(Colors.white),
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
         shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+          RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
         ),
       ),
-      alignmentOffset: Offset(-menuWidth + 60, -230), // Responsive alignment offset above the button
+      alignmentOffset: const Offset(0, 6),
       menuChildren: [
         SizedBox(
           width: menuWidth,
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxHeight: 250,
-              minHeight: 100,
+              maxHeight: 150,
+              minHeight: 80,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -44,23 +44,23 @@ class LiveCallsMenu extends StatelessWidget {
               children: [
                 // Header
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.1),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                    color: DynamicColors.secondaryClr.withOpacity(0.1),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         Icons.phone_in_talk_rounded,
                         color: DynamicColors.primaryClr,
-                        size: 18,
+                        size: 14,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
                       Text(
                         "LIVE CALLS",
                         style: mozillaTextRegularText(
-                          fontSize: 13,
+                          fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: DynamicColors.primaryClr,
                         ),
@@ -69,7 +69,7 @@ class LiveCallsMenu extends StatelessWidget {
                       Obx(() => Text(
                             "(${controller.liveCalls.length})",
                             style: mozillaTextRegularText(
-                              fontSize: 12,
+                              fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: DynamicColors.primaryClr,
                             ),
@@ -83,11 +83,11 @@ class LiveCallsMenu extends StatelessWidget {
                   child: Obx(() {
                     if (controller.isLoading.value) {
                       return Padding(
-                        padding: const EdgeInsets.all(24.0),
+                        padding: const EdgeInsets.all(16.0),
                         child: Center(
                           child: SizedBox(
-                            width: 24,
-                            height: 24,
+                            width: 18,
+                            height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               color: DynamicColors.primaryClr,
@@ -98,81 +98,90 @@ class LiveCallsMenu extends StatelessWidget {
                     }
                     if (controller.liveCalls.isEmpty) {
                       return const Padding(
-                        padding: EdgeInsets.all(24.0),
+                        padding: EdgeInsets.all(16.0),
                         child: Center(
                           child: Text(
                             "No live calls",
-                            style: TextStyle(color: Colors.grey, fontSize: 13),
+                            style: TextStyle(color: Colors.grey, fontSize: 11),
                           ),
                         ),
                       );
                     }
-                    return ListView.separated(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      itemCount: controller.liveCalls.length,
-                      separatorBuilder: (context, index) =>
-                          const Divider(height: 1, color: Colors.black12, indent: 16, endIndent: 16),
-                      itemBuilder: (context, index) {
-                        final call = controller.liveCalls[index];
-                        final name = (call.customer != null && call.customer!.trim().isNotEmpty)
-                            ? call.customer!
-                            : (call.callerId ?? "UNKNOWN");
-                        final number = call.dialledNumber ?? call.callerId ?? "---";
-                        final timeStr = call.formattedTime ?? call.time ?? "";
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (int index = 0; index < controller.liveCalls.length; index++) ...[
+                            if (index > 0)
+                              const Divider(height: 1, color: Colors.black12, indent: 6, endIndent: 6),
+                            Builder(
+                              builder: (context) {
+                                final call = controller.liveCalls[index];
+                                final name = (call.customer != null && call.customer!.trim().isNotEmpty)
+                                    ? call.customer!
+                                    :  "UNKNOWN";
+                                final number = call.callerId ?? "---";
+                                final timeStr = call.formattedTime ?? call.time ?? "";
 
-                        return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      name.toUpperCase(),
-                                      style: mozillaTextRegularText(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF2A2A2A),
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              name.toUpperCase(),
+                                              style: mozillaTextRegularText(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                                color: const Color(0xFF2A2A2A),
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                              maxLines: 1,
+                                            ),
+                                            Text(
+                                              number,
+                                              style: mozillaTextRegularText(
+                                                fontSize: 9,
+                                                color: DynamicColors.primaryClr.withOpacity(0.7),
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                              maxLines: 1,
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      number,
-                                      style: mozillaTextRegularText(
-                                        fontSize: 12,
-                                        color: Colors.grey.shade600,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (timeStr.isNotEmpty)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.withOpacity(0.12),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: Colors.green.withOpacity(0.4), width: 0.8),
+                                      // const SizedBox(width: 2),
+                                      if (timeStr.isNotEmpty)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: DynamicColors.primaryClr.withOpacity(0.12),
+                                            borderRadius: BorderRadius.circular(4),
+                                            border: Border.all(color: DynamicColors.primaryClr.withOpacity(0.4), width: 0.6),
+                                          ),
+                                          child: Text(
+                                            timeStr,
+                                            style:  TextStyle(
+                                              color: DynamicColors.primaryClr,
+                                              fontSize: 8,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
-                                  child: Text(
-                                    timeStr,
-                                    style: const TextStyle(
-                                      color: Colors.green,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        );
-                      },
+                                );
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
                     );
                   }),
                 ),
@@ -184,7 +193,7 @@ class LiveCallsMenu extends StatelessWidget {
       builder: (context, menuCtrl, _) {
         return GestureDetector(
           onTap: () {
-            final ext = Employee.selectedEmployee?.extensionNumber ?? "203";
+            final ext = Employee.selectedEmployee?.extensionNumber ?? "---";
             if (menuCtrl.isOpen) {
               menuCtrl.close();
             } else {

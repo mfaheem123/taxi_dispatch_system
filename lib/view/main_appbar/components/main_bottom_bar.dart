@@ -204,7 +204,7 @@ class _ClockAndExtension extends StatelessWidget {
               fontWeight: FontWeight.bold),
         ),
         const SizedBox(width: 16), // Thoda gap extension se pehle
-        // const LiveCallsMenu(),
+        const LiveCallsMenu(),
       ],
     );
   }
