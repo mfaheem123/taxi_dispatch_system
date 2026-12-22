@@ -2,6 +2,7 @@ import 'package:bot_toast/bot_toast.dart';
 import 'package:dashboard_new1/component/networks/api.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
+import '../../auth/Controller/auth_controller.dart';
 import '../model/getManageExtrntionModel.dart';
 
 class ExtensionController extends GetxController {
@@ -56,7 +57,7 @@ class ExtensionController extends GetxController {
             : "employeeextension/add",
         sendCompanyId: true);
 
-    if (response.statusCode == 200) {
+    if (response != null && response.statusCode == 200) {
       BotToast.showText(
         text: isUpdateExtension.value
             ? "EXTENSION UPDATED SUCCESSFULLY!"
@@ -64,6 +65,9 @@ class ExtensionController extends GetxController {
       );
       clearAddExtensionFields();
       await getManageExtention();
+      if (Get.isRegistered<AuthController>()) {
+        await Get.find<AuthController>().refreshEmployeeExtensions();
+      }
     } else {
       BotToast.showText(
         text: isUpdateExtension.value
@@ -105,9 +109,12 @@ class ExtensionController extends GetxController {
   deleteExtension(int id) async {
     BotToast.showLoading();
     var response = await Api().delete("employeeextension/delete/$id");
-    if (response.statusCode == 200) {
+    if (response != null && response.statusCode == 200) {
       BotToast.showText(text: "EXTENSION DELETED SUCCESSFULLY!");
       await getManageExtention();
+      if (Get.isRegistered<AuthController>()) {
+        await Get.find<AuthController>().refreshEmployeeExtensions();
+      }
     } else {
       BotToast.showText(text: "FAILED TO DELETE EXTENSION");
     }

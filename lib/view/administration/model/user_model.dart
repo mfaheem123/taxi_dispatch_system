@@ -53,6 +53,7 @@ class Employee {
   int? id;
   int? subsidiaryId;
   int? roleId;
+  int? companyId;
   String? username;
   String? password;
   String? email;
@@ -76,11 +77,13 @@ class Employee {
   String? subsidiaryName;
   Role? role;
   Role? subsidiary;
+  List<EmployeeExtensionItem>? employeeExtensions;
 
   Employee({
     this.id,
     this.subsidiaryId,
     this.roleId,
+    this.companyId,
     this.username,
     this.password,
     this.email,
@@ -104,12 +107,14 @@ class Employee {
     this.subsidiaryName,
     this.role,
     this.subsidiary,
+    this.employeeExtensions,
   });
 
   factory Employee.fromJson(Map<String, dynamic> json) => Employee(
-    id: json["id"] is String ? int.parse(json["id"]) : json["id"],
+    id: json["id"] is String ? int.tryParse(json["id"]) : json["id"],
     subsidiaryId: json["subsidiary_id"],
     roleId: json["role_id"],
+    companyId: json["company_id"],
     username: json["username"],
     password: json["password"],
     email: json["email"],
@@ -129,16 +134,45 @@ class Employee {
     allaccounts: json["allaccounts"],
     callreceiver: json["callreceiver"],
     allowtransferbookings: json["allowtransferbookings"],
-    roleName: json["role_name"],
-    subsidiaryName: json["subsidiary_name"],
-    role: json["role"] == null ? null : Role.fromJson(json["role"]),
-    subsidiary: json["subsidiary"] == null ? null : Role.fromJson(json["subsidiary"]),
+    roleName: json["role_name"] ?? (json["role"] is Map ? json["role"]["name"] : null),
+    subsidiaryName: json["subsidiary_name"] ?? (json["subsidiary"] is Map ? json["subsidiary"]["name"] : null),
+    role: json["role"] == null ? null : Role.fromJson(Map<String, dynamic>.from(json["role"])),
+    subsidiary: json["subsidiary"] == null ? null : Role.fromJson(Map<String, dynamic>.from(json["subsidiary"])),
+    employeeExtensions: json["employee_extensions"] == null
+        ? []
+        : List<EmployeeExtensionItem>.from(
+            (json["employee_extensions"] as List)
+                .map((x) => EmployeeExtensionItem.fromJson(Map<String, dynamic>.from(x)))),
   );
+
+  List<String> get extensionNumbers {
+    final seen = <String>{};
+    final result = <String>[];
+    if (employeeExtensions != null && employeeExtensions!.isNotEmpty) {
+      for (final item in employeeExtensions!) {
+        final ext = item.extensionNumber?.trim();
+        if (ext != null && ext.isNotEmpty && seen.add(ext)) {
+          result.add(ext);
+        }
+      }
+    }
+    if (result.isEmpty) {
+      final fallback = extensionNumber?.toString().trim();
+      if (fallback != null && fallback.isNotEmpty) {
+        result.add(fallback);
+      }
+    }
+    return result;
+  }
+
+  String get extensionsDisplay =>
+      extensionNumbers.isNotEmpty ? extensionNumbers.join(', ') : "---";
 
   Map<String, dynamic> toJson() => {
     "id": id,
     "subsidiary_id": subsidiaryId,
     "role_id": roleId,
+    "company_id": companyId,
     "username": username,
     "password": password,
     "email": email,
@@ -162,6 +196,69 @@ class Employee {
     "subsidiary_name": subsidiaryName,
     "role": role?.toJson(),
     "subsidiary": subsidiary?.toJson(),
+    "employee_extensions": employeeExtensions == null
+        ? []
+        : List<dynamic>.from(employeeExtensions!.map((x) => x.toJson())),
+  };
+}
+
+class EmployeeExtensionItem {
+  int? id;
+  int? employeeId;
+  String? extensionNumber;
+  bool? permanentFlag;
+  int? companyId;
+  ExtensionEmployee? employee;
+
+  EmployeeExtensionItem({
+    this.id,
+    this.employeeId,
+    this.extensionNumber,
+    this.permanentFlag,
+    this.companyId,
+    this.employee,
+  });
+
+  factory EmployeeExtensionItem.fromJson(Map<String, dynamic> json) => EmployeeExtensionItem(
+    id: json["id"] is String ? int.tryParse(json["id"]) : json["id"],
+    employeeId: json["employee_id"] is String ? int.tryParse(json["employee_id"]) : json["employee_id"],
+    extensionNumber: json["extension_number"]?.toString(),
+    permanentFlag: json["permanent_flag"] == null
+        ? null
+        : (json["permanent_flag"] == true || json["permanent_flag"] == 'true'),
+    companyId: json["company_id"] is String ? int.tryParse(json["company_id"]) : json["company_id"],
+    employee: json["employee"] == null
+        ? null
+        : ExtensionEmployee.fromJson(Map<String, dynamic>.from(json["employee"])),
+  );
+
+  Map<String, dynamic> toJson() => {
+    "id": id,
+    "employee_id": employeeId,
+    "extension_number": extensionNumber,
+    "permanent_flag": permanentFlag,
+    "company_id": companyId,
+    "employee": employee?.toJson(),
+  };
+}
+
+class ExtensionEmployee {
+  int? id;
+  String? username;
+
+  ExtensionEmployee({
+    this.id,
+    this.username,
+  });
+
+  factory ExtensionEmployee.fromJson(Map<String, dynamic> json) => ExtensionEmployee(
+    id: json["id"] is String ? int.tryParse(json["id"]) : json["id"],
+    username: json["username"]?.toString(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    "id": id,
+    "username": username,
   };
 }
 
