@@ -159,40 +159,40 @@ Future<dynamic> fetchBulkDriverViewModel({
     );
   }
 
-  // return DriverRentByIdModel(
-  //   status: true,
-  //   driverRent: DriverRent(
-  //     transactionNumber: "",
-  //     transactionDate: now,
-  //     driverId: driverId,
-  //     jobsTotal: item.jobsTotal?.toString(),
-  //     rentTotal: item.rentTotal?.toString(),
-  //     cashJobsTotal: item.cashJobsTotal?.toString(),
-  //     accountJobsTotal: item.accountJobsTotal?.toString(),
-  //     owed: item.owed?.toString(),
-  //     oldBalance: item.oldBalance?.toString(),
-  //     currentBalance: item.currentBalance?.toString(),
-  //     fromDate: fromDate.isNotEmpty ? DateTime.tryParse(fromDate) : null,
-  //     toDate: toDate.isNotEmpty ? DateTime.tryParse(toDate) : null,
-  //     lastModified: now.toIso8601String().split("T").first,
-  //     driver: DriverUpdate(
-  //       id: driverId,
-  //       username: item.driver?.username ?? driverMap?["username"]?.toString(),
-  //       name: item.driver?.name ?? driverMap?["name"]?.toString(),
-  //       email: driverMap?["email"]?.toString(),
-  //       driverCommission: item.driver?.driverRent ??
-  //           int.tryParse(driverMap?["driver_commission"]?.toString() ?? ""),
-  //       subsidiaryId: subId,
-  //     ),
-  //     driverRentLineitems: List.generate(
-  //       lineItems.length,
-  //           (i) => DriverRentLineitem(
-  //         bookingId: lineItems[i].bookingId,
-  //         booking: BookingRent.fromJson(toBookingMap(i, lineItems[i])),
-  //       ),
-  //     ),
-  //   ),
-  // );
+  return DriverRentByIdModel(
+    status: true,
+    driverRent: UpdateDriverRent(
+      transactionNumber: "",
+      transactionDate: now,
+      driverId: driverId,
+      jobsTotal: item.jobsTotal?.toString(),
+      rentTotal: item.rentTotal?.toString(),
+      cashJobsTotal: item.cashJobsTotal?.toString(),
+      accountJobsTotal: item.accountJobsTotal?.toString(),
+      owed: item.owed?.toString(),
+      oldBalance: item.oldBalance?.toString(),
+      currentBalance: item.currentBalance?.toString(),
+      fromDate: fromDate.isNotEmpty ? DateTime.tryParse(fromDate) : null,
+      toDate: toDate.isNotEmpty ? DateTime.tryParse(toDate) : null,
+      lastModified: now.toIso8601String().split("T").first,
+      driver: DriverUpdate(
+        id: driverId,
+        username: item.driver?.username ?? driverMap?["username"]?.toString(),
+        name: item.driver?.name ?? driverMap?["name"]?.toString(),
+        email: driverMap?["email"]?.toString(),
+        driverCommission: item.driver?.driverRent ??
+            int.tryParse(driverMap?["driver_commission"]?.toString() ?? ""),
+        subsidiaryId: subId,
+      ),
+      driverRentLineitems: List.generate(
+        lineItems.length,
+            (i) => DriverRentLineitem(
+          bookingId: lineItems[i].bookingId,
+          booking: BookingRent.fromJson(toBookingMap(i, lineItems[i])),
+        ),
+      ),
+    ),
+  );
 }
 
 class BulkDriverPreviewScreen extends StatefulWidget {

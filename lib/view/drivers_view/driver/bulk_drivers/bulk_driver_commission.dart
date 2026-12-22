@@ -301,9 +301,12 @@ class _BulkDriverCommissionState extends State<BulkDriverCommission> {
                                               btnText: controller.isSendingBulkCommissionEmail
                                                   ? "SENDING..."
                                                   : AppText.generateSendPdf,
-                                              onTap: (){
-
-                                              }
+                                              onTap: isSendDisabled
+                                                  ? null
+                                                  : () {
+                                                controller.sendBulkDriverEmails(
+                                                    isCommission: true);
+                                              },
                                             );
                                           },
                                         ),

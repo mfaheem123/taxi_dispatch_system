@@ -28,6 +28,7 @@ import '../../../component/color.dart';
 import '../../administration/model/list_subsDiary.dart';
 import '../../customer/model/restricDriver.dart';
 import '../../dashboard_view/Controller/dashboard_controller.dart';
+import '../driver/bulk_drivers/bulk_driver_preview.dart';
 import '../driver/create_driver_form/driver_form.dart';
 import '../driver/driver_app_features/driver_app_future_model.dart';
 import '../model/driver_attribute_model.dart';
@@ -3925,8 +3926,7 @@ $tableRows
       if (response != null && response.statusCode == 200 && !apiRejected) {
         if (showToast) {
           BotToast.showText(
-              text: resMap?["message"]?.toString() ??
-                  "EMAIL SENT SUCCESSFULLY!");
+              text: "EMAIL SENT SUCCESSFULLY!");
         }
         return true;
       } else {
@@ -4082,15 +4082,24 @@ $tableRows
 
   RxBool selectBulkRentDrivers = false.obs;
   List<String> selectedDriverIds = [];
+  List<String> selectedRentDriverIds = [];
 
   void toggleDriverSelection(String id) {
     selectedDriverIds.contains(id) ? selectedDriverIds.remove(id) : selectedDriverIds.add(id);
+    final total = getBulkCommissionModel?.data?.length ?? 0;
+    selectBulkDrivers.value = total > 0 && selectedDriverIds.length == total;
+    update();
+  }
+  void toggleRentDriverSelection(String id) {
+    selectedRentDriverIds.contains(id) ? selectedRentDriverIds.remove(id) : selectedRentDriverIds.add(id);
+    final total = getBulkRentModel?.data?.length ?? 0;
+    selectBulkRentDrivers.value = total > 0 && selectedRentDriverIds.length == total;
     update();
   }
 
   void toggleSelectAllDrivers(bool? val) {
     selectBulkRentDrivers.value = val ?? false;
-    selectedDriverIds = selectBulkRentDrivers.value
+    selectedRentDriverIds = selectBulkRentDrivers.value
         ? getBulkRentModel?.data?.map((e) => e.driverId.toString()).toList() ?? []
         : [];
     update();
@@ -4105,12 +4114,18 @@ $tableRows
   }
 
   bool isBulkRent = false;
+  bool isSendingBulkRentEmail = false;
+  bool isBulkRentEmailSent = false;
   GetBulkRentModel? getBulkRentModel;
 
   getBulkRent() async {
     isBulkRent = true;
+    isBulkRentEmailSent = false;
+    selectedRentDriverIds.clear();
+    selectBulkRentDrivers.value = false;
     update();
 
+    try {
     var response = await Api().get("driver_rent/bulk-preview", sendCompanyId: true,
         queryParameters: {
           "subsidiary_id": selectedSubsidiary?.id,
@@ -4121,6 +4136,8 @@ $tableRows
 
     if (response.statusCode == 200) {
       getBulkRentModel = GetBulkRentModel.fromJson(response.data);
+    }
+    } finally {
       isBulkRent = false;
       update();
     }
@@ -4131,7 +4148,10 @@ $tableRows
     bulkRentToDate = "";
     selectedSubsidiary = null;
     getBulkRentModel = null;
-    selectBulkRentDrivers = false.obs;
+    selectBulkRentDrivers.value = false;
+    selectedRentDriverIds.clear();
+    isBulkRentEmailSent = false;
+    isSendingBulkRentEmail = false;
     bulkRentEmailController.clear();
     update();
   }
@@ -4185,6 +4205,87 @@ $tableRows
     }
   }
 
+
+  Future<void> sendBulkDriverEmails({required bool isCommission}) async {
+    if ((isCommission && (isSendingBulkCommissionEmail || isBulkCommissionEmailSent)) ||
+        (!isCommission && (isSendingBulkRentEmail || isBulkRentEmailSent))) return;
+
+    final List<dynamic>? allItems = isCommission ? getBulkCommissionModel?.data : getBulkRentModel?.data;
+    final selectedIdsList = isCommission ? selectedDriverIds : selectedRentDriverIds;
+    final targetItems = (allItems ?? []).where((e) => selectedIdsList.contains(e.driverId?.toString() ?? "")).toList();
+    if (targetItems.isEmpty) {
+      BotToast.showText(text: allItems == null || allItems.isEmpty ? "NO DATA FOUND TO SEND" : "PLEASE SELECT AT LEAST ONE DRIVER");
+      return;
+    }
+
+    final rawSubject = (isCommission ? emailSubjectController.text : bulkRentEmailController.text).trim();
+    final subject = rawSubject.isNotEmpty ? rawSubject : (isCommission ? "DRIVER COMMISSION" : "DRIVER RENT");
+
+    if (isCommission) {
+      isSendingBulkCommissionEmail = true;
+    } else {
+      isSendingBulkRentEmail = true;
+    }
+    update();
+
+    int sent = 0, failed = 0, noEmail = 0;
+    String lastSentEmail = "";
+    try {
+      for (final item in targetItems) {
+        final built = await fetchBulkDriverViewModel(
+          item: item,
+          isCommission: isCommission,
+          fromDate: isCommission ? bulkFromDate : bulkRentFromDate,
+          toDate: isCommission ? bulkToDate : bulkRentToDate,
+          defaultSubsidiaryId: selectedSubsidiary?.id,
+        );
+        final mainData = isCommission ? built.driverCommission : built.driverRent;
+        final email = mainData?.driver?.email?.trim() ?? "";
+        print("Bulk Email -> driverId: ${mainData?.driverId}, email: '$email', subject: '$subject'");
+        if (email.isEmpty) {
+          noEmail++;
+          continue;
+        }
+        final ok = await sendDriverEmail(
+          recipientEmail: email,
+          isCommission: isCommission,
+          directData: mainData,
+          customSubject: subject,
+          overrideSubsidiary: selectedSubsidiary,
+          showToast: false,
+        );
+        if (ok) {
+          sent++;
+          lastSentEmail = email;
+        } else {
+          failed++;
+        }
+      }
+
+      if (sent > 0) {
+        if (isCommission) {
+          isBulkCommissionEmailSent = true;
+        } else {
+          isBulkRentEmailSent = true;
+        }
+      }
+      BotToast.showText(
+        text: sent > 0 && failed == 0 && noEmail == 0
+            ? "EMAIL SENT SUCCESSFULLY"
+            : (sent > 0 ? "SENT: $sent, FAILED: $failed, NO EMAIL: $noEmail" : (noEmail > 0 ? "NO EMAIL FOUND FOR SELECTED DRIVER(S)" : "FAILED TO SEND EMAIL")),
+      );
+    } catch (e) {
+      print("Bulk Send Email Error: $e");
+      BotToast.showText(text: "ERROR SENDING BULK EMAIL: $e");
+    } finally {
+      if (isCommission) {
+        isSendingBulkCommissionEmail = false;
+      } else {
+        isSendingBulkRentEmail = false;
+      }
+      update();
+    }
+  }
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo BULK DRIVER RENT functionality
 
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo DRIVER COMMISSION PAY functionality

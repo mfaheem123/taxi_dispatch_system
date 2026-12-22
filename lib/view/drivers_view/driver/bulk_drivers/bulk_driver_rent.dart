@@ -8,6 +8,8 @@ import '../../../../component/datatable_widget.dart';
 import '../../../../component/dropdown_button.dart';
 import '../../../../component/textStyle.dart';
 import '../../../../component/text_widget.dart';
+import '../../../../routes/app_pages.dart';
+import '../../../../utils/new_window.dart';
 import '../../../administration/model/list_subsDiary.dart';
 import '../../../dashboard_view/Controller/dashboard_controller.dart';
 import '../../../dashboard_view/booking_table.dart';
@@ -276,14 +278,33 @@ class _BulkDriverRentState extends State<BulkDriverRent> {
                                       /// Action Buttons
                                       Padding(
                                         padding: const EdgeInsetsGeometry.only(top: 18.0),
-                                        child: CustomButton(
-                                          width: 140,
-                                          height: isCompact ? 30 : 33,
-                                          borderRadius: 4,
-                                          btnColor: DynamicColors.greenClr,
-                                          style: mozillaTextSemiBoldText(fontSize: 11, color: DynamicColors.whiteClr),
-                                          verticalPadding: 0.0,
-                                          btnText: AppText.generateSendPdf,
+                                        child: Builder(
+                                          builder: (context) {
+                                            final bool isSendDisabled =
+                                                controller.isSendingBulkRentEmail ||
+                                                    controller.isBulkRentEmailSent;
+                                            return CustomButton(
+                                              width: 140,
+                                              height: isCompact ? 30 : 33,
+                                              borderRadius: 4,
+                                              btnColor: isSendDisabled
+                                                  ? DynamicColors.gryClr
+                                                  : DynamicColors.greenClr,
+                                              style: mozillaTextSemiBoldText(
+                                                  fontSize: 11,
+                                                  color: DynamicColors.whiteClr),
+                                              verticalPadding: 0.0,
+                                              btnText: controller.isSendingBulkRentEmail
+                                                  ? "SENDING..."
+                                                  : AppText.generateSendPdf,
+                                              onTap: isSendDisabled
+                                                  ? null
+                                                  : () {
+                                                controller.sendBulkDriverEmails(
+                                                    isCommission: false);
+                                              },
+                                            );
+                                          },
                                         ),
                                       ),
                                     ],
@@ -325,15 +346,15 @@ class _BulkDriverRentState extends State<BulkDriverRent> {
                         rows: controller.getBulkRentModel?.data?.map((item) {
 
                           String driverId = item.driverId?.toString() ?? "";
-                          bool isSelected = controller.selectedDriverIds.contains(driverId);
+                          bool isSelected = controller.selectedRentDriverIds.contains(driverId);
 
                           return DataRow(cells: [
                             DataCell(Center(
                                 child: Checkbox(
                                     value: isSelected,
                                     onChanged: (v) {
-                                      controller.toggleDriverSelection(driverId);
-                                      controller.update();
+                                      controller.toggleRentDriverSelection(driverId);
+                                      // controller.update();
                                     }))),
                             DataCell(Center(child: Text(item.driver?.username ?? ""))),
                             DataCell(Center(child: Text(item.bookingsCount ?? ""))),
@@ -354,6 +375,19 @@ class _BulkDriverRentState extends State<BulkDriverRent> {
                               verticalPadding: 0.0,
                               style: mozillaTextSemiBoldText(
                                   fontSize: 11, color: DynamicColors.whiteClr),
+                              onTap: () {
+                                openScreenInNewWindow(
+                                  Routes.bulkDriverView,
+                                  data: {
+                                    "is_commission": false,
+                                    "from_date": controller.bulkRentFromDate,
+                                    "to_date": controller.bulkRentToDate,
+                                    "subsidiary":
+                                    controller.selectedSubsidiary?.toJson(),
+                                    "item": item.toJson(),
+                                  },
+                                );
+                              },
                             ))),
                           ]);
                         }).toList(),
