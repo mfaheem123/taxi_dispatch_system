@@ -41,11 +41,15 @@ class _LiveCallsMenuState extends State<LiveCallsMenu> {
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
         shape: const WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(8)),
+            borderRadius: BorderRadius.only(topLeft: Radius.circular(8),topRight: Radius.circular(8),)
+
+
+            // all(Radius.circular(8)
+        // ),
           ),
         ),
       ),
-      alignmentOffset: const Offset(0, 4),
+      alignmentOffset: const Offset(0, 6),
       menuChildren: [
         SizedBox(
           width: menuWidth,
