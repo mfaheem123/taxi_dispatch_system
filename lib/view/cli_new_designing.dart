@@ -124,10 +124,12 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final bool isCompact = size.height < 760;
+
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      insetPadding: EdgeInsets.all(isFullScreen ? 0 : 24),
+      insetPadding: EdgeInsets.all(isFullScreen ? 0 : (isCompact ? 10 : 24)),
       child: Shortcuts(
         shortcuts: <ShortcutActivator, Intent>{
           const SingleActivator(LogicalKeyboardKey.arrowDown): const DirectionalFocusIntent(TraversalDirection.down),
@@ -139,7 +141,9 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
           },
           child: SizedBox(
             width: isFullScreen ? size.width : min(size.width, 1200),
-            height: isFullScreen ? size.height : size.height * 0.9,
+            height: isFullScreen
+                ? size.height
+                : (isCompact ? max(320.0, size.height - 20) : size.height * 0.9),
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -150,26 +154,57 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                 ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  _buildHeader(),
-                  const Divider(height: 1, thickness: 1, color: border),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 5, 20, 12),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final double minNoScrollHeight = isCompact ? 500 : 580;
+                  final bool needsOuterScroll =
+                      constraints.maxHeight < minNoScrollHeight;
+
+                  final topControls = Padding(
+                    padding: isCompact
+                        ? const EdgeInsets.fromLTRB(16, 8, 16, 8)
+                        : const EdgeInsets.fromLTRB(20, 5, 20, 12),
                     child: Column(
                       children: [
                         _buildLocationRow(),
-                        const SizedBox(height: 20),
+                        SizedBox(height: isCompact ? 10 : 20),
                         _buildDriverVehicleRow(),
-                        const SizedBox(height: 20),
-                        _buildTabs(),
+                        SizedBox(height: isCompact ? 10 : 20),
+                        _buildTabs(isCompact: isCompact),
                       ],
                     ),
-                  ),
-                  Expanded(child: _buildTable()),
-                  const Divider(height: 1, thickness: 1, color: border),
-                  _buildFooter(),
-                ],
+                  );
+
+                  if (needsOuterScroll) {
+                    return SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildHeader(isCompact: isCompact),
+                          const Divider(height: 1, thickness: 1, color: border),
+                          topControls,
+                          SizedBox(
+                            height: 240,
+                            child: _buildTable(isCompact: isCompact),
+                          ),
+                          const Divider(height: 1, thickness: 1, color: border),
+                          _buildFooter(isCompact: isCompact),
+                        ],
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    children: [
+                      _buildHeader(isCompact: isCompact),
+                      const Divider(height: 1, thickness: 1, color: border),
+                      topControls,
+                      Expanded(child: _buildTable(isCompact: isCompact)),
+                      const Divider(height: 1, thickness: 1, color: border),
+                      _buildFooter(isCompact: isCompact),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -180,9 +215,9 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
 
   // ───────────────────────── Header ─────────────────────────
 
-  Widget _buildHeader() {
+  Widget _buildHeader({bool isCompact = false}) {
     return Container(
-      height: 64,
+      height: isCompact ? 54 : 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -327,12 +362,12 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            final parentWidth = constraints.maxWidth;
-            final dynamicFieldWidth = (parentWidth * 0.28).clamp(220.0, 500.0);
+            final bool narrow = constraints.maxWidth < 960;
+            final double btnPadH = narrow ? 18 : 35;
             return Row(
                 children: [
-                  SizedBox(
-                    width: dynamicFieldWidth,
+                  Expanded(
+                    flex: 3,
                     child: _labeled(
                       'SELECT DRIVER',
                       _dropdown<DashboardDriverObject>(
@@ -344,9 +379,9 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  SizedBox(
-                    width: dynamicFieldWidth,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 3,
                     child: _labeled(
                       'SELECT VEHICLE',
                       _dropdown<DashboardVehicleTypeObject>(
@@ -358,7 +393,7 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 12),
                   Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -375,7 +410,7 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: DynamicColors.primaryClr,
                                 side: BorderSide(color: DynamicColors.primaryClr),
-                                padding: const EdgeInsets.symmetric(horizontal: 35),
+                                padding: EdgeInsets.symmetric(horizontal: btnPadH),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -384,7 +419,7 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                           ),
                         ),
                       ]),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 12),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -406,7 +441,7 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: DynamicColors.primaryClr,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 35),
+                                padding: EdgeInsets.symmetric(horizontal: btnPadH),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -426,11 +461,11 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
 
   // ───────────────────────── Tabs ─────────────────────────
 
-  Widget _buildTabs() {
+  Widget _buildTabs({bool isCompact = false}) {
     return GetBuilder<CliController>(
         builder: (cli) {
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: EdgeInsets.all(isCompact ? 4 : 6),
       decoration: BoxDecoration(
         color: fieldFill,
         borderRadius: BorderRadius.circular(10),
@@ -449,7 +484,7 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                   borderRadius: BorderRadius.circular(8),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
-                    height: 42,
+                    height: isCompact ? 36 : 42,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: isSelected ? DynamicColors.primaryClr : Colors.white,
@@ -479,9 +514,9 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
 
   // ───────────────────────── Table ─────────────────────────
 
-  Widget _buildTable() {
+  Widget _buildTable({bool isCompact = false}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      padding: EdgeInsets.fromLTRB(isCompact ? 16 : 20, 0, isCompact ? 16 : 20, isCompact ? 10 : 16),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
@@ -491,7 +526,7 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
         child: Column(
           children: [
             Container(
-              height: 44,
+              height: isCompact ? 38 : 44,
               color: const Color(0xFFF1F5F9),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
@@ -561,23 +596,25 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
 
   Widget _emptyTable() {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.inbox_outlined, size: 40, color: subtle),
-          const SizedBox(height: 8),
-          Text(
-            'NO BOOKINGS FOUND',
-            style: outFitRegular(color: subtle, fontSize: 14),
-          ),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.inbox_outlined, size: 40, color: subtle),
+            const SizedBox(height: 8),
+            Text(
+              'NO BOOKINGS FOUND',
+              style: outFitRegular(color: subtle, fontSize: 14),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   // ───────────────────────── Footer ─────────────────────────
 
-  Widget _buildFooter() {
+  Widget _buildFooter({bool isCompact = false}) {
     return Obx(() {
       final current = controller.currentStats.value;
       final completed = controller.completedStats.value;
@@ -589,28 +626,30 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
 
       return Container(
         color: const Color(0xFFF8FAFC),
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+        padding: isCompact
+            ? const EdgeInsets.fromLTRB(16, 8, 16, 10)
+            : const EdgeInsets.fromLTRB(20, 14, 20, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'TOTAL BOOKINGS: $total',
               style: outFitRegular(
-                fontSize: 17,
+                fontSize: isCompact ? 15 : 17,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF1E293B),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: isCompact ? 8 : 12),
             Row(
               children: [
-                _statCard('CURRENT BOOKINGS', current),
+                _statCard('CURRENT BOOKINGS', current, isCompact: isCompact),
                 const SizedBox(width: 12),
-                _statCard('COMPLETED BOOKINGS', completed),
+                _statCard('COMPLETED BOOKINGS', completed, isCompact: isCompact),
                 const SizedBox(width: 12),
-                _statCard('CANCELLED BOOKINGS', cancelled),
+                _statCard('CANCELLED BOOKINGS', cancelled, isCompact: isCompact),
                 const SizedBox(width: 12),
-                _statCard('QUOTED BOOKINGS', quoted),
+                _statCard('QUOTED BOOKINGS', quoted, isCompact: isCompact),
               ],
             ),
           ],
@@ -619,10 +658,13 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
     });
   }
 
-  Widget _statCard(String label, int count) {
+  Widget _statCard(String label, int count, {bool isCompact = false}) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: isCompact ? 8 : 12,
+        ),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
@@ -641,11 +683,11 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                 color: const Color(0xFF334155),
               ),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: isCompact ? 4 : 6),
             Text(
               '$count',
               style: outFitRegular(
-                fontSize: 20,
+                fontSize: isCompact ? 17 : 20,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF1E293B),
               ),

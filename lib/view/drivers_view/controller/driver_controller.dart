@@ -885,12 +885,14 @@ class DriverController extends GetxController {
   RxString auditDriverError = ''.obs;
   Map<String, dynamic>? auditDriverData;
   DriverAuditModel? driverAuditModel;
+  Subsidiaries? auditSubsidiary;
 
   Future<void> fetchAuditDriverData(String driverId) async {
     isAuditDriverLoading.value = true;
     auditDriverError.value = '';
     driverAuditModel = null;
     auditDriverData = null;
+    auditSubsidiary = null;
 
     try {
       final auditFuture = Api().get(
@@ -901,10 +903,15 @@ class DriverController extends GetxController {
         },
       );
       final driverFuture = Api().get("drivers/getbyid/$driverId");
+      final subsidiaryFuture = Api()
+          .get('subsidiaries/get', sendCompanyId: true)
+          .catchError((_) => null);
 
-      final results = await Future.wait([auditFuture, driverFuture]);
+      final results =
+          await Future.wait([auditFuture, driverFuture, subsidiaryFuture]);
       final auditResponse = results[0];
       final driverResponse = results[1];
+      final subsidiaryResponse = results[2];
 
       if (auditResponse != null && auditResponse.statusCode == 200) {
         final data = auditResponse.data;
@@ -924,6 +931,32 @@ class DriverController extends GetxController {
           driverResponse.data['driver'] is Map) {
         auditDriverData =
             Map<String, dynamic>.from(driverResponse.data['driver'] as Map);
+      }
+
+      if (subsidiaryResponse != null &&
+          subsidiaryResponse.statusCode == 200 &&
+          subsidiaryResponse.data is Map) {
+        final model = SubsDiaryModel.fromJson(
+          Map<String, dynamic>.from(subsidiaryResponse.data as Map),
+        );
+        subsDiaryModel = model;
+        final list = model.subsidiaries;
+        if (list != null && list.isNotEmpty) {
+          final subId = int.tryParse(
+            auditDriverData?['subsidiary_id']?.toString() ?? '',
+          );
+          Subsidiaries? matched;
+          if (subId != null) {
+            matched = list.firstWhereOrNull((s) => s.id == subId);
+          }
+          auditSubsidiary = matched ?? selectedSubsidiary ?? list.first;
+        }
+      }
+
+      if (auditSubsidiary == null && auditDriverData?['subsidiary'] is Map) {
+        auditSubsidiary = Subsidiaries.fromJson(
+          Map<String, dynamic>.from(auditDriverData!['subsidiary'] as Map),
+        );
       }
     } catch (e) {
       auditDriverError.value = 'Error loading driver audit report: $e';

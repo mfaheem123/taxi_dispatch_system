@@ -32,7 +32,9 @@ import '../view/invoices/model/update_customer_invoice_model.dart'
     show CustomerInvoiceByIdModel;
 import '../view/Audit_Report/booking_audit_report.dart';
 import '../view/drivers_view/driver/create_driver_form/Aduit_report_screen.dart';
+import '../view/main_appbar/components/callHistory_pdf.dart';
 import '../view/main_appbar/main_appbar.dart';
+import '../view/setting/model/call_logs_by_status_model.dart';
 import '../view/reports/driver_booking_view/booking_view_screen.dart';
 import '../view/reports/driver_booking_view/model/booking_list_model.dart';
 import '../view/reports/driver_reports_view/driver_login_view_screen.dart';
@@ -309,6 +311,16 @@ class AppPages {
       page: () => NewWindowScreen<Map<String, dynamic>>(
         fromJson: (json) => json,
         builder: (context, data) => BulkDriverPreviewScreen(data: data),
+      ),
+    ),
+    GetPage(
+      name: _Paths.callLogsView,
+      page: () => NewWindowScreen<CallLogsByStatusModel>(
+        fromJson: CallLogsByStatusModel.fromJson,
+        builder: (context, data) => CallHistoryViewScreen(
+          callLogs: data.callLogs,
+          totalCount: data.count,
+        ),
       ),
     ),
   ];
