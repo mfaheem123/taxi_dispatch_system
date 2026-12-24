@@ -138,6 +138,25 @@ class _AuditReportScreenState extends State<AuditReportScreen> {
       fallback: 'N/A',
     );
 
+    final sub = driverController.auditSubsidiary ??
+        driverController.selectedSubsidiary ??
+        driverController.subsDiaryModel?.subsidiaries?.firstOrNull;
+    final String subAddress = _pickNonEmpty(
+      sub?.address,
+      null,
+      fallback: 'N/A',
+    ).toUpperCase();
+    final String subEmail = _pickNonEmpty(
+      sub?.email,
+      null,
+      fallback: 'N/A',
+    ).toUpperCase();
+    final String subPhone = _pickNonEmpty(
+      sub?.telephoneNumber,
+      sub?.emergencyContactNumber,
+      fallback: 'N/A',
+    ).toUpperCase();
+
     final List<DriverAuditItem> audits = auditModel?.audits ?? const [];
 
     return SingleChildScrollView(
@@ -149,6 +168,9 @@ class _AuditReportScreenState extends State<AuditReportScreen> {
             name: name,
             username: username,
             mobile: mobile,
+            address: subAddress,
+            email: subEmail,
+            phone: subPhone,
           ),
           const SizedBox(height: 14),
           Text(
@@ -179,6 +201,9 @@ class _AuditReportScreenState extends State<AuditReportScreen> {
     required String name,
     required String username,
     required String mobile,
+    required String address,
+    required String email,
+    required String phone,
   }) {
     return Container(
       width: double.infinity,
@@ -204,33 +229,39 @@ class _AuditReportScreenState extends State<AuditReportScreen> {
               color: _accentGreen,
             ),
             const SizedBox(height: 14),
-            SizedBox(
-              height: 52,
-              child: Image.asset(
-                "assets/cabflow_logo.png",
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Container(
-                  height: 48,
-                  width: 48,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: _accentGreen, width: 2),
-                  ),
-                  child: Center(
-                    child: Text(
-                      "CABFLOW",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: _accentGreen,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  height: 52,
+                  child: Image.asset(
+                    "assets/cabflow_logo.png",
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Container(
+                      height: 48,
+                      width: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _accentGreen, width: 2),
+                      ),
+                      child: Center(
+                        child: Text(
+                          "CABFLOW",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _accentGreen,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 10,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            // const SizedBox(height: 10),
             Text(
               "DRIVER AUDIT REPORT",
               style: mozillaTextSemiBoldText(
@@ -240,7 +271,7 @@ class _AuditReportScreenState extends State<AuditReportScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              "66 KINGSLEY ROAD, HOUNSLOW MIDDLESEX, TW3 1QA\nDEMO@DEMO.COM\n02082017777",
+              "$address\n$email\n$phone",
               textAlign: TextAlign.center,
               style: mozillaTextRegularText(
                 fontSize: 10.5,

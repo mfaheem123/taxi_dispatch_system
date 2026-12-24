@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:get/get.dart';
-
 import '../../../Model/notification_model.dart';
 import '../../../component/networks/api.dart';
 
@@ -37,7 +36,7 @@ class AppbarNotificationsController extends GetxController {
     }
     try {
       final response = await Api().get("notifications/get", sendCompanyId: true);
-      if (response != null && response.statusCode == 200) {
+      if (response.statusCode == 200) {
         final data = response.data;
         NotificationResponseModel model;
         if (data is String) {
@@ -56,7 +55,6 @@ class AppbarNotificationsController extends GetxController {
             item.read = true;
           }
         }
-
         notifications.value = fetchedList;
         unreadCount.value = notifications.where((n) => n.read != true).length;
       }
@@ -108,3 +106,4 @@ class AppbarNotificationsController extends GetxController {
     }
   }
 }
+

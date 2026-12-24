@@ -45,9 +45,7 @@ class _CustomerPreInvoiceListState extends State<CustomerPreInvoiceList> {
         },
         builder: (controller) {
 
-          final listToShow = controller.filteredCustomerInvoice.isNotEmpty
-              ? controller.filteredCustomerInvoice
-              : controller.customerInvoiceListAll;
+          final listToShow = controller.filteredCustomerInvoice;
           // final invoices = controller.filteredInvoices;
           // final totalRows = invoices.length;
 
@@ -83,6 +81,7 @@ class _CustomerPreInvoiceListState extends State<CustomerPreInvoiceList> {
                         KeyboardCheckbox(
                           onChanged: (v) {
                             controller.paid.value = v;
+                            controller.searchStatus.value = "";
                             controller.getCustomerInvoice(invoiceType: "pre");
                             controller.update();
                           },

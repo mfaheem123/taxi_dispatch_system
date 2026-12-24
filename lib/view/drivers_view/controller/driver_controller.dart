@@ -28,6 +28,7 @@ import '../../../component/color.dart';
 import '../../administration/model/list_subsDiary.dart';
 import '../../customer/model/restricDriver.dart';
 import '../../dashboard_view/Controller/dashboard_controller.dart';
+import '../driver/bulk_drivers/bulk_driver_preview.dart';
 import '../driver/create_driver_form/driver_form.dart';
 import '../driver/driver_app_features/driver_app_future_model.dart';
 import '../model/driver_attribute_model.dart';
@@ -884,12 +885,14 @@ class DriverController extends GetxController {
   RxString auditDriverError = ''.obs;
   Map<String, dynamic>? auditDriverData;
   DriverAuditModel? driverAuditModel;
+  Subsidiaries? auditSubsidiary;
 
   Future<void> fetchAuditDriverData(String driverId) async {
     isAuditDriverLoading.value = true;
     auditDriverError.value = '';
     driverAuditModel = null;
     auditDriverData = null;
+    auditSubsidiary = null;
 
     try {
       final auditFuture = Api().get(
@@ -900,10 +903,15 @@ class DriverController extends GetxController {
         },
       );
       final driverFuture = Api().get("drivers/getbyid/$driverId");
+      final subsidiaryFuture = Api()
+          .get('subsidiaries/get', sendCompanyId: true)
+          .catchError((_) => null);
 
-      final results = await Future.wait([auditFuture, driverFuture]);
+      final results =
+          await Future.wait([auditFuture, driverFuture, subsidiaryFuture]);
       final auditResponse = results[0];
       final driverResponse = results[1];
+      final subsidiaryResponse = results[2];
 
       if (auditResponse != null && auditResponse.statusCode == 200) {
         final data = auditResponse.data;
@@ -923,6 +931,32 @@ class DriverController extends GetxController {
           driverResponse.data['driver'] is Map) {
         auditDriverData =
             Map<String, dynamic>.from(driverResponse.data['driver'] as Map);
+      }
+
+      if (subsidiaryResponse != null &&
+          subsidiaryResponse.statusCode == 200 &&
+          subsidiaryResponse.data is Map) {
+        final model = SubsDiaryModel.fromJson(
+          Map<String, dynamic>.from(subsidiaryResponse.data as Map),
+        );
+        subsDiaryModel = model;
+        final list = model.subsidiaries;
+        if (list != null && list.isNotEmpty) {
+          final subId = int.tryParse(
+            auditDriverData?['subsidiary_id']?.toString() ?? '',
+          );
+          Subsidiaries? matched;
+          if (subId != null) {
+            matched = list.firstWhereOrNull((s) => s.id == subId);
+          }
+          auditSubsidiary = matched ?? selectedSubsidiary ?? list.first;
+        }
+      }
+
+      if (auditSubsidiary == null && auditDriverData?['subsidiary'] is Map) {
+        auditSubsidiary = Subsidiaries.fromJson(
+          Map<String, dynamic>.from(auditDriverData!['subsidiary'] as Map),
+        );
       }
     } catch (e) {
       auditDriverError.value = 'Error loading driver audit report: $e';
@@ -3817,10 +3851,14 @@ $tableRows
     required String recipientEmail,
     required bool isCommission,
     int? id,
+    dynamic directData,
+    String? customSubject,
+    Subsidiaries? overrideSubsidiary,
+    bool showToast = true,
   }) async {
     final cleanEmail = recipientEmail.trim();
     if (cleanEmail.isEmpty) {
-      BotToast.showText(text: "PLEASE ENTER RECIPIENT EMAIL");
+      if (showToast) BotToast.showText(text: "PLEASE ENTER RECIPIENT EMAIL");
       return false;
     }
 
@@ -3828,27 +3866,34 @@ $tableRows
     update();
 
     try {
-      dynamic mainData;
+      dynamic mainData = directData;
+      if (mainData == null) {
       if (isCommission) {
-        mainData = updateDriverCommissionByIdModel?.driverCommission;
-        if (id != null && mainData?.id != id) {
-          var res = await Api().get("driver_commission/getbyid/$id");
-          mainData = (res != null && res.statusCode == 200)
-              ? UpdateDriverCommissionByIdModel.fromJson(res.data).driverCommission
-              : null;
+        if (id != null) {
+            var res = await Api().get("driver_commission/getbyid/$id");
+            mainData = (res != null && res.statusCode == 200)
+                ? UpdateDriverCommissionByIdModel.fromJson(res.data).driverCommission
+                : updateDriverCommissionByIdModel?.driverCommission;
+            for (final line in (mainData?.driverCommissionLineitems ?? [])) {
+              line.booking?.commission = true;
+            }
+        } else {
+          mainData = updateDriverCommissionByIdModel?.driverCommission;
         }
       } else {
-        mainData = updateDriverRentByIdModel?.driverRent;
-        if (id != null && mainData?.id != id) {
+        if (id != null) {
           var res = await Api().get("driver_rent/getbyid/$id");
           mainData = (res != null && res.statusCode == 200)
               ? DriverRentByIdModel.fromJson(res.data).driverRent
-              : null;
+              : updateDriverRentByIdModel?.driverRent;
+        } else {
+          mainData = updateDriverRentByIdModel?.driverRent;
         }
+      }
       }
 
       if (mainData == null) {
-        BotToast.showText(text: "NO DATA FOUND TO SEND");
+        if (showToast) BotToast.showText(text: "NO DATA FOUND TO SEND");
         return false;
       }
 
@@ -3860,13 +3905,14 @@ $tableRows
       if (subId != null && subsDiaryModel?.subsidiaries != null) {
         matchedSub = subsDiaryModel!.subsidiaries!.firstWhereOrNull((s) => s.id == subId);
       }
-      final subsidiaryData = matchedSub ??
+      final subsidiaryData = overrideSubsidiary ??
+          matchedSub ??
           selectedSubsidiary ??
           ((subsDiaryModel?.subsidiaries?.isNotEmpty ?? false)
               ? subsDiaryModel!.subsidiaries!.first
               : null);
 
-      final isLive = id == null;
+      final isLive = id == null && directData == null;
       final String htmlContent = isCommission
           ? _buildDriverCommissionHtml(
               mainData: mainData as UpdateDriverCommission,
@@ -3879,13 +3925,20 @@ $tableRows
               isLive: isLive,
             );
 
+      final subject = (customSubject != null && customSubject.trim().isNotEmpty)
+          ? customSubject.trim()
+          : "${isCommission ? 'DRIVER COMMISSION' : 'DRIVER RENT'} #${(mainData.transactionNumber ?? '').toString().toUpperCase()}";
+
+
       final formData = {
         "subsidiary_id": subsidiaryData?.id,
         "to": cleanEmail,
-        "subject":
-            "${isCommission ? 'DRIVER COMMISSION' : 'DRIVER RENT'} #${(mainData.transactionNumber ?? '').toString().toUpperCase()}",
+        "subject": subject,
         "html": htmlContent,
       };
+
+      print("emails/send payload -> subsidiary_id: ${subsidiaryData?.id}, to: $cleanEmail, "
+          "subject: $subject, htmlLen: ${htmlContent.length}");
 
       var response = await Api().post(
         formData,
@@ -3894,16 +3947,33 @@ $tableRows
         auth: true,
       );
 
-      if (response != null && response.statusCode == 200) {
-        BotToast.showText(text: "EMAIL SENT SUCCESSFULLY!");
+      print("emails/send response -> statusCode: ${response?.statusCode}, data: ${response?.data}");
+
+      final resMap = response?.data is Map ? response!.data as Map : null;
+      final bool apiRejected = resMap != null &&
+          (resMap["status"] == false ||
+              resMap["status"]?.toString() == "false" ||
+              resMap["success"] == false ||
+              resMap["success"]?.toString() == "false");
+
+      if (response != null && response.statusCode == 200 && !apiRejected) {
+        if (showToast) {
+          BotToast.showText(
+              text: "EMAIL SENT SUCCESSFULLY!");
+        }
         return true;
       } else {
-        BotToast.showText(text: "FAILED TO SEND EMAIL");
+        print(
+            "Send Driver Email Failed -> status: ${response?.statusCode}, data: ${response?.data}, payload_to: $cleanEmail, sub: ${subsidiaryData?.id}");
+        if (showToast || apiRejected) {
+          BotToast.showText(
+              text: resMap?["message"]?.toString() ?? "FAILED TO SEND EMAIL");
+        }
         return false;
       }
     } catch (e) {
       print("Send Driver Email Error: $e");
-      BotToast.showText(text: "SOMETHING WENT WRONG WHILE SENDING EMAIL");
+      if (showToast) BotToast.showText(text: "SOMETHING WENT WRONG WHILE SENDING EMAIL");
       return false;
     } finally {
       isLoadingEmail = false;
@@ -3940,12 +4010,18 @@ $tableRows
 
   final fromBulkCommissionController = TextEditingController();
   bool isBulkCommission = false;
+  bool isSendingBulkCommissionEmail = false;
+  bool isBulkCommissionEmailSent = false;
   GetBulkCommissionModel? getBulkCommissionModel;
 
   getBulkCommission() async {
     isBulkCommission = true;
+    isBulkCommissionEmailSent = false;
+    selectedDriverIds.clear();
+    selectBulkDrivers.value = false;
     update();
 
+    try {
     var response = await Api().get("driver_commission/bulk-preview", sendCompanyId: true,
       queryParameters: {
         "subsidiary_id": selectedSubsidiary?.id,
@@ -3957,6 +4033,9 @@ $tableRows
     if (response.statusCode == 200) {
       getBulkCommissionModel = GetBulkCommissionModel.fromJson(response.data);
       isBulkCommission = false;
+    }
+    } finally {
+      isBulkCommission = false;
       update();
     }
   }
@@ -3966,7 +4045,10 @@ $tableRows
     bulkToDate = "";
     selectedSubsidiary = null;
     getBulkCommissionModel = null;
-    selectBulkDrivers = false.obs;
+    selectBulkDrivers.value = false;
+    selectedDriverIds.clear();
+    isBulkCommissionEmailSent = false;
+    isSendingBulkCommissionEmail = false;
     emailSubjectController.clear();
     update();
   }
@@ -4033,15 +4115,24 @@ $tableRows
 
   RxBool selectBulkRentDrivers = false.obs;
   List<String> selectedDriverIds = [];
+  List<String> selectedRentDriverIds = [];
 
   void toggleDriverSelection(String id) {
     selectedDriverIds.contains(id) ? selectedDriverIds.remove(id) : selectedDriverIds.add(id);
+    final total = getBulkCommissionModel?.data?.length ?? 0;
+    selectBulkDrivers.value = total > 0 && selectedDriverIds.length == total;
+    update();
+  }
+  void toggleRentDriverSelection(String id) {
+    selectedRentDriverIds.contains(id) ? selectedRentDriverIds.remove(id) : selectedRentDriverIds.add(id);
+    final total = getBulkRentModel?.data?.length ?? 0;
+    selectBulkRentDrivers.value = total > 0 && selectedRentDriverIds.length == total;
     update();
   }
 
   void toggleSelectAllDrivers(bool? val) {
     selectBulkRentDrivers.value = val ?? false;
-    selectedDriverIds = selectBulkRentDrivers.value
+    selectedRentDriverIds = selectBulkRentDrivers.value
         ? getBulkRentModel?.data?.map((e) => e.driverId.toString()).toList() ?? []
         : [];
     update();
@@ -4056,12 +4147,18 @@ $tableRows
   }
 
   bool isBulkRent = false;
+  bool isSendingBulkRentEmail = false;
+  bool isBulkRentEmailSent = false;
   GetBulkRentModel? getBulkRentModel;
 
   getBulkRent() async {
     isBulkRent = true;
+    isBulkRentEmailSent = false;
+    selectedRentDriverIds.clear();
+    selectBulkRentDrivers.value = false;
     update();
 
+    try {
     var response = await Api().get("driver_rent/bulk-preview", sendCompanyId: true,
         queryParameters: {
           "subsidiary_id": selectedSubsidiary?.id,
@@ -4072,6 +4169,8 @@ $tableRows
 
     if (response.statusCode == 200) {
       getBulkRentModel = GetBulkRentModel.fromJson(response.data);
+    }
+    } finally {
       isBulkRent = false;
       update();
     }
@@ -4082,7 +4181,10 @@ $tableRows
     bulkRentToDate = "";
     selectedSubsidiary = null;
     getBulkRentModel = null;
-    selectBulkRentDrivers = false.obs;
+    selectBulkRentDrivers.value = false;
+    selectedRentDriverIds.clear();
+    isBulkRentEmailSent = false;
+    isSendingBulkRentEmail = false;
     bulkRentEmailController.clear();
     update();
   }
@@ -4136,6 +4238,87 @@ $tableRows
     }
   }
 
+
+  Future<void> sendBulkDriverEmails({required bool isCommission}) async {
+    if ((isCommission && (isSendingBulkCommissionEmail || isBulkCommissionEmailSent)) ||
+        (!isCommission && (isSendingBulkRentEmail || isBulkRentEmailSent))) return;
+
+    final List<dynamic>? allItems = isCommission ? getBulkCommissionModel?.data : getBulkRentModel?.data;
+    final selectedIdsList = isCommission ? selectedDriverIds : selectedRentDriverIds;
+    final targetItems = (allItems ?? []).where((e) => selectedIdsList.contains(e.driverId?.toString() ?? "")).toList();
+    if (targetItems.isEmpty) {
+      BotToast.showText(text: allItems == null || allItems.isEmpty ? "NO DATA FOUND TO SEND" : "PLEASE SELECT AT LEAST ONE DRIVER");
+      return;
+    }
+
+    final rawSubject = (isCommission ? emailSubjectController.text : bulkRentEmailController.text).trim();
+    final subject = rawSubject.isNotEmpty ? rawSubject : (isCommission ? "DRIVER COMMISSION" : "DRIVER RENT");
+
+    if (isCommission) {
+      isSendingBulkCommissionEmail = true;
+    } else {
+      isSendingBulkRentEmail = true;
+    }
+    update();
+
+    int sent = 0, failed = 0, noEmail = 0;
+    String lastSentEmail = "";
+    try {
+      for (final item in targetItems) {
+        final built = await fetchBulkDriverViewModel(
+          item: item,
+          isCommission: isCommission,
+          fromDate: isCommission ? bulkFromDate : bulkRentFromDate,
+          toDate: isCommission ? bulkToDate : bulkRentToDate,
+          defaultSubsidiaryId: selectedSubsidiary?.id,
+        );
+        final mainData = isCommission ? built.driverCommission : built.driverRent;
+        final email = mainData?.driver?.email?.trim() ?? "";
+        print("Bulk Email -> driverId: ${mainData?.driverId}, email: '$email', subject: '$subject'");
+        if (email.isEmpty) {
+          noEmail++;
+          continue;
+        }
+        final ok = await sendDriverEmail(
+          recipientEmail: email,
+          isCommission: isCommission,
+          directData: mainData,
+          customSubject: subject,
+          overrideSubsidiary: selectedSubsidiary,
+          showToast: false,
+        );
+        if (ok) {
+          sent++;
+          lastSentEmail = email;
+        } else {
+          failed++;
+        }
+      }
+
+      if (sent > 0) {
+        if (isCommission) {
+          isBulkCommissionEmailSent = true;
+        } else {
+          isBulkRentEmailSent = true;
+        }
+      }
+      BotToast.showText(
+        text: sent > 0 && failed == 0 && noEmail == 0
+            ? "EMAIL SENT SUCCESSFULLY"
+            : (sent > 0 ? "SENT: $sent, FAILED: $failed, NO EMAIL: $noEmail" : (noEmail > 0 ? "NO EMAIL FOUND FOR SELECTED DRIVER(S)" : "FAILED TO SEND EMAIL")),
+      );
+    } catch (e) {
+      print("Bulk Send Email Error: $e");
+      BotToast.showText(text: "ERROR SENDING BULK EMAIL: $e");
+    } finally {
+      if (isCommission) {
+        isSendingBulkCommissionEmail = false;
+      } else {
+        isSendingBulkRentEmail = false;
+      }
+      update();
+    }
+  }
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo BULK DRIVER RENT functionality
 
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo DRIVER COMMISSION PAY functionality

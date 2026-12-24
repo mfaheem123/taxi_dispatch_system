@@ -19,6 +19,7 @@ import '../view/customer/create_lost_propertyScreen.dart';
 import '../view/dashboard_view/Controller/dashboard_controller.dart';
 import '../view/dashboard_view/utils/booking_routes_window.dart';
 import '../view/dashboard_view/widgets/view_drivers_map.dart';
+import '../view/drivers_view/driver/bulk_drivers/bulk_driver_preview.dart';
 import '../view/drivers_view/driver/driver_commission/driver_commission_preview_screen.dart';
 import '../view/drivers_view/driver/driver_commission/driver_rent_preview_screen.dart';
 import '../view/drivers_view/model/update_driver_commission_model.dart' show UpdateDriverCommissionByIdModel;
@@ -31,7 +32,9 @@ import '../view/invoices/model/update_customer_invoice_model.dart'
     show CustomerInvoiceByIdModel;
 import '../view/Audit_Report/booking_audit_report.dart';
 import '../view/drivers_view/driver/create_driver_form/Aduit_report_screen.dart';
+import '../view/main_appbar/components/callHistory_pdf.dart';
 import '../view/main_appbar/main_appbar.dart';
+import '../view/setting/model/call_logs_by_status_model.dart';
 import '../view/reports/driver_booking_view/booking_view_screen.dart';
 import '../view/reports/driver_booking_view/model/booking_list_model.dart';
 import '../view/reports/driver_reports_view/driver_login_view_screen.dart';
@@ -300,6 +303,23 @@ class AppPages {
         fromJson: CompanyIncomeModel.fromJson,
         builder: (context, data) => CompanyIncomeContent(
           companyDataList: data.data,
+        ),
+      ),
+    ),
+    GetPage(
+      name: _Paths.bulkDriverView,
+      page: () => NewWindowScreen<Map<String, dynamic>>(
+        fromJson: (json) => json,
+        builder: (context, data) => BulkDriverPreviewScreen(data: data),
+      ),
+    ),
+    GetPage(
+      name: _Paths.callLogsView,
+      page: () => NewWindowScreen<CallLogsByStatusModel>(
+        fromJson: CallLogsByStatusModel.fromJson,
+        builder: (context, data) => CallHistoryViewScreen(
+          callLogs: data.callLogs,
+          totalCount: data.count,
         ),
       ),
     ),

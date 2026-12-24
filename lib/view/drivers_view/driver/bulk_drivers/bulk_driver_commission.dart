@@ -9,6 +9,8 @@ import '../../../../component/color.dart';
 import '../../../../component/datatable_widget.dart';
 import '../../../../component/textStyle.dart';
 import '../../../../component/text_widget.dart';
+import '../../../../routes/app_pages.dart';
+import '../../../../utils/new_window.dart';
 import '../../../dashboard_view/Controller/dashboard_controller.dart';
 import '../../../dashboard_view/booking_table.dart';
 import '../../../dashboard_view/widgets/time_picker_widget.dart';
@@ -280,15 +282,33 @@ class _BulkDriverCommissionState extends State<BulkDriverCommission> {
                                       /// Action Buttons
                                       Padding(
                                         padding: const EdgeInsetsGeometry.only(top: 18.0),
-                                        child: CustomButton(
-                                          width: 140,
-                                          height: isCompact ? 30 : 33,
-                                          borderRadius: 4,
-                                          btnColor: DynamicColors.greenClr,
-                                          style: mozillaTextSemiBoldText(
-                                              fontSize: 11, color: DynamicColors.whiteClr),
-                                          verticalPadding: 0.0,
-                                          btnText: AppText.generateSendPdf,
+                                        child: Builder(
+                                          builder: (context) {
+                                            final bool isSendDisabled =
+                                                controller.isSendingBulkCommissionEmail ||
+                                                    controller.isBulkCommissionEmailSent;
+                                            return CustomButton(
+                                              width: 140,
+                                              height: isCompact ? 30 : 33,
+                                              borderRadius: 4,
+                                              btnColor: isSendDisabled
+                                                  ? DynamicColors.gryClr
+                                                  : DynamicColors.greenClr,
+                                              style: mozillaTextSemiBoldText(
+                                                  fontSize: 11,
+                                                  color: DynamicColors.whiteClr),
+                                              verticalPadding: 0.0,
+                                              btnText: controller.isSendingBulkCommissionEmail
+                                                  ? "SENDING..."
+                                                  : AppText.generateSendPdf,
+                                              onTap: isSendDisabled
+                                                  ? null
+                                                  : () {
+                                                controller.sendBulkDriverEmails(
+                                                    isCommission: true);
+                                              },
+                                            );
+                                          },
                                         ),
                                       ),
                                     ],
@@ -311,8 +331,7 @@ class _BulkDriverCommissionState extends State<BulkDriverCommission> {
                               widget: Checkbox(
                                   value: controller.selectBulkDrivers.value,
                                   onChanged: (v) {
-                                    controller.toggleSelectAllDrivers(v);
-                                    controller.update();
+                                    controller.toggleSelectAllComDrivers(v);
                                   })),
                           buildHeaderWithSearch(title: "DRIVER", removeSearching: true),
                           buildHeaderWithSearch(title: "BOOKINGS", removeSearching: true),
@@ -358,6 +377,19 @@ class _BulkDriverCommissionState extends State<BulkDriverCommission> {
                               verticalPadding: 0.0,
                               style: mozillaTextSemiBoldText(
                                   fontSize: 11, color: DynamicColors.whiteClr),
+                              onTap: () {
+                                openScreenInNewWindow(
+                                  Routes.bulkDriverView,
+                                  data: {
+                                    "is_commission": true,
+                                    "from_date": controller.bulkFromDate,
+                                    "to_date": controller.bulkToDate,
+                                    "subsidiary":
+                                    controller.selectedSubsidiary?.toJson(),
+                                    "item": item.toJson(),
+                                  },
+                                );
+                              },
                             ))),
                           ]);
                         }).toList(),

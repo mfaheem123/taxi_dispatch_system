@@ -517,7 +517,9 @@ class CustomerInvoiceController extends GetxController {
     isLoadingList(true);
     // update();
 
-    String statusParam = paid.value == true ? "paid" : "unpaid";
+    final typed = searchStatus.value.trim().toLowerCase();
+    final statusParam = paid.value ? "paid" : "unpaid";
+    // String statusParam = paid.value == true ? "paid" : "unpaid";
     var response = await Api().get("customer-invoice/get",
         queryParameters: {
           "status": statusParam,
@@ -531,8 +533,14 @@ class CustomerInvoiceController extends GetxController {
 
     if (response.statusCode == 200) {
       listOfCustomerInvoiceModel = ListOfCustomerInvoiceModel.fromJson(response.data);
-      customerInvoiceListAll.value = listOfCustomerInvoiceModel?.customerInvoices ?? [];
-      filteredCustomerInvoice = customerInvoiceListAll;
+      final invoices = listOfCustomerInvoiceModel?.customerInvoices ?? [];
+      customerInvoiceListAll.assignAll(invoices);
+
+      filteredCustomerInvoice.assignAll(
+        typed.isEmpty
+            ? invoices
+            : invoices.where((e) => (e.status ?? "").toLowerCase().contains(typed)),
+      );
     }
     isLoadingList(false);
     update();

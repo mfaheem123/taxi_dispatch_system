@@ -81,14 +81,72 @@ class AuthController extends GetxController {
       var storedUser = sp.read('userData');
       if (storedUser != null) {
         Employee.selectedEmployee = Employee.fromJson(storedUser);
+<<<<<<< HEAD
         companyConfiguration ??= activeCompanyConfiguration;
+=======
+        if (Employee.selectedEmployee?.extensionNumber != null) {
+          currentExtension.value = Employee.selectedEmployee!.extensionNumber.toString();
+        }
+>>>>>>> 70b5fb00976bf801c53c1a7d4628bee4ba04c30e
         update();
 
         fetchCompanyConfiguration(
           subsidiaryId: Employee.selectedEmployee?.subsidiaryId,
         );
         SubscriptionSocketService.initSocket();
+        refreshEmployeeExtensions();
       }
+    }
+  }
+
+  Future<void> refreshEmployeeExtensions() async {
+    final emp = Employee.selectedEmployee;
+    final empId = emp?.id;
+    if (emp == null || empId == null) return;
+
+    try {
+      final response = await Api().get(
+        'employeeextension/employee-extensions/$empId',
+        sendCompanyId: true,
+      );
+      if (response == null || response.statusCode != 200) return;
+
+      final data = response.data is String
+          ? jsonDecode(response.data)
+          : response.data;
+      if (data is! Map || data['status'] == false) return;
+
+      final rawList = data['employee_extensions'];
+      final parsedList = rawList is List
+          ? rawList
+              .map((x) => EmployeeExtensionItem.fromJson(
+                  Map<String, dynamic>.from(x)))
+              .toList()
+          : <EmployeeExtensionItem>[];
+
+      emp.employeeExtensions = parsedList;
+
+      if (parsedList.isNotEmpty) {
+        final permanentExt = parsedList.firstWhereOrNull(
+          (ext) => ext.permanentFlag == true,
+        );
+        final selectedExtension =
+            (permanentExt?.extensionNumber?.trim().isNotEmpty == true)
+                ? permanentExt!.extensionNumber!.trim()
+                : parsedList.last.extensionNumber?.trim();
+        if (selectedExtension != null && selectedExtension.isNotEmpty) {
+          emp.extensionNumber = selectedExtension;
+          currentExtension.value = selectedExtension;
+        }
+      } else {
+        emp.extensionNumber = null;
+        currentExtension.value = "---";
+      }
+
+      sp.write('userData', emp.toJson());
+      update();
+    } catch (e) {
+      debugPrint("refreshEmployeeExtensions error: $e");
     }
   }
 
@@ -128,7 +186,14 @@ class AuthController extends GetxController {
         var token = response.data['token'];
         usernameController.clear();
         passwordController.clear();
-        sp.write('userRole', employeeData['role']['name']);
+
+        String userRole = "";
+        if (employeeData['role'] != null && employeeData['role']['name'] != null) {
+          userRole = employeeData['role']['name'].toString();
+        } else if (employeeData['role_name'] != null) {
+          userRole = employeeData['role_name'].toString();
+        }
+        sp.write('userRole', userRole);
         sp.write('token', token);
         sp.write('userData', employeeData);
 
@@ -138,7 +203,10 @@ class AuthController extends GetxController {
         }
         SubscriptionSocketService.initSocket();
 
-        await getRole(id: employeeData['role_id']);
+        if (employeeData['role_id'] != null) {
+          await getRole(id: employeeData['role_id']);
+        }
+
         Employee.selectedEmployee = Employee.fromJson(employeeData);
         await fetchCompanyConfiguration(
           subsidiaryId: employeeData['subsidiary_id'] ??
@@ -150,21 +218,38 @@ class AuthController extends GetxController {
 
         List extensions = employeeData['employee_extensions'] ?? [];
 
-        if (extensions.isEmpty) {
+        if (extensions.isNotEmpty) {
+          // Check for permanent_flag true extension first
+          var permanentExt = extensions.firstWhere(
+            (ext) => ext['permanent_flag'] == true || ext['permanent_flag'] == 'true',
+            orElse: () => null,
+          );
+
+          String selectedExtension = permanentExt != null
+              ? permanentExt['extension_number'].toString()
+              : extensions.last['extension_number'].toString();
+
+          Employee.selectedEmployee!.extensionNumber = selectedExtension;
+          currentExtension.value = selectedExtension;
+          print("Extension Found: $selectedExtension");
+          Get.offAllNamed(Routes.myHomePage);
+          PostAuthLoader(false);
+          update();
+        } else if (employeeData['extension_number'] != null &&
+            employeeData['extension_number'].toString().isNotEmpty) {
+          String selectedExtension = employeeData['extension_number'].toString();
+          Employee.selectedEmployee!.extensionNumber = selectedExtension;
+          currentExtension.value = selectedExtension;
+          print("Extension Found: $selectedExtension");
+          Get.offAllNamed(Routes.myHomePage);
+          PostAuthLoader(false);
+          update();
+        } else {
           Get.offAllNamed(Routes.myHomePage);
           PostAuthLoader(false);
           Future.delayed(const Duration(milliseconds: 800), () {
             ExtensionAlert.show();
           });
-        } else {
-          String latestExtension =
-          extensions.last['extension_number'].toString();
-          Employee.selectedEmployee!.extensionNumber = latestExtension;
-          print("Extension Found: $latestExtension");
-          Get.offAllNamed(Routes.myHomePage);
-          PostAuthLoader(false);
-          update();
-
         }
         // Naya Code:
         Future.delayed(const Duration(milliseconds: 600), () {
@@ -184,16 +269,23 @@ class AuthController extends GetxController {
   }
   /// get role
   getRole({id}) async{
-    var response = await Api().get('authorizations/role/$id');
-    if(response.statusCode == 200){
-      Map<String, dynamic> permissionsMap = response.data['permissions'];
+    if (id == null) return;
+    try {
+      var response = await Api().get('authorizations/role/$id');
+      if (response != null && response.statusCode == 200) {
+        Map<String, dynamic> permissionsMap = response.data['permissions'] ?? {};
 
-      List<String> permissionList = permissionsMap.entries
-          .where((entry) => entry.value == true).map((entry) => entry.key).toList();
-      sp.write('all_permissions', permissionList);
-      List permissions = sp.read('all_permissions') ?? [];
-      print(permissions);
-      update();
+        List<String> permissionList = permissionsMap.entries
+            .where((entry) => entry.value == true)
+            .map((entry) => entry.key)
+            .toList();
+        sp.write('all_permissions', permissionList);
+        List permissions = sp.read('all_permissions') ?? [];
+        print(permissions);
+        update();
+      }
+    } catch (e) {
+      debugPrint("getRole error: $e");
     }
   }
 
