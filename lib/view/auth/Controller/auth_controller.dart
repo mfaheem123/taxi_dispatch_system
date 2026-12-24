@@ -81,13 +81,10 @@ class AuthController extends GetxController {
       var storedUser = sp.read('userData');
       if (storedUser != null) {
         Employee.selectedEmployee = Employee.fromJson(storedUser);
-<<<<<<< HEAD
-        companyConfiguration ??= activeCompanyConfiguration;
-=======
+
         if (Employee.selectedEmployee?.extensionNumber != null) {
           currentExtension.value = Employee.selectedEmployee!.extensionNumber.toString();
         }
->>>>>>> 70b5fb00976bf801c53c1a7d4628bee4ba04c30e
         update();
 
         fetchCompanyConfiguration(

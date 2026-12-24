@@ -4,13 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
-
 import '../component/alert_close_button.dart';
 import '../component/color.dart';
 import '../component/customButton.dart';
 import '../component/textStyle.dart';
 import '../controller/fob_controller.dart';
-import 'delete_permission_alert.dart';
 
 class CancelBookingRequest extends StatefulWidget {
   final dynamic bookingItem;
@@ -136,7 +134,7 @@ class _CancelBookingRequestState extends State<CancelBookingRequest> {
                             ),
                             child: Text(
                               reason,
-                              style: TextStyle(
+                              style: outFitRegular(
                                 color: isActive ? Colors.white : DynamicColors.primaryClr,
                                 // color: DynamicColors.primaryClr,
                                 fontWeight: FontWeight.w600,
@@ -248,8 +246,11 @@ class _CancelBookingRequestState extends State<CancelBookingRequest> {
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                     ),
                                     onPressed: () {
-                                      Get.back();
-                                      controller.postCancelBooking(widget.bookingId);
+                                     Get.back();
+                                      controller.cancelBookingWithReason(
+                                        widget.bookingId,
+                                        reasonController.text.trim(),
+                                      );
                                     },
                                     child: const Text("YES"),
                                   ),
@@ -257,8 +258,7 @@ class _CancelBookingRequestState extends State<CancelBookingRequest> {
                               ),
                             );
                           },
-                          icon: const Icon(
-                              Icons.delete_forever, size: 16),
+                          icon: const Icon(Icons.delete_forever, size: 16),
                           label: Text(
                             "CONFIRM CANCELLATION",
                             style: mozillaTextSemiBoldText(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
