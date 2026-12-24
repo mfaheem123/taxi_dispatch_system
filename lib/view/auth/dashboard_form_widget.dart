@@ -992,8 +992,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                       controller
                                               .dashboardAllData!.paymentTypes ??
                                           const [],
-                                      (v) => setState(() => controller
-                                          .selectPaymentTypeValue = v),
+                                      (v) => setState(() =>
+                                          controller.onPaymentTypeChanged(v)),
                                       _isReturnJourney ? 37 : 25,
                                       itemLabel: (p) => p.name!,
                                       allowUnselect: false),

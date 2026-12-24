@@ -122,6 +122,7 @@ class _AppBookingState extends State<AppBooking> {
                           controller.apppickupDate.text = v;
                           controller.appBookingonSearch();
                         }),
+
                     TableColumnConfig(
                         title: "CUSTOMER",
                         sizeType: ColumnSizeType.medium,
@@ -129,6 +130,7 @@ class _AppBookingState extends State<AppBooking> {
                           controller.appname.text = v;
                           controller.appBookingonSearch();
                         }),
+
                     TableColumnConfig(
                         title: "PICKUP",
                         sizeType: ColumnSizeType.large,
@@ -192,7 +194,7 @@ class _AppBookingState extends State<AppBooking> {
                         onChanged: (v) {
                           controller.appbookingStatus.text = v;
                           controller.appBookingonSearch();
-                        }),
+                        }), 
                     TableColumnConfig(
                         title: "J/T",
                         sizeType: ColumnSizeType.small,

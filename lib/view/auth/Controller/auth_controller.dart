@@ -12,6 +12,7 @@ import 'package:get_storage/get_storage.dart';
 import '../../../alert/cli_extention_alert.dart';
 import '../../../alert/driver_login_alert.dart';
 import '../../administration/model/user_model.dart';
+import '../../setting/model/company_configuration_model.dart';
 
 import '../reminder_payment_alert.dart';
 
@@ -21,14 +22,71 @@ class AuthController extends GetxController {
   bool isExpiryAlertShown = false; // Add this line
   final sp = GetStorage();
   RxString currentExtension = "".obs;
+  CompanyConfiguration? companyConfiguration;
+
+  static CompanyConfiguration? get activeCompanyConfiguration {
+    if (Get.isRegistered<AuthController>()) {
+      final auth = Get.find<AuthController>();
+      if (auth.companyConfiguration != null) return auth.companyConfiguration;
+    }
+    final stored = GetStorage().read('company_configuration');
+    if (stored is Map<String, dynamic>) {
+      return CompanyConfiguration.fromJson(stored);
+    }
+    if (stored is Map) {
+      return CompanyConfiguration.fromJson(Map<String, dynamic>.from(stored));
+    }
+    return null;
+  }
+
+  Future<void> fetchCompanyConfiguration({dynamic subsidiaryId}) async {
+    final dynamic resolvedSubId = subsidiaryId ??
+        Employee.selectedEmployee?.subsidiaryId ??
+        sp.read('userData')?['subsidiary_id'];
+    if (resolvedSubId == null) return;
+
+    try {
+      final response = await Api().get(
+        "company-configuration/subsidiary_id/$resolvedSubId",
+      );
+      if (response != null &&
+          response.statusCode == 200 &&
+          response.data != null) {
+        final dynamic raw = response.data is String
+            ? jsonDecode(response.data as String)
+            : response.data;
+        final Map<String, dynamic>? jsonMap = raw is Map<String, dynamic>
+            ? raw
+            : (raw is Map ? Map<String, dynamic>.from(raw) : null);
+        if (jsonMap != null) {
+          final model = CompanyConfigurationModel.fromJson(jsonMap);
+          if (model.companyConfiguration != null) {
+            companyConfiguration = model.companyConfiguration;
+            sp.write(
+              'company_configuration',
+              companyConfiguration!.toJson(),
+            );
+            update();
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("Error fetching company configuration: $e");
+    }
+  }
+
   checkUserStatus() async {
     String? token = sp.read('token');
     if (token != null) {
       var storedUser = sp.read('userData');
       if (storedUser != null) {
         Employee.selectedEmployee = Employee.fromJson(storedUser);
+        companyConfiguration ??= activeCompanyConfiguration;
         update();
 
+        fetchCompanyConfiguration(
+          subsidiaryId: Employee.selectedEmployee?.subsidiaryId,
+        );
         SubscriptionSocketService.initSocket();
       }
     }
@@ -82,6 +140,10 @@ class AuthController extends GetxController {
 
         await getRole(id: employeeData['role_id']);
         Employee.selectedEmployee = Employee.fromJson(employeeData);
+        await fetchCompanyConfiguration(
+          subsidiaryId: employeeData['subsidiary_id'] ??
+              Employee.selectedEmployee?.subsidiaryId,
+        );
 
         // The dashboard's controller lives only while someone is signed in.
         DashboardController.register();
@@ -203,6 +265,8 @@ class AuthController extends GetxController {
       sp.remove('token');
       sp.remove('userData');
       sp.remove('company_id');
+      sp.remove('company_configuration');
+      companyConfiguration = null;
       Employee.selectedEmployee = null;
       currentExtension.value = "---";
       isExpiryAlertShown = false;

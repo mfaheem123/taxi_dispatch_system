@@ -26,6 +26,8 @@ import '../../cli_new_designing.dart';
 import '../../locations_view/Model/location_types_zoneModel.dart';
 import '../../locations_view/controller/locations_controller.dart';
 import '../../setting/company_configuration_view/alert_createbooking.dart';
+import '../../setting/model/company_configuration_model.dart';
+import '../../auth/Controller/auth_controller.dart';
 import '../models/account_darshboard_model.dart';
 import '../models/all_addresses_model.dart';
 import 'package:dashboard_new1/view/customer/model/restricDriver.dart';
@@ -2349,6 +2351,10 @@ class DashboardController extends GetxController {
     // returnFareValue = fareValue['return_fare']?.toString() ?? "0";
     // slugControllerReturn.text = fareValue['return_fare']?.toString() ?? "0";
 
+    // Route fare comes back without creditCardCharges; re-apply if CREDIT is active.
+    _appliedCreditCardCharge = 0.0;
+    applyCreditCardCharges();
+
     debugPrint("Fare -> total: ${fixedFare.value}, fare: ${slugController.text}, return: $returnFareValue");
 
     if (polylinePointsCoordinate.isNotEmpty) {
@@ -3123,11 +3129,92 @@ class DashboardController extends GetxController {
   }
 
 
+  double _appliedCreditCardCharge = 0.0;
+  String? _lastAutoCreditCardText;
+
+  bool get isCreditCardPaymentSelected =>
+      selectPaymentTypeValue?.name?.toUpperCase().contains('CREDIT') == true;
+
+  CompanyConfiguration? get _activeCompanyConfig =>
+      AuthController.activeCompanyConfiguration;
+
+  /// Computes the credit card surcharge from company configuration:
+  /// percentage of [baseTotal] when `amount_type` is `PERCENTAGE`, or direct
+  /// amount when `AMOUNT`.
+  double? computeCreditCardChargeFromConfig(double baseTotal) {
+    final config = _activeCompanyConfig;
+    if (config == null) return null;
+    final double? rawCharge =
+        double.tryParse((config.creditCardCharges ?? '').trim());
+    if (rawCharge == null || rawCharge < 0) return null;
+
+    final String type = (config.amountType ?? '').trim().toUpperCase();
+    if (type == 'PERCENTAGE') {
+      return double.parse(((baseTotal * rawCharge) / 100).toStringAsFixed(2));
+    }
+    return double.parse(rawCharge.toStringAsFixed(2));
+  }
+
+  /// Applies (when Credit Card is selected) or removes (when switched away)
+  /// the configured credit card surcharge on both `fixedFare` and
+  /// `creditCardChargesController` (Extra Fares -> CREDIT CARD).
+  void applyCreditCardCharges() {
+    final double currentTotal = double.tryParse(fixedFare.value.trim()) ?? 0.0;
+    double baseTotal = currentTotal - _appliedCreditCardCharge;
+    if (baseTotal < 0) baseTotal = 0.0;
+
+    if (baseTotal == 0.0 && _appliedCreditCardCharge == 0.0) {
+      final double slugVal = double.tryParse(slugController.text.trim()) ?? 0.0;
+      if (slugVal > 0) baseTotal = slugVal;
+    }
+
+    if (isCreditCardPaymentSelected) {
+      final double? charge = computeCreditCardChargeFromConfig(baseTotal);
+      if (charge == null) return;
+
+      final String formattedCharge = charge.toStringAsFixed(2);
+      creditCardChargesController.text = formattedCharge;
+      _lastAutoCreditCardText = formattedCharge;
+      _appliedCreditCardCharge = charge;
+      fixedFare.value = (baseTotal + charge).toStringAsFixed(2);
+    } else {
+      final bool wasAuto = _appliedCreditCardCharge != 0.0 ||
+          (_lastAutoCreditCardText != null &&
+              creditCardChargesController.text.trim() ==
+                  _lastAutoCreditCardText);
+      if (wasAuto) {
+        fixedFare.value = baseTotal.toStringAsFixed(2);
+        creditCardChargesController.clear();
+      }
+      _appliedCreditCardCharge = 0.0;
+      _lastAutoCreditCardText = null;
+    }
+  }
+
+  /// Updates the selected payment type and syncs credit card surcharge.
+  void onPaymentTypeChanged(PaymentTypeObject? value) {
+    selectPaymentTypeValue = value;
+    applyCreditCardCharges();
+    update();
+  }
+
   /// >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> get Fare API
   getFaresCalculation({bool extraFare = false}) async {
+    final String currentCcText = creditCardChargesController.text.trim();
+    final bool clearedInExtraFares = extraFare &&
+        currentCcText.isEmpty &&
+        _lastAutoCreditCardText != null;
+    final bool hasManualCc =
+        currentCcText.isNotEmpty && currentCcText != _lastAutoCreditCardText;
+    final bool shouldAutoApplyCc = isCreditCardPaymentSelected &&
+        !clearedInExtraFares &&
+        !hasManualCc &&
+        _activeCompanyConfig?.creditCardCharges != null;
 
-
-
+    if (clearedInExtraFares) {
+      _appliedCreditCardCharge = 0.0;
+      _lastAutoCreditCardText = null;
+    }
 
     final storedTemFare = await getFares(
       // day: ,
@@ -3168,7 +3255,7 @@ class DashboardController extends GetxController {
       extraDropCharges: extraDropChargesController.text.isEmpty
           ? null
           : extraDropChargesController.text,
-      creditCardCharges: creditCardChargesController.text.isEmpty
+      creditCardCharges: shouldAutoApplyCc || creditCardChargesController.text.isEmpty
           ? null
           : creditCardChargesController.text,
       companyPrice: companyPriceController.text.isEmpty
@@ -3219,6 +3306,14 @@ class DashboardController extends GetxController {
     slugControllerReturn.text = returnFare;
     if(extraFare == false){
       slugController.text = oneWayFare;
+    }
+    if (shouldAutoApplyCc) {
+      _appliedCreditCardCharge = 0.0;
+      applyCreditCardCharges();
+    } else {
+      _lastAutoCreditCardText = null;
+      _appliedCreditCardCharge =
+          double.tryParse(creditCardChargesController.text.trim()) ?? 0.0;
     }
     print("Fixed fare Value-- ${fixedFare.value}");
     print("returnFareValue-- ${returnFareValue}");
@@ -4112,6 +4207,8 @@ class DashboardController extends GetxController {
     totalTimeDuration.value = "0";
     fixedFare.value = "0";
     returnFareValue = "0";
+    _appliedCreditCardCharge = 0.0;
+    _lastAutoCreditCardText = null;
 
     // ---- FL (Flight) row hide ----
     isAirportResponse.value = false;
@@ -4368,6 +4465,8 @@ class DashboardController extends GetxController {
       if (jobDataaa!.booking[0].creditCardCharges != null) {
         creditCardChargesController.text = jobDataaa!.booking[0].creditCardCharges.toString();
       }
+      _appliedCreditCardCharge = 0.0;
+      _lastAutoCreditCardText = null;
       if (jobDataaa!.booking[0].companyPrice != null) {
         companyPriceController.text = jobDataaa!.booking[0].companyPrice.toString();
       }
