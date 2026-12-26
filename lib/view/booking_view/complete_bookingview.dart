@@ -1,29 +1,18 @@
-import 'dart:convert';
-
-import 'package:dashboard_new1/alert/allocate_driver_alert.dart';
 import 'package:dashboard_new1/component/customButton.dart';
 import 'package:dashboard_new1/component/networks/api.dart';
-import 'package:dashboard_new1/component/text_field.dart';
 import 'package:dashboard_new1/view/booking_view/reusable_widget.dart';
 import 'package:dashboard_new1/view/page_scroller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-
 import '../../alert/delete_permission_alert.dart';
 import '../../utils/open_edit_booking_tab.dart';
-import '../../alert/driver_login_alert.dart';
-import '../../alert/restrict_drivers_alert.dart';
 import '../../component/color.dart';
-import '../../component/datatable_widget.dart';
 import '../../component/pagination.dart';
 import '../../component/responsive_datatable_widget.dart';
 import '../../component/textStyle.dart';
 import '../../component/text_widget.dart';
 import '../dashboard_view/Controller/dashboard_controller.dart';
-import '../dashboard_view/booking_table.dart';
-import '../dashboard_view/widgets/time_picker_widget.dart';
-import '../dashboard_view/widgets/user_info_widget.dart';
 import 'controller.dart';
 
 class CompleteBookingsScreen extends StatefulWidget {
@@ -387,7 +376,13 @@ class _CompleteBookingsScreenState extends State<CompleteBookingsScreen> {
                           ? item.notes!.first.note ?? ''
                           : '';
 
-                      return [
+                      return wrapBookingRowCells(
+                          context: context,
+                          item: item,
+                          widths: widths,
+                          tabIndex: 2,
+                          onRefresh: controller.getcompletedBookingData,
+                          cells: [
                         (item.bookingSource ?? '').toUpperCase(),
                         item.referenceNumber ?? '',
                         formattedDateTime,
@@ -464,7 +459,7 @@ class _CompleteBookingsScreenState extends State<CompleteBookingsScreen> {
                             ),
                           ),
                         ),
-                      ];
+                      ]);
                     },
                   ),
                   PaginationWidget(

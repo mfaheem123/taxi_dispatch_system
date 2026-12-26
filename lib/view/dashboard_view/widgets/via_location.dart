@@ -93,7 +93,7 @@ class _ViaLocationState extends State<ViaLocation> {
         );
         _controller.viaPoints.add(ViaPoint(
           withReturnWay: currentTypeName,
-          address: _controller.selectedModel!.name!,
+          address: "${_controller.selectedModel!.name?? ''} ${_controller.selectedModel!.postcode ?? ''}".trim().toUpperCase(),
           lat: _controller.selectedModel!.lat!,
           lng: _controller.selectedModel!.lon!,
         ));
