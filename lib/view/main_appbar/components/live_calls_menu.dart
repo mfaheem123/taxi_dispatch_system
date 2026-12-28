@@ -258,7 +258,7 @@ class _LiveCallsMenuState extends State<LiveCallsMenu> {
                 ),
                 GetBuilder<AuthController>(
                   builder: (_) => Text(
-                    // Employee.selectedEmployee?.extensionsDisplay ??
+                    Employee.selectedEmployee?.extensionsDisplay ??
                         "---",
                     style: mozillaTextRegularText(
                         color: const Color(0xff424899),
