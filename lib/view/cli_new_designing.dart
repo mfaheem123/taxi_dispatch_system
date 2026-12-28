@@ -181,6 +181,7 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildHeader(isCompact: isCompact),
+                          _buildSessionsBar(),
                           const Divider(height: 1, thickness: 1, color: border),
                           topControls,
                           SizedBox(
@@ -197,6 +198,7 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                   return Column(
                     children: [
                       _buildHeader(isCompact: isCompact),
+                      _buildSessionsBar(),
                       const Divider(height: 1, thickness: 1, color: border),
                       topControls,
                       Expanded(child: _buildTable(isCompact: isCompact)),
@@ -211,6 +213,92 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
         ),
       ),
     );
+  }
+
+  Widget _buildSessionsBar() {
+    return Obx(() {
+      final sessions = controller.cliSessions;
+      if (sessions.isEmpty) return const SizedBox.shrink();
+      final active = controller.activeSession.value;
+
+      return Container(
+        color: const Color(0xFFF1F5F9),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: sessions.map((session) {
+              final isSelected = active?.sessionKey == session.sessionKey;
+              final isEnded = session.callEnded;
+              return Container(
+                margin: const EdgeInsets.only(right: 8),
+                child: InkWell(
+                  onTap: () => controller.switchSession(session),
+                  borderRadius: BorderRadius.circular(6),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isSelected ? DynamicColors.primaryClr : Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: isSelected
+                            ? DynamicColors.primaryClr
+                            : (isEnded ? const Color(0xFFCBD5E1) : const Color(0xFF94A3B8)),
+                        width: isSelected ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isEnded ? Icons.call_end : Icons.call,
+                          size: 14,
+                          color: isSelected
+                              ? Colors.white
+                              : (isEnded ? const Color(0xFFEF4444) : const Color(0xFF22C55E)),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${session.callerId} (${session.sessionKey})',
+                          style: outFitRegular(
+                            fontSize: 12,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                            color: isSelected
+                                ? Colors.white
+                                : (isEnded ? const Color(0xFF64748B) : const Color(0xFF1E293B)),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? (isEnded ? Colors.red.shade400 : Colors.green.shade400)
+                                : (isEnded ? const Color(0xFFFEE2E2) : const Color(0xFFDCFCE7)),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            isEnded ? 'ENDED' : 'ACTIVE',
+                            style: outFitRegular(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isEnded ? const Color(0xFF991B1B) : const Color(0xFF166534)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      );
+    });
   }
 
   // ───────────────────────── Header ─────────────────────────
@@ -248,16 +336,29 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
             );
           }),
           const Spacer(),
-          const Icon(Icons.phone_in_talk, color: Color(0xFF4ADE80), size: 22),
-          const SizedBox(width: 8),
-          Text(
-            'INCOMING / ACTIVE CALL',
-            style: outFitRegular(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          Obx(() {
+            final active = controller.activeSession.value;
+            final isEnded = active?.callEnded ?? false;
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  isEnded ? Icons.call_end : Icons.phone_in_talk,
+                  color: isEnded ? const Color(0xFFEF4444) : const Color(0xFF4ADE80),
+                  size: 22,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  isEnded ? 'CALL ENDED / IDLE' : 'INCOMING / ACTIVE CALL',
+                  style: outFitRegular(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            );
+          }),
           const SizedBox(width: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -298,12 +399,6 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
         ],
       ),
     );
-  }
-
-  Widget _headerIconButton(IconData icon, String tooltip, VoidCallback onTap,
-      {Color iconColor = const Color(0xFF1E293B)}) {
-    // Legacy method, now replaced by _HeaderButton widget in _buildHeader
-    return _HeaderButton(icon: icon, tooltip: tooltip, onTap: onTap, iconColor: iconColor);
   }
 
   // ───────────────────── Pickup / Dropoff ─────────────────────

@@ -124,6 +124,7 @@ class AuthController extends GetxController {
               .toList()
           : <EmployeeExtensionItem>[];
 
+      final previousExtensions = emp.extensionNumbers.join(',');
       emp.employeeExtensions = parsedList;
 
       if (parsedList.isNotEmpty) {
@@ -145,6 +146,12 @@ class AuthController extends GetxController {
 
       sp.write('userData', emp.toJson());
       update();
+
+      final updatedExtensions = emp.extensionNumbers.join(',');
+      if (updatedExtensions != previousExtensions &&
+          Get.isRegistered<DashboardController>()) {
+        Get.find<DashboardController>().connectToCli(sendCompanyId: true);
+      }
     } catch (e) {
       debugPrint("refreshEmployeeExtensions error: $e");
     }

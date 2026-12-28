@@ -23,6 +23,7 @@ import '../../../component/networks/Url.dart';
 import '../../../component/time_duration_method.dart';
 import '../../../tabbarview.dart';
 import '../../cli_new_designing.dart';
+import '../../controller/cli_controller.dart';
 import '../../locations_view/Model/location_types_zoneModel.dart';
 import '../../locations_view/controller/locations_controller.dart';
 import '../../setting/company_configuration_view/alert_createbooking.dart';
@@ -207,10 +208,13 @@ class DashboardController extends GetxController {
   /// already reconnected cannot stack a second listener on top of the new one.
   int _socketGeneration = 0;
 
-  /// Pending driver-login reconnect, so [disposeSockets] can cancel one that
+  /// Pending socket reconnect timers, so [disposeSockets] can cancel one that
   /// is waiting rather than let it fire into a session that has ended.
+  Timer? _cliRetry;
   Timer? _driverLoginRetry;
   Timer? _busyDriverRetry;
+  int _cliReconnectAttempts = 0;
+  DateTime? _cliConnectedAt;
 
   /// How long to wait before retrying the driver-login socket.
   static const Duration _reconnectDelay = Duration(seconds: 5);
@@ -580,53 +584,185 @@ class DashboardController extends GetxController {
   WebSocketChannel? _driverLoginChannel;
   WebSocketChannel? _busyDriverChannel;
 
+  /// Session key of the call handed off to the dashboard form.
+  String? dashboardSessionKey;
+
   /// True while the CLI call dialog is on screen, so a second CLI_OPEN does
   /// not stack another dialog over it.
   bool _cliDialogOpen = false;
 
+  Duration _nextCliReconnectDelay() {
+    switch (_cliReconnectAttempts) {
+      case 0:
+      case 1:
+        return const Duration(milliseconds: 500);
+      case 2:
+        return const Duration(seconds: 1);
+      case 3:
+        return const Duration(seconds: 2);
+      default:
+        return const Duration(seconds: 3);
+    }
+  }
+
+  void _scheduleCliReconnect(
+    WebSocketChannel? channel,
+    int generation, {
+    required bool sendCompanyId,
+  }) {
+    if (channel != null) {
+      _openSockets.remove(channel);
+      if (!identical(_cliChannel, channel)) return;
+    }
+    if (_socketsDisposed || generation != _socketGeneration) return;
+    if (_cliRetry?.isActive == true) return;
+
+    if (_cliConnectedAt != null &&
+        DateTime.now().difference(_cliConnectedAt!) >=
+            const Duration(seconds: 5)) {
+      _cliReconnectAttempts = 0;
+    }
+    _cliConnectedAt = null;
+    _cliReconnectAttempts++;
+
+    final delay = _nextCliReconnectDelay();
+    print(
+      "CLI socket reconnecting in ${delay.inMilliseconds}ms "
+      "(attempt $_cliReconnectAttempts)...",
+    );
+    _cliRetry = Timer(delay, () {
+      _cliRetry = null;
+      if (_socketsDisposed || generation != _socketGeneration) return;
+      connectToCli(sendCompanyId: sendCompanyId);
+    });
+  }
+
   // 1. Connect To CLI
-  void connectToCli(String extension, {bool sendCompanyId = false}) {
-    final String path = "/cli?extension=$extension";
-    final url = Uri.parse(_buildSocketUrl(path, sendCompanyId: sendCompanyId));
+  void connectToCli({
+    String? extensions,
+    dynamic userId,
+    bool sendCompanyId = false,
+  }) {
+    if (_socketsDisposed) return;
+
+    _cliRetry?.cancel();
+    _cliRetry = null;
 
     final previous = _cliChannel;
+    _cliChannel = null;
+    _cliConnectedAt = null;
     if (previous != null) {
       _openSockets.remove(previous);
       _closeQuietly(previous.sink);
     }
 
+    final emp = Employee.selectedEmployee;
+    final List<String> resolvedExtensions =
+        (extensions != null && extensions.trim().isNotEmpty)
+            ? extensions
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toSet()
+                .toList()
+            : (emp?.extensionNumbers ?? const <String>[]);
+    final String extensionsParam = resolvedExtensions.join(',');
+    final String? resolvedUserId = (userId ?? emp?.id)?.toString();
+
+    final List<String> queryParams = [];
+    if (sendCompanyId) {
+      queryParams.add("company_id=$_companyId");
+    }
+    if (extensionsParam.isNotEmpty) {
+      queryParams.add("extensions=$extensionsParam");
+    }
+    if (resolvedUserId != null && resolvedUserId.isNotEmpty) {
+      queryParams.add("user_id=$resolvedUserId");
+    }
+    final String path =
+        queryParams.isEmpty ? "/cli" : "/cli?${queryParams.join('&')}";
+    final url = Uri.parse("$socketUrl$path");
+    final generation = _socketGeneration;
+
     try {
+      print("Connecting to CLI socket: $url");
       final channel = WebSocketChannel.connect(url);
       _cliChannel = channel;
       _channel = channel;
-      _trackSocket(channel, "CLI", url);
+      _openSockets.add(channel);
+
+      channel.ready.then(
+        (_) {
+          if (!identical(_cliChannel, channel)) return;
+          _cliConnectedAt = DateTime.now();
+          print("CLI socket connected - url: $url");
+        },
+        onError: (Object error) {
+          print("CLI socket connect failed - url: $url - error: $error");
+          _scheduleCliReconnect(
+            channel,
+            generation,
+            sendCompanyId: sendCompanyId,
+          );
+        },
+      );
 
       channel.stream.listen(
-            (message) {
-          final data = jsonDecode(message);
+        (message) {
+          try {
+            final data = jsonDecode(message);
+            final String? event = data['event']?.toString();
+            final Map<String, dynamic>? eventData =
+                data['data'] is Map ? Map<String, dynamic>.from(data['data']) : null;
 
-          if (data['event'] == "CLI_OPEN") {
-            print(data['data']);
-            print(data['data']['callerId']);
-            if (_cliDialogOpen) return;
-            _cliDialogOpen = true;
-            showCliNewDesigningAlert('${data['data']['callerId']}')
-                .whenComplete(() => _cliDialogOpen = false)
-                .then((value) {
-              connectToCli("200", sendCompanyId: sendCompanyId);
-            });
-            // Get.to(() => ResponsivePassengerScreen(
-            //   extensionNumber: data['data']['callerId'],
-            // ))?.then((value) {
-            //   connectToCli("200", sendCompanyId: sendCompanyId);
-            // });
+            if (event == "CLI_OPEN" && eventData != null) {
+              final cliController = Get.isRegistered<CliController>()
+                  ? Get.find<CliController>()
+                  : Get.put(CliController());
+
+              cliController.handleCliOpen(eventData);
+
+              if (!_cliDialogOpen) {
+                _cliDialogOpen = true;
+                final callerId =
+                    (eventData['callerId'] ?? eventData['extension'] ?? '').toString();
+                showCliNewDesigningAlert(callerId).whenComplete(() {
+                  _cliDialogOpen = false;
+                });
+              }
+            } else if (event == "CLI_CALL_ENDED" && eventData != null) {
+              if (Get.isRegistered<CliController>()) {
+                Get.find<CliController>().handleCliCallEnded(eventData);
+              }
+            }
+          } catch (e) {
+            print("CLI socket message parse error: $e");
           }
         },
-        onError: (error) => print("CLI socket error - url: $url - $error"),
-        onDone: () => print("CLI socket closed - url: $url"),
+        onError: (error) {
+          print("CLI socket error - url: $url - $error");
+          _scheduleCliReconnect(
+            channel,
+            generation,
+            sendCompanyId: sendCompanyId,
+          );
+        },
+        onDone: () {
+          print("CLI socket closed - url: $url");
+          _scheduleCliReconnect(
+            channel,
+            generation,
+            sendCompanyId: sendCompanyId,
+          );
+        },
       );
     } catch (e) {
-      print("Error: $e");
+      print("CLI socket connect error - url: $url - $e");
+      _scheduleCliReconnect(
+        null,
+        generation,
+        sendCompanyId: sendCompanyId,
+      );
     }
   }
 
@@ -1299,10 +1435,10 @@ class DashboardController extends GetxController {
     await disposeSockets();
     _socketsDisposed = false;
 
-    Future.delayed(Duration(seconds: 1), () {
-      String myExtension = Employee.selectedEmployee?.extensionNumber ?? "200";
-      print("Connecting to CLI with Extension: $myExtension");
-      connectToCli(myExtension, sendCompanyId: true);
+    final cliGeneration = _socketGeneration;
+    Future.delayed(const Duration(seconds: 1), () {
+      if (_socketsDisposed || cliGeneration != _socketGeneration) return;
+      connectToCli(sendCompanyId: true);
     });
     connectToDriverLogin(sendCompanyId: true);
     connectToBusyDriver(sendCompanyId: true);
@@ -3970,6 +4106,12 @@ class DashboardController extends GetxController {
     // branch, so reading statusCode straight off it threw instead of failing
     // the save.
     if (response != null && response.statusCode == 200) {
+      if (dashboardSessionKey != null && dashboardSessionKey!.isNotEmpty) {
+        if (Get.isRegistered<CliController>()) {
+          Get.find<CliController>().removeSession(dashboardSessionKey!);
+        }
+        dashboardSessionKey = null;
+      }
       refreshPostAllFields();
       print(response.data);
       return true;
@@ -5087,6 +5229,10 @@ class DashboardController extends GetxController {
     // sink.close(), and the reconnect in connectToDriverLogin reads these.
     _socketsDisposed = true;
     _socketGeneration++;
+    _cliRetry?.cancel();
+    _cliRetry = null;
+    _cliReconnectAttempts = 0;
+    _cliConnectedAt = null;
     _driverLoginRetry?.cancel();
     _driverLoginRetry = null;
     _busyDriverRetry?.cancel();

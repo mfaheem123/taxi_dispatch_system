@@ -139,7 +139,6 @@ import 'dart:async';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -149,7 +148,86 @@ import '../dashboard_view/Controller/dashboard_controller.dart';
 import '../dashboard_view/models/dashboard_model.dart';
 import '../dashboard_view/models/dashboard_table_model.dart';
 
+class CliCallSession {
+  final String sessionKey;
+  final String callId;
+  final String callerId;
+  final String extension;
+  final String dialledNumber;
+  String status;
+  bool callEnded;
+
+  // Form input fields per session
+  String pickupText;
+  String dropoffText;
+  LatLng? pickupPoints;
+  LatLng? dropoffPoints;
+  String? passengerName;
+  String? passengerEmail;
+  String? passengerMobile;
+  String? passengerTelephone;
+  BookingObjectData? selectedBooking;
+  String? selectedBookingId;
+  bool isSwapped;
+  int selectedTab;
+  int? selectedDriverId;
+  int? selectedVehicleId;
+
+  // Customer & Bookings state
+  CliCustomerModel? cliCustomerModel;
+  String customerName;
+  String customerMobile;
+  List<BookingObjectData> currentBookings;
+  List<BookingObjectData> pastBookings;
+  List<BookingObjectData> quotedBookings;
+  int totalStats;
+  int currentStats;
+  int completedStats;
+  int cancelledStats;
+  int quotedStats;
+
+  CliCallSession({
+    required this.sessionKey,
+    required this.callId,
+    required this.callerId,
+    required this.extension,
+    required this.dialledNumber,
+    this.status = "In use",
+    this.callEnded = false,
+    this.pickupText = "",
+    this.dropoffText = "",
+    this.pickupPoints,
+    this.dropoffPoints,
+    this.passengerName,
+    this.passengerEmail,
+    this.passengerMobile,
+    this.passengerTelephone,
+    this.selectedBooking,
+    this.selectedBookingId,
+    this.isSwapped = false,
+    this.selectedTab = 0,
+    this.selectedDriverId,
+    this.selectedVehicleId,
+    this.cliCustomerModel,
+    this.customerName = "UNKNOWN",
+    this.customerMobile = "",
+    List<BookingObjectData>? currentBookings,
+    List<BookingObjectData>? pastBookings,
+    List<BookingObjectData>? quotedBookings,
+    this.totalStats = 0,
+    this.currentStats = 0,
+    this.completedStats = 0,
+    this.cancelledStats = 0,
+    this.quotedStats = 0,
+  })  : currentBookings = currentBookings ?? [],
+        pastBookings = pastBookings ?? [],
+        quotedBookings = quotedBookings ?? [];
+}
+
 class CliController extends GetxController {
+  RxList<CliCallSession> cliSessions = <CliCallSession>[].obs;
+  Rxn<CliCallSession> activeSession = Rxn<CliCallSession>();
+
   CliCustomerModel? cliCustomerModel;
   WebSocketChannel? channel;
   RxBool isConnected = false.obs;
@@ -203,7 +281,7 @@ class CliController extends GetxController {
     print(formData);
 
     var response = await Api().post(formData, 'bookings/cli', auth: true, sendCompanyId: true);
-    if (response != null && response.statusCode == 200) {
+    if (response.statusCode == 200) {
       // Clear the dashboard form first, then close the CLI dialog.
       await _dashboard.refreshPostAllFields();
       Get.back();
@@ -367,26 +445,270 @@ class CliController extends GetxController {
   }
 
 
+  // ================= CLI SESSION METHODS =================
+
+  void handleCliOpen(Map<String, dynamic> data) {
+    final String extensionStr = (data['extension'] ?? '').toString();
+    final String callIdStr = (data['callId'] ?? '').toString();
+    final String sessionKey = (data['sessionKey'] ??
+            (extensionStr.isNotEmpty && callIdStr.isNotEmpty ? '$extensionStr:$callIdStr' : data['callerId'] ?? ''))
+        .toString();
+    final String callerId = (data['callerId'] ?? extensionStr).toString();
+    final String dialledNumber = (data['dialledNumber'] ?? '').toString();
+    final String status = (data['status'] ?? 'In use').toString();
+
+    CliCallSession? existing;
+    for (var s in cliSessions) {
+      if (s.sessionKey == sessionKey) {
+        existing = s;
+        break;
+      }
+    }
+
+    if (existing != null) {
+      existing.status = status;
+      existing.callEnded = false;
+      switchSession(existing);
+    } else {
+      final newSession = CliCallSession(
+        sessionKey: sessionKey,
+        callId: callIdStr,
+        callerId: callerId,
+        extension: extensionStr,
+        dialledNumber: dialledNumber,
+        status: status,
+        callEnded: false,
+        customerMobile: callerId,
+      );
+      cliSessions.add(newSession);
+      switchSession(newSession);
+      _loadCustomerForSession(newSession);
+    }
+  }
+
+  void handleCliCallEnded(Map<String, dynamic> data) {
+    final String extensionStr = (data['extension'] ?? '').toString();
+    final String callIdStr = (data['callId'] ?? '').toString();
+    final String sessionKey = (data['sessionKey'] ??
+            (extensionStr.isNotEmpty && callIdStr.isNotEmpty ? '$extensionStr:$callIdStr' : ''))
+        .toString();
+    final String status = (data['status'] ?? 'Idle').toString();
+
+    for (var s in cliSessions) {
+      if (s.sessionKey == sessionKey) {
+        s.callEnded = true;
+        s.status = status;
+        break;
+      }
+    }
+    cliSessions.refresh();
+    if (activeSession.value?.sessionKey == sessionKey) {
+      activeSession.refresh();
+    }
+    update();
+  }
+
+  void switchSession(CliCallSession targetSession) {
+    _saveStateToActiveSession();
+    _loadStateFromSession(targetSession);
+  }
+
+  void _saveStateToActiveSession() {
+    final current = activeSession.value;
+    if (current != null) {
+      current.pickupText = pickupController.text;
+      current.dropoffText = dropoffController.text;
+      current.pickupPoints = pickupPoints;
+      current.dropoffPoints = dropoffPoints;
+      current.passengerName = passengerName;
+      current.passengerEmail = passengerEmail;
+      current.passengerMobile = passengerMobile;
+      current.passengerTelephone = passengerTelephone;
+      current.selectedBooking = selectedBooking;
+      current.selectedBookingId = selectedBookingId;
+      current.isSwapped = isSwapped;
+      current.selectedTab = selectedTab;
+      current.selectedDriverId = selectedDriverId;
+      current.selectedVehicleId = selectedVehicleId;
+
+      current.cliCustomerModel = cliCustomerModel;
+      current.customerName = customerName.value;
+      current.customerMobile = customerMobile.value;
+      current.currentBookings = List.from(currentBookings);
+      current.pastBookings = List.from(pastBookings);
+      current.quotedBookings = List.from(quotedBookings);
+      current.totalStats = totalStats.value;
+      current.currentStats = currentStats.value;
+      current.completedStats = completedStats.value;
+      current.cancelledStats = cancelledStats.value;
+      current.quotedStats = quotedStats.value;
+    }
+  }
+
+  void _loadStateFromSession(CliCallSession targetSession) {
+    activeSession.value = targetSession;
+    extensionNumber = targetSession.callerId;
+
+    pickupController.text = targetSession.pickupText;
+    dropoffController.text = targetSession.dropoffText;
+    pickupPoints = targetSession.pickupPoints;
+    dropoffPoints = targetSession.dropoffPoints;
+    passengerName = targetSession.passengerName;
+    passengerEmail = targetSession.passengerEmail;
+    passengerMobile = targetSession.passengerMobile;
+    passengerTelephone = targetSession.passengerTelephone;
+    selectedBooking = targetSession.selectedBooking;
+    selectedBookingId = targetSession.selectedBookingId;
+    isSwapped = targetSession.isSwapped;
+    selectedTab = targetSession.selectedTab;
+    selectedDriverId = targetSession.selectedDriverId;
+    selectedVehicleId = targetSession.selectedVehicleId;
+
+    cliCustomerModel = targetSession.cliCustomerModel;
+    customerName.value = targetSession.customerName;
+    customerMobile.value = targetSession.customerMobile.isNotEmpty
+        ? targetSession.customerMobile
+        : targetSession.callerId;
+
+    currentBookings.assignAll(targetSession.currentBookings);
+    pastBookings.assignAll(targetSession.pastBookings);
+    quotedBookings.assignAll(targetSession.quotedBookings);
+    totalStats.value = targetSession.totalStats;
+    currentStats.value = targetSession.currentStats;
+    completedStats.value = targetSession.completedStats;
+    cancelledStats.value = targetSession.cancelledStats;
+    quotedStats.value = targetSession.quotedStats;
+
+    _dashboard.cliJobHit = false;
+    if (_dashboard.dashboardAllData == null) {
+      _dashboard.dashboardData().then((_) {
+        _setDefaultVehicle();
+        update();
+      });
+    } else {
+      _setDefaultVehicle();
+    }
+
+    cliSessions.refresh();
+    activeSession.refresh();
+    update();
+  }
+
+  Future<void> _loadCustomerForSession(CliCallSession session) async {
+    final phone = session.callerId;
+    if (phone.isEmpty) return;
+    try {
+      isLoading.value = true;
+      var response = await Api().get("cli/find-customer?phone=$phone", sendCompanyId: true);
+      if (response != null && response.statusCode == 200) {
+        final model = CliCustomerModel.fromJson(response.data);
+        session.cliCustomerModel = model;
+
+        if (model.customer != null) {
+          session.customerName = model.customer?.name ?? "UNKNOWN";
+          session.customerMobile = model.customer?.mobile ?? phone;
+        } else {
+          session.customerName = "UNKNOWN";
+          session.customerMobile = phone;
+        }
+
+        if (model.stats != null) {
+          session.totalStats = model.stats?.total ?? 0;
+          session.currentStats = model.stats?.current ?? 0;
+          session.completedStats = model.stats?.completed ?? 0;
+          session.cancelledStats = model.stats?.cancelled ?? 0;
+          session.quotedStats = model.stats?.quoted ?? 0;
+        }
+
+        if (model.bookings != null) {
+          session.currentBookings = List.from(model.bookings!.current ?? []);
+          session.pastBookings = List.from(model.bookings!.past ?? []);
+          session.quotedBookings = List.from(model.bookings!.quoted ?? []);
+        }
+
+        if (activeSession.value?.sessionKey == session.sessionKey) {
+          cliCustomerModel = model;
+          customerName.value = session.customerName;
+          customerMobile.value = session.customerMobile;
+          totalStats.value = session.totalStats;
+          currentStats.value = session.currentStats;
+          completedStats.value = session.completedStats;
+          cancelledStats.value = session.cancelledStats;
+          quotedStats.value = session.quotedStats;
+          currentBookings.assignAll(session.currentBookings);
+          pastBookings.assignAll(session.pastBookings);
+          quotedBookings.assignAll(session.quotedBookings);
+          update();
+        }
+      }
+    } catch (e) {
+      print("❌ Error loading customer for session: $e");
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void removeSession(String sessionKey) {
+    int indexToRemove = -1;
+    for (int i = 0; i < cliSessions.length; i++) {
+      if (cliSessions[i].sessionKey == sessionKey) {
+        indexToRemove = i;
+        break;
+      }
+    }
+
+    if (indexToRemove != -1) {
+      cliSessions.removeAt(indexToRemove);
+      if (activeSession.value?.sessionKey == sessionKey) {
+        if (cliSessions.isNotEmpty) {
+          final nextIndex = indexToRemove < cliSessions.length ? indexToRemove : cliSessions.length - 1;
+          _loadStateFromSession(cliSessions[nextIndex]);
+        } else {
+          activeSession.value = null;
+          _clearHeaderData();
+        }
+      }
+      cliSessions.refresh();
+      activeSession.refresh();
+      update();
+    }
+  }
+
+  void handoffToDashboard(CliCallSession session) {
+    _dashboard.dashboardSessionKey = session.sessionKey;
+  }
+
   void startCall(String extension) {
     extensionNumber = extension;
-    pickupController.clear();
-    dropoffController.clear();
-    pickupPoints = null;
-    dropoffPoints = null;
-    passengerName = null;
-    passengerEmail = null;
-    passengerMobile = null;
-    passengerTelephone = null;
-    selectedBooking = null;
-    selectedBookingId = null;
-    selectedDriverId = null;
-    selectedVehicleId = null;
-    isSwapped = false;
-    selectedTab = 0;
-    _bindBookings(null, null);
-
-    findCustomerApi(extension);
     _dashboard.cliJobHit = false;
+
+    CliCallSession? matched;
+    for (var s in cliSessions) {
+      if (s.callerId == extension || s.sessionKey == extension) {
+        matched = s;
+        break;
+      }
+    }
+
+    if (matched != null) {
+      switchSession(matched);
+    } else if (cliSessions.isNotEmpty) {
+      switchSession(cliSessions.last);
+    } else {
+      final newSession = CliCallSession(
+        sessionKey: extension,
+        callId: extension,
+        callerId: extension,
+        extension: extension,
+        dialledNumber: "",
+        status: "In use",
+        customerMobile: extension,
+      );
+      cliSessions.add(newSession);
+      switchSession(newSession);
+      _loadCustomerForSession(newSession);
+    }
+
     if (_dashboard.dashboardAllData == null) {
       _dashboard.dashboardData().then((_) {
         _setDefaultVehicle();
@@ -578,6 +900,10 @@ class CliController extends GetxController {
     try {
       _newBookingBusy = true;
       BotToast.showLoading();
+
+      if (activeSession.value != null) {
+        handoffToDashboard(activeSession.value!);
+      }
 
       if (pickupController.text.isNotEmpty &&
           dropoffController.text.isNotEmpty &&
