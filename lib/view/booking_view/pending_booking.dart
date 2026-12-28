@@ -238,84 +238,90 @@ class _PendingBookingState extends State<PendingBooking> {
                             (item.notes != null && item.notes!.isNotEmpty)
                                 ? item.notes!.first.note ?? ''
                                 : '';
-                            return [
-                              item.referenceNumber ?? '',
-                              formattedDateTime,
-                              (item.name ?? '').toUpperCase(),
-                              (item.pickup ?? '').toUpperCase(),
-                              (item.dropoff ?? '').toUpperCase(),
-                              (item.account?.name ?? '').toUpperCase(),
-                              (item.driver?.name ?? '').toUpperCase(),
-                              (item.paymentType?.name ?? '').toUpperCase(),
-                              (item.vehicleType?.name ?? '').toUpperCase(),
-                              firstNote.toUpperCase(),
-                              "£${item.fares?.toString() ?? ''}",
-                              Container(
-                                width: widths["STATUS"]!,
-                                height: double.infinity,
-                                alignment: Alignment.center,
-                                color: DynamicColors.statusColor,
-                                child: Text(
-                                  (item.bookingStatus?.bookingStatus
-                                      .toString() ??
-                                      '')
+                            return wrapBookingRowCells(
+                                context: context,
+                                item: item,
+                                widths: widths,
+                                tabIndex: 1,
+                                onRefresh: controller.getPendingBookingData,
+                                cells: [
+                                  item.referenceNumber ?? '',
+                                  formattedDateTime,
+                                  (item.name ?? '').toUpperCase(),
+                                  (item.pickup ?? '').toUpperCase(),
+                                  (item.dropoff ?? '').toUpperCase(),
+                                  (item.account?.name ?? '').toUpperCase(),
+                                  (item.driver?.name ?? '').toUpperCase(),
+                                  (item.paymentType?.name ?? '').toUpperCase(),
+                                  (item.vehicleType?.name ?? '').toUpperCase(),
+                                  firstNote.toUpperCase(),
+                                  "£${item.fares?.toString() ?? ''}",
+                                  Container(
+                                    width: widths["STATUS"]!,
+                                    height: double.infinity,
+                                    alignment: Alignment.center,
+                                    color: DynamicColors.statusColor,
+                                    child: Text(
+                                      (item.bookingStatus?.bookingStatus
+                                          .toString() ??
+                                          '')
+                                          .toUpperCase(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: DynamicColors.whiteClr,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  (item.journeyType?.journeyType ?? '')
                                       .toUpperCase(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: DynamicColors.whiteClr,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              (item.journeyType?.journeyType ?? '')
-                                  .toUpperCase(),
-                              (item.subsidiary?.name ?? '').toUpperCase(),
-                              Center(
-                                child: SizedBox(
-                                  width: widths["ACTIONS"]!,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      IconButton(
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(),
-                                        icon: Icon(Icons.edit_calendar,
-                                            size: 22, color: DynamicColors.primaryClr),
-                                        onPressed: () {
-                                          setState(() => openEditBookingTab(item.id));
-                                        },
+                                  (item.subsidiary?.name ?? '').toUpperCase(),
+                                  Center(
+                                    child: SizedBox(
+                                      width: widths["ACTIONS"]!,
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          IconButton(
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                            icon: Icon(Icons.edit_calendar,
+                                                size: 22, color: DynamicColors.primaryClr),
+                                            onPressed: () {
+                                              setState(() => openEditBookingTab(item.id));
+                                            },
+                                          ),
+                                          const SizedBox(width: 2),
+                                          const Text("|",
+                                              style: TextStyle(
+                                                  color: Colors.grey,
+                                                  fontSize: 12)),
+                                          const SizedBox(width: 2),
+                                          if(permissions.contains('delete_booking'))  IconButton(
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                            icon: Icon(Icons.delete_forever,
+                                                size: 22, color: Colors.red),
+                                            onPressed: () {
+                                              showDialog(
+                                                context: context,
+                                                builder: (_) =>
+                                                    DeletePermissionAlert(
+                                                      deleteFunctionName: () async {
+                                                        await controller.deleteBooking(item.id);
+                                                        controller.getPendingBookingData();
+                                                      },
+                                                    ),
+                                              );
+                                            },
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(width: 2),
-                                      const Text("|",
-                                          style: TextStyle(
-                                              color: Colors.grey,
-                                              fontSize: 12)),
-                                      const SizedBox(width: 2),
-                                      if(permissions.contains('delete_booking'))  IconButton(
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(),
-                                        icon: Icon(Icons.delete_forever,
-                                            size: 22, color: Colors.red),
-                                        onPressed: () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (_) =>
-                                                DeletePermissionAlert(
-                                                  deleteFunctionName: () async {
-                                                    await controller.deleteBooking(item.id);
-                                                    controller.getPendingBookingData();
-                                                  },
-                                                ),
-                                          );
-                                        },
-                                      ),
-                                    ],
+                                    ),
                                   ),
-                                ),
-                              ),
-                            ];
+                                ]);
                           },
                         ),
                         PaginationWidget(

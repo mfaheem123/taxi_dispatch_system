@@ -380,7 +380,7 @@ class _CompleteBookingsScreenState extends State<CompleteBookingsScreen> {
                           context: context,
                           item: item,
                           widths: widths,
-                          tabIndex: 2,
+                          tabIndex: 0,
                           onRefresh: controller.getcompletedBookingData,
                           cells: [
                         (item.bookingSource ?? '').toUpperCase(),

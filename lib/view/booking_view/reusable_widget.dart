@@ -12,6 +12,7 @@ import '../../alert/dispatch_booking.dart';
 import '../../alert/edit_booking_fare.dart';
 import '../../alert/fob_alert.dart';
 import '../../alert/future_booking_alert.dart';
+import '../../alert/send_email_alert.dart';
 import '../../component/textStyle.dart';
 import '../../component/text_widget.dart';
 import '../../routes/app_pages.dart';
@@ -133,7 +134,6 @@ Future<void> _showBookingContextMenu({
     elevation: 8,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     items: [
-      if (tabIndex != 3 && tabIndex != 4)
         PopupMenuItem<String>(
           padding: EdgeInsets.zero,
           child: Builder(
@@ -141,10 +141,10 @@ Future<void> _showBookingContextMenu({
               onEnter: (_) => _showBookingSubMenu(
                 innerCtx,
                 [
-                  if (tabIndex != 1) {'title': 'DISPATCH', 'icon': Icons.near_me},
-                  if (tabIndex != 1) {'title': 'FOLLOW ON', 'icon': Icons.sync},
-                  if (tabIndex != 1) {'title': 'SMS', 'icon': Icons.chat_bubble},
-                  if (tabIndex == 1) {'title': 'FUTURE', 'icon': Icons.timelapse},
+                {'title': 'DISPATCH', 'icon': Icons.near_me},
+                  if (tabIndex == 0 || tabIndex == 1) {'title': 'FOLLOW ON', 'icon': Icons.sync},
+                  if (tabIndex == 0 || tabIndex == 2) {'title': 'FUTURE', 'icon': Icons.timelapse},
+                  if (tabIndex == 0) {'title': 'SMS', 'icon': Icons.chat_bubble},
                 ],
                 item,
                 onRefresh: onRefresh,
@@ -163,20 +163,14 @@ Future<void> _showBookingContextMenu({
             onEnter: (_) => _showBookingSubMenu(
               innerCtx,
               [
-                if (tabIndex == 4)
-                  {'title': 'ACCEPT', 'icon': Icons.thumb_up_alt_rounded},
-                if (tabIndex == 4) {'title': 'DECLINE', 'icon': Icons.thumb_down},
-                if (tabIndex != 3) {'title': 'COMPLETE', 'icon': Icons.task_alt},
+                if (tabIndex == 1 || tabIndex == 2) {'title': 'COMPLETE', 'icon': Icons.task_alt},
                 {'title': 'COPY', 'icon': Icons.copy},
                 {'title': 'AUDIT REPORT', 'icon': Icons.description},
                 {'title': 'UPDATE', 'icon': Icons.update},
-                if (tabIndex != 2) {'title': 'CANCEL', 'icon': Icons.block},
-                if (tabIndex != 2)
-                  {'title': 'ALLOCATE', 'icon': Icons.manage_accounts},
-                if (tabIndex != 3) {'title': 'EDIT FARE', 'icon': Icons.edit_note},
-                if (tabIndex == 0 || tabIndex == 1 || tabIndex == 2 || tabIndex == 3)
+                {'title': 'CANCEL', 'icon': Icons.block},
+                if (tabIndex == 1 || tabIndex == 2){'title': 'ALLOCATE', 'icon': Icons.manage_accounts},
+                if (tabIndex == 0)
                   {'title': 'RECOVER', 'icon': Icons.settings_backup_restore},
-                {'title': 'CALL CUSTOMER', 'icon': Icons.phone},
               ],
               item,
               onRefresh: onRefresh,
@@ -188,7 +182,7 @@ Future<void> _showBookingContextMenu({
           ),
         ),
       ),
-      if (tabIndex != 4)
+      if (tabIndex != 0)
         PopupMenuItem<String>(
           padding: EdgeInsets.zero,
           child: Builder(
@@ -196,10 +190,8 @@ Future<void> _showBookingContextMenu({
               onEnter: (_) => _showBookingSubMenu(
                 innerCtx,
                 [
-                  if (tabIndex == 2)
-                    {'title': 'RESEND DISPATCH SMS', 'icon': Icons.send},
-                  if (tabIndex != 2) {'title': 'EMAIL', 'icon': Icons.email},
-                  if (tabIndex != 2) {'title': 'SMS', 'icon': Icons.sms},
+                  {'title': 'EMAIL', 'icon': Icons.email},
+                  {'title': 'SMS', 'icon': Icons.sms},
                 ],
                 item,
                 onRefresh: onRefresh,
@@ -314,12 +306,6 @@ void _handleBookingMenuAction(
     ).then((_) => onRefresh?.call());
   } else if (title == 'FUTURE') {
     showFutureBookingAlert(item);
-  } else if (title == 'SMS') {
-    showShortcutDialog(
-      context,
-      title: 'Send SMS',
-      contentWidget: const Text('Do you want to send a notification?'),
-    );
   } else if (title == 'FOLLOW ON') {
     showDialog(
       context: context,
@@ -361,6 +347,17 @@ void _handleBookingMenuAction(
       Get.toNamed('${Routes.bookingAuditReport}?booking_id=$bookingId');
     }
   }
+  // else if (title == 'SMS') {
+  //   showDialog(
+  //     context: context,
+  //     builder: (_) => SendMessageAlert(),
+  //   ).then((_) => onRefresh?.call());
+  // } else if (title == 'EMAIL') {
+  //   showDialog(
+  //     context: context,
+  //     builder: (_) => SendEmailAlert(),
+  //   ).then((_) => onRefresh?.call());
+  // }
 }
 
 Widget _menuRow(IconData icon, String title) {
