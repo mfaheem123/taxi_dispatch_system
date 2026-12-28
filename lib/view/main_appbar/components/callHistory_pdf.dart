@@ -148,7 +148,7 @@ class _CallHistoryViewScreenState extends State<CallHistoryViewScreen> {
     if (rawDt == null || rawDt.isEmpty) return '-';
     final parsed = DateTime.tryParse(rawDt);
     if (parsed != null) {
-      return "${parsed.day.toString().padLeft(2, '0')}-${parsed.month.toString().padLeft(2, '0')}-${parsed.year}";
+      return "${parsed.day.toString().padLeft(2, '0')}-${parsed.month.toString().padLeft(2, '0')}-${parsed.year.toString().substring(2)}";
     }
     return rawDt.length >= 10 ? rawDt.substring(0, 10) : rawDt;
   }

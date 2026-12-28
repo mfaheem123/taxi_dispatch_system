@@ -1170,8 +1170,7 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
                                                 (v) =>
                                                 setState(() =>
                                                 controller
-                                                    .selectPaymentTypeValue =
-                                                    v),
+                                                    .onPaymentTypeChanged(v)),
                                             30,
                                             itemLabel: (p) => p.name!,
                                             allowUnselect: false

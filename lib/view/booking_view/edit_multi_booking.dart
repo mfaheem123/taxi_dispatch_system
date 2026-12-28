@@ -1268,8 +1268,7 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                                             label: (item) => item.name ?? '',
                                             onChanged: (val) => setState(() =>
                                                 controller
-                                                        .selectPaymentTypeValue =
-                                                    val),
+                                                    .onPaymentTypeChanged(val)),
                                           )),
                                     ),
                                     const SizedBox(height: 8),
@@ -1361,8 +1360,8 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                                                     item.name ?? '',
                                                 onChanged: (val) => setState(
                                                     () => controller
-                                                            .selectPaymentTypeValue =
-                                                        val),
+                                                        .onPaymentTypeChanged(
+                                                            val)),
                                               ),
                                             )),
                                       ),

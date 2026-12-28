@@ -101,7 +101,7 @@ class FobController extends GetxController {
     }
   }
 
-  /// CANCEL ALERT
+  /// CANCEL ALERT (legacy status-only endpoint — used by driver active booking actions)
   bool isCancelLoading = false;
 
   Future<void> postCancelBooking(dynamic bookingId ,{ bookingStatus, driverCompleteStatus }) async {
@@ -126,6 +126,46 @@ class FobController extends GetxController {
       }
     } catch (e) {
       print("Error cancelling booking: $e");
+      BotToast.showText(text: "SOMETHING WENT WRONG");
+    } finally {
+      isCancelLoading = false;
+      update();
+    }
+  }
+
+  /// CANCEL ALERT WITH REASON
+  cancelBookingWithReason(dynamic bookingId, String cancelledReason,
+  ) async {
+    if (bookingId == null || bookingId.toString().trim().isEmpty) {
+      BotToast.showText(text: "BOOKING ID IS MISSING");
+      return;
+    }
+
+    isCancelLoading = true;
+    update();
+
+    try {
+      var formData = {
+        "cancelled_reason": cancelledReason.trim(),
+      };
+
+      var response = await Api().post(
+        formData,
+        "bookings/cancel-booking/$bookingId",
+        auth: true,
+      );
+
+      if (response != null && response.statusCode == 200) {
+        final msg = (response.data is Map && response.data['message'] != null)
+            ? response.data['message'].toString().toUpperCase()
+            : "BOOKING CANCELLED SUCCESSFULLY";
+        BotToast.showText(text: msg);
+        Get.back();
+      } else if (response != null) {
+        BotToast.showText(text: "FAILED TO CANCEL BOOKING");
+      }
+    } catch (e) {
+      print("Error cancelling booking with reason: $e");
       BotToast.showText(text: "SOMETHING WENT WRONG");
     } finally {
       isCancelLoading = false;

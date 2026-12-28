@@ -1003,7 +1003,7 @@ class _CreateNewBookingFormState extends State<CreateNewBookingForm> {
                 value: controller.selectPaymentTypeValue,
                 itemLabel: (p) => p.name ?? '',
                 onChanged: (v) =>
-                    setState(() => controller.selectPaymentTypeValue = v),
+                    setState(() => controller.onPaymentTypeChanged(v)),
                 allowUnselect: false,
               )),
               ..._ifReturn(SpanField(LabeledInput('R/LEAD (MINS)',

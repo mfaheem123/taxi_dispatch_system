@@ -215,7 +215,6 @@ class _MultiBookingState extends State<MultiBooking> {
                   totalPages: controller.multiBookingTotalPages.value,
                   onPageChange: controller.multiBookingPageChange,),
 
-
               ],
             ),
           );

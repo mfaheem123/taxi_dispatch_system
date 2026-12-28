@@ -82,12 +82,12 @@ class AuthController extends GetxController {
       if (storedUser != null) {
         Employee.selectedEmployee = Employee.fromJson(storedUser);
 
+
         companyConfiguration ??= activeCompanyConfiguration;
 
         if (Employee.selectedEmployee?.extensionNumber != null) {
           currentExtension.value = Employee.selectedEmployee!.extensionNumber.toString();
         }
-
         update();
 
         fetchCompanyConfiguration(
