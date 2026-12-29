@@ -2043,7 +2043,9 @@ crossAxisAlignment: CrossAxisAlignment.center,
     else if(title == "RECOVER"){
       controller.recoverBooking(item.id);
     }
-
+    else if (title == "UPDATE") {
+      openEditBookingTab(item.id);
+    }
     else if (title == "AUDIT REPORT" || title == "AUDIT REPORT") {
       print("Audit work");
       _openAuditReport(context, item);

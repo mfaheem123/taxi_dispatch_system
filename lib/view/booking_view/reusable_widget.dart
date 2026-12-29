@@ -346,6 +346,8 @@ void _handleBookingMenuAction(
     } else {
       Get.toNamed('${Routes.bookingAuditReport}?booking_id=$bookingId');
     }
+  } else if (title == 'UPDATE') {
+    openEditBookingTab(item.id);
   }
   // else if (title == 'SMS') {
   //   showDialog(
