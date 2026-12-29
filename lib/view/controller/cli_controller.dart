@@ -599,7 +599,10 @@ class CliController extends GetxController {
     if (phone.isEmpty) return;
     try {
       isLoading.value = true;
-      var response = await Api().get("cli/find-customer?phone=$phone", sendCompanyId: true);
+      var response = await Api().get("cli/find-customer",
+          queryParameters: {'phone': phone},sendCompanyId: true
+
+          );
       if (response != null && response.statusCode == 200) {
         final model = CliCustomerModel.fromJson(response.data);
         session.cliCustomerModel = model;

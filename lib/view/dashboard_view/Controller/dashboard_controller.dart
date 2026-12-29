@@ -769,7 +769,6 @@ class DashboardController extends GetxController {
 
   List<DashboardDriverObject> onlineDriversList = [];
 
-  // 2. Connect To Driver Login
 
   // 2. Connect To Driver Login
   void connectToDriverLogin({bool sendCompanyId = false}) {
@@ -854,7 +853,7 @@ class DashboardController extends GetxController {
 
   List<DashboardDriverObject> busyDriversList = [];
 
-  // 3. Connect To Busy Driver
+
 
   // 3. Connect To Busy Driver
   void connectToBusyDriver({bool sendCompanyId = false}) {

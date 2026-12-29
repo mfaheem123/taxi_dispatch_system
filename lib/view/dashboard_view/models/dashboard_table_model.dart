@@ -1078,6 +1078,36 @@ class DashboardTableModel {
   };
 }
 
+List<DriverAttribute> _parseDriverAttributes(dynamic raw) {
+  if (raw == null) return [];
+  dynamic parsed = raw;
+  if (raw is String) {
+    if (raw.trim().isEmpty) return [];
+    try {
+      parsed = jsonDecode(raw);
+    } catch (_) {
+      return [];
+    }
+  }
+  if (parsed is List) {
+    List<DriverAttribute> list = [];
+    for (var item in parsed) {
+      if (item is Map<String, dynamic>) {
+        list.add(DriverAttribute.fromJson(item));
+      } else if (item is Map) {
+        list.add(DriverAttribute.fromJson(Map<String, dynamic>.from(item)));
+      } else if (item != null) {
+        final idVal = int.tryParse(item.toString());
+        if (idVal != null) {
+          list.add(DriverAttribute(id: idVal));
+        }
+      }
+    }
+    return list;
+  }
+  return [];
+}
+
 class BookingObjectData {
   String? id;
   String? referenceNumber;
@@ -1353,8 +1383,8 @@ class BookingObjectData {
     pickupLongitude: json["pickup_longitude"],
     dropoffLatitude: json["dropoff_latitude"],
     dropoffLongitude: json["dropoff_longitude"],
-    viapoints: json["viapoints"] == null ? [] : List<Viapoint>.from(json["viapoints"]!.map((x) => Viapoint.fromJson(x))),
-    restrictedDrivers: json["restricted_drivers"] == null ? [] : List<RestrictedDriver>.from(json["restricted_drivers"]!.map((x) => RestrictedDriver.fromJson(x))),
+    viapoints: json["viapoints"] is List ? List<Viapoint>.from((json["viapoints"] as List).map((x) => Viapoint.fromJson(x))) : [],
+    restrictedDrivers: json["restricted_drivers"] is List ? List<RestrictedDriver>.from((json["restricted_drivers"] as List).map((x) => RestrictedDriver.fromJson(x))) : [],
     flightNumber: json["flight_number"],
     arrivingFrom: json["arriving_from"],
     vehicleTypeId: json["vehicle_type_id"],
@@ -1363,16 +1393,16 @@ class BookingObjectData {
     passengers: json["passengers"],
     luggages: json["luggages"],
     handLuggages: json["hand_luggages"],
-    childSeat: json["child_seat"] == null ? [] : List<ChildSeat>.from(json["child_seat"]!.map((x) => ChildSeat.fromJson(x))),
+    childSeat: json["child_seat"] is List ? List<ChildSeat>.from((json["child_seat"] as List).map((x) => ChildSeat.fromJson(x))) : [],
     name: json["name"],
     email: json["email"],
     mobile: json["mobile"],
     telephone: json["telephone"],
     leadTime: json["lead_time"],
-    notes: json["notes"] == null ? [] : List<Note>.from(json["notes"]!.map((x) => Note.fromJson(x))),
+    notes: json["notes"] is List ? List<Note>.from((json["notes"] as List).map((x) => Note.fromJson(x))) : [],
     specialInstructions: json["special_instructions"],
     returnSpecialInstructions: json["return_special_instructions"],
-    returnNotes: json["return_notes"] == null ? [] : List<Note>.from(json["return_notes"]!.map((x) => Note.fromJson(x))),
+    returnNotes: json["return_notes"] is List ? List<Note>.from((json["return_notes"] as List).map((x) => Note.fromJson(x))) : [],
     returnParkingCharges: json["return_parking_charges"],
     returnCongestionCharges: json["return_congestion_charges"],
     returnWaitingCharges: json["return_waiting_charges"],
@@ -1410,7 +1440,7 @@ class BookingObjectData {
     invoiceStatus: json["invoice_status"],
     commissionStatus: json["commission_status"],
     commission: json["commission"],
-    skippedBookings: json["skipped_bookings"] == null ? [] : List<dynamic>.from(json["skipped_bookings"]!.map((x) => x)),
+    skippedBookings: json["skipped_bookings"] is List ? List<dynamic>.from((json["skipped_bookings"] as List).map((x) => x)) : [],
     permanent: json["permanent"],
     toggleDriverText: json["toggle_driver_text"],
     togglePassengerText: json["toggle_passenger_text"],
@@ -1433,7 +1463,7 @@ class BookingObjectData {
     eta: json["eta"],
     fob: json["fob"],
     future: json["future"],
-    driverAttributes: json["driver_attributes"] == null ? [] : List<DriverAttribute>.from(json["driver_attributes"]!.map((x) => DriverAttribute.fromJson(x))),
+    driverAttributes: _parseDriverAttributes(json["driver_attributes"]),
     escort: json["escort"] == null ? null : Escort.fromJson(json["escort"]),
     bookingStatus: json["booking_status"] == null ? null : BookingStatus.fromJson(json["booking_status"]),
     bookingType: json["booking_type"] == null ? null : BookingType.fromJson(json["booking_type"]),

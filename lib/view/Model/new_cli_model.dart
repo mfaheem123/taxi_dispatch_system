@@ -54,9 +54,9 @@ class Bookings {
   });
 
   factory Bookings.fromJson(Map<String, dynamic> json) => Bookings(
-    current: json["current"] == null ? [] : List<BookingObjectData>.from(json["current"]!.map((x) => BookingObjectData.fromJson(x))),
-    past: json["past"] == null ? [] : List<BookingObjectData>.from(json["past"]!.map((x) => BookingObjectData.fromJson(x))),
-    quoted: json["quoted"] == null ? [] : List<BookingObjectData>.from(json["quoted"]!.map((x) => BookingObjectData.fromJson(x))),
+    current: json["current"] is List ? List<BookingObjectData>.from((json["current"] as List).map((x) => BookingObjectData.fromJson(x))) : [],
+    past: json["past"] is List ? List<BookingObjectData>.from((json["past"] as List).map((x) => BookingObjectData.fromJson(x))) : [],
+    quoted: json["quoted"] is List ? List<BookingObjectData>.from((json["quoted"] as List).map((x) => BookingObjectData.fromJson(x))) : [],
   );
 
   Map<String, dynamic> toJson() => {
