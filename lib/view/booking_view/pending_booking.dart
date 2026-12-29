@@ -124,6 +124,13 @@ class _PendingBookingState extends State<PendingBooking> {
                           items: listToShow,
                           columnConfigs: [
                             TableColumnConfig(
+                                title: "SOURCE",
+                                sizeType: ColumnSizeType.small,
+                                onChanged: (v) {
+                                  controller.pendingreferenceNumber.text = v;
+                                  controller.pendingBookingonSearch();
+                                }),
+                            TableColumnConfig(
                                 title: "REF #",
                                 sizeType: ColumnSizeType.small,
                                 onChanged: (v) {
@@ -245,6 +252,22 @@ class _PendingBookingState extends State<PendingBooking> {
                                 tabIndex: 1,
                                 onRefresh: controller.getPendingBookingData,
                                 cells: [
+                                  Center(
+                                    child:
+                                    Tooltip(
+                                      message: "SOURCE: ${item.bookingSource?.toUpperCase() ?? "UNKNOWN"}",
+                                      child: Icon(
+                                        switch (item.bookingSource) {
+                                          'web' => Icons.language,
+                                          'app' => Icons.phone_android,
+                                          'ivr' => Icons.phone_in_talk,
+                                          'dashboard' => Icons.laptop_chromebook,
+                                          _ => Icons.help_outline,
+                                        },
+                                        color: Colors.blue, size: 20,
+                                      ),
+                                    ),
+                                  ),
                                   item.referenceNumber ?? '',
                                   formattedDateTime,
                                   (item.name ?? '').toUpperCase(),

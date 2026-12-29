@@ -985,6 +985,7 @@ class BookingController extends GetxController{
   RxInt pendingBookingTotalPages = 1.obs;
   final int pendingBookingLimit = 20;
 
+  final pendingSource = TextEditingController();
   final pendingreferenceNumber = TextEditingController();
   final pendingpickupDate = TextEditingController();
   final pendingpickupTime = TextEditingController();
@@ -1031,6 +1032,7 @@ class BookingController extends GetxController{
         pBookingStatus: pendingbookingStatus,
         pJourneyType: pendingjourneyType,
         pSubsidiary: pendingsubsidiary,
+        bookingSource: pendingSource.text,
       ),
     );
   }
