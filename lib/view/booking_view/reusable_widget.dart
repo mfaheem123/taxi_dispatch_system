@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
+import '../../alert/allocate_driver_alert.dart';
 import '../../alert/cancel_booking_alert.dart';
 import '../../alert/complete_alert.dart';
 import '../../alert/dispatch_booking.dart';
@@ -13,6 +14,7 @@ import '../../alert/edit_booking_fare.dart';
 import '../../alert/fob_alert.dart';
 import '../../alert/future_booking_alert.dart';
 import '../../alert/send_email_alert.dart';
+import '../../alert/sms_dispatch_alert.dart';
 import '../../component/textStyle.dart';
 import '../../component/text_widget.dart';
 import '../../routes/app_pages.dart';
@@ -346,7 +348,19 @@ void _handleBookingMenuAction(
     } else {
       Get.toNamed('${Routes.bookingAuditReport}?booking_id=$bookingId');
     }
+  } else if (title == 'UPDATE') {
+    openEditBookingTab(item.id);
+  } else if (title == 'ALLOCATE') {
+    showDialog(
+      context: context,
+      builder: (_) => AllocateDriverAlert(bookingItem: item),
+    ).then((_) => onRefresh?.call());
   }
+  // else if (title == 'SMS') {
+  //   showDialog(context: context,
+  //       builder: (_) => SmsDispatchAlert(),
+  //   ).then((_) => onRefresh?.call());
+  // }
   // else if (title == 'SMS') {
   //   showDialog(
   //     context: context,

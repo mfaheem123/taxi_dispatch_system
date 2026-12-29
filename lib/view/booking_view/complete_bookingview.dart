@@ -383,7 +383,22 @@ class _CompleteBookingsScreenState extends State<CompleteBookingsScreen> {
                           tabIndex: 0,
                           onRefresh: controller.getcompletedBookingData,
                           cells: [
-                        (item.bookingSource ?? '').toUpperCase(),
+                            Center(
+                              child:
+                              Tooltip(
+                                message: "SOURCE: ${item.bookingSource?.toUpperCase() ?? "UNKNOWN"}",
+                                child: Icon(
+                                  switch (item.bookingSource) {
+                                    'web' => Icons.language,
+                                    'app' => Icons.phone_android,
+                                    'ivr' => Icons.phone_in_talk,
+                                    'dashboard' => Icons.laptop_chromebook,
+                                    _ => Icons.help_outline,
+                                  },
+                                  color: Colors.blue, size: 20,
+                                ),
+                              ),
+                            ),
                         item.referenceNumber ?? '',
                         formattedDateTime,
                         (item.name ?? '').toUpperCase(),
