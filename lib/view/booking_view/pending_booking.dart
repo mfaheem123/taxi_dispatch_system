@@ -253,10 +253,7 @@ class _PendingBookingState extends State<PendingBooking> {
                                 onRefresh: controller.getPendingBookingData,
                                 cells: [
                                   Center(
-                                    child:
-                                    Tooltip(
-                                      message: "SOURCE: ${item.bookingSource?.toUpperCase() ?? "UNKNOWN"}",
-                                      child: Icon(
+                                    child: Icon(
                                         switch (item.bookingSource) {
                                           'web' => Icons.language,
                                           'app' => Icons.phone_android,
@@ -265,7 +262,6 @@ class _PendingBookingState extends State<PendingBooking> {
                                           _ => Icons.help_outline,
                                         },
                                         color: Colors.blue, size: 20,
-                                      ),
                                     ),
                                   ),
                                   item.referenceNumber ?? '',
