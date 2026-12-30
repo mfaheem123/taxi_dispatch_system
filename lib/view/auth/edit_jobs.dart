@@ -30,7 +30,7 @@
 import 'package:bot_toast/bot_toast.dart';
 import 'package:dashboard_new1/view/accounts/model/list_escort_model.dart';
 import 'package:dashboard_new1/view/auth/receipt_pdf.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_date_picker/flutter_web_date_picker.dart';
@@ -51,6 +51,7 @@ import '../../component/marker_class.dart';
 import '../../component/text_field.dart';
 import '../../routes/app_pages.dart';
 import '../../utils/new_window_booking.dart';
+import '../../utils/open_new_window_stub.dart';
 import '../dashboard_view/booking_form_scope.dart';
 import '../dashboard_view/Controller/dashboard_controller.dart';
 import '../dashboard_view/dashboard/F3_alert.dart';
@@ -2632,6 +2633,25 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
     }
   }
 
+  void _openAuditReportFromDetails() {
+    final rawId = controller.jobDetails?.id ??
+        controller.jobDataaa?.booking.firstOrNull?.id;
+    final int? bookingId = int.tryParse(rawId?.toString() ?? '');
+    if (bookingId == null) {
+      BotToast.showText(text: 'Booking ID not available');
+      return;
+    }
+
+    if (kIsWeb) {
+      final url =
+          '${Uri.base.origin}/#${Routes.bookingAuditReport}?booking_id=$bookingId';
+      openInNewWindow(url, width: 1300, height: 860);
+    }
+    else {
+      Get.toNamed('${Routes.bookingAuditReport}?booking_id=$bookingId');
+    }
+  }
+
   /// One of the bottom-row actions from the design. Same shape as CLEAR and
   /// SAVE beside it, just tighter in the horizontal padding, because six of
   /// these share the row with the two driver dropdowns.
@@ -2781,7 +2801,7 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
             tab: 43.15, color: _purple, onTap: _onShowCancelReason),
       if (visible.contains(_aPay))
         _bottomAction(_aPay,
-            tab: 43.2, color: _purple, onTap: () => _onActionPending(_aPay)),
+            tab: 43.2, color: _purple, onTap: () => _paymentController.openPaymentLinkAlert(context, controller)),
       if (visible.contains(_aReceipt))
         PopupMenuButton<String>(
           tooltip: '',
@@ -2817,7 +2837,8 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
         _bottomAction(_aAuditReport,
             tab: 43.5,
             color: _purple,
-            onTap: () => _onActionPending(_aAuditReport)),
+            onTap: () => _openAuditReportFromDetails(),
+        ),
     ];
 
     // R/DRV sits beside DRV here rather than at the end of a return block of
