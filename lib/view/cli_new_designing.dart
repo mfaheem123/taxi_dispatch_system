@@ -73,8 +73,6 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final dashboard = Get.find<DashboardController>();
-      dashboard.selectDriverValue = null;
       final cliController = Get.find<CliController>();
       cliController.startCall(widget.extensionNumber);
     });
@@ -260,7 +258,7 @@ class _CliNewDesigningState extends State<CliNewDesigning> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          '${session.callerId} (${session.sessionKey})',
+                          '${session.callerId} (${session.extension})',
                           style: outFitRegular(
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,

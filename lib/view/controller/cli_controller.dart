@@ -172,6 +172,8 @@ class CliCallSession {
   int selectedTab;
   int? selectedDriverId;
   int? selectedVehicleId;
+  DashboardDriverObject? selectedDriver;
+  DashboardVehicleTypeObject? selectedVehicle;
 
   // Customer & Bookings state
   CliCustomerModel? cliCustomerModel;
@@ -208,6 +210,8 @@ class CliCallSession {
     this.selectedTab = 0,
     this.selectedDriverId,
     this.selectedVehicleId,
+    this.selectedDriver,
+    this.selectedVehicle,
     this.cliCustomerModel,
     this.customerName = "UNKNOWN",
     this.customerMobile = "",
@@ -528,8 +532,11 @@ class CliController extends GetxController {
       current.selectedBookingId = selectedBookingId;
       current.isSwapped = isSwapped;
       current.selectedTab = selectedTab;
-      current.selectedDriverId = selectedDriverId;
-      current.selectedVehicleId = selectedVehicleId;
+
+      current.selectedDriver = _dashboard.selectDriverValue;
+      current.selectedVehicle = _dashboard.selectVehicleValue;
+      current.selectedDriverId = _dashboard.selectDriverValue?.id;
+      current.selectedVehicleId = _dashboard.selectVehicleValue?.id;
 
       current.cliCustomerModel = cliCustomerModel;
       current.customerName = customerName.value;
@@ -543,6 +550,36 @@ class CliController extends GetxController {
       current.cancelledStats = cancelledStats.value;
       current.quotedStats = quotedStats.value;
     }
+  }
+
+  void _restoreDriverAndVehicle(CliCallSession session) {
+    final drivers = _dashboard.dashboardAllData?.drivers;
+    if (session.selectedDriver != null) {
+      _dashboard.selectDriverValue = session.selectedDriver;
+    } else if (session.selectedDriverId != null && drivers != null) {
+      _dashboard.selectDriverValue = drivers.firstWhereOrNull((d) => d.id == session.selectedDriverId);
+    } else {
+      _dashboard.selectDriverValue = null;
+    }
+
+    final types = _dashboard.dashboardAllData?.vehicleTypes;
+    if (session.selectedVehicle != null) {
+      _dashboard.selectVehicleValue = session.selectedVehicle;
+    } else if (session.selectedVehicleId != null && types != null) {
+      _dashboard.selectVehicleValue = types.firstWhereOrNull((v) => v.id == session.selectedVehicleId);
+    } else if (types != null && types.isNotEmpty) {
+      _dashboard.selectVehicleValue = types.first;
+    } else {
+      _dashboard.selectVehicleValue = null;
+    }
+
+    session.selectedDriver = _dashboard.selectDriverValue;
+    session.selectedDriverId = _dashboard.selectDriverValue?.id;
+    session.selectedVehicle = _dashboard.selectVehicleValue;
+    session.selectedVehicleId = _dashboard.selectVehicleValue?.id;
+
+    selectedDriverId = session.selectedDriverId;
+    selectedVehicleId = session.selectedVehicleId;
   }
 
   void _loadStateFromSession(CliCallSession targetSession) {
@@ -561,8 +598,8 @@ class CliController extends GetxController {
     selectedBookingId = targetSession.selectedBookingId;
     isSwapped = targetSession.isSwapped;
     selectedTab = targetSession.selectedTab;
-    selectedDriverId = targetSession.selectedDriverId;
-    selectedVehicleId = targetSession.selectedVehicleId;
+
+    _restoreDriverAndVehicle(targetSession);
 
     cliCustomerModel = targetSession.cliCustomerModel;
     customerName.value = targetSession.customerName;
@@ -582,11 +619,12 @@ class CliController extends GetxController {
     _dashboard.cliJobHit = false;
     if (_dashboard.dashboardAllData == null) {
       _dashboard.dashboardData().then((_) {
-        _setDefaultVehicle();
+        _restoreDriverAndVehicle(targetSession);
+        _dashboard.update();
         update();
       });
     } else {
-      _setDefaultVehicle();
+      _dashboard.update();
     }
 
     cliSessions.refresh();
@@ -724,10 +762,8 @@ class CliController extends GetxController {
   }
 
   void _setDefaultVehicle() {
-    final types = _dashboard.dashboardAllData?.vehicleTypes;
-    if (types != null && types.isNotEmpty) {
-      _dashboard.selectVehicleValue ??= types.first;
-      selectedVehicleId = _dashboard.selectVehicleValue?.id;
+    if (activeSession.value != null) {
+      _restoreDriverAndVehicle(activeSession.value!);
     }
   }
 
@@ -739,6 +775,10 @@ class CliController extends GetxController {
   void selectDriver(DashboardDriverObject? driver) {
     _dashboard.selectDriverValue = driver;
     selectedDriverId = driver?.id;
+    if (activeSession.value != null) {
+      activeSession.value!.selectedDriver = driver;
+      activeSession.value!.selectedDriverId = driver?.id;
+    }
     _dashboard.checkDriverSinBinStatus(driver);
     _dashboard.update();
     update();
@@ -747,6 +787,10 @@ class CliController extends GetxController {
   void selectVehicle(DashboardVehicleTypeObject? vehicle) {
     _dashboard.selectVehicleValue = vehicle;
     selectedVehicleId = vehicle?.id;
+    if (activeSession.value != null) {
+      activeSession.value!.selectedVehicle = vehicle;
+      activeSession.value!.selectedVehicleId = vehicle?.id;
+    }
     _dashboard.update();
     update();
   }
