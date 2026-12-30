@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:nested_menu_bar/nested_menu_bar.dart';
 import '../../alert/cancel_booking_alert.dart';
 import '../../alert/complete_alert.dart';
+import '../../alert/customer_call_alert.dart';
 import '../../alert/delete_permission_alert.dart';
 import '../../alert/dispatch_booking.dart';
 import '../../alert/edit_booking_fare.dart';
@@ -2049,6 +2050,9 @@ crossAxisAlignment: CrossAxisAlignment.center,
     else if (title == "AUDIT REPORT" || title == "AUDIT REPORT") {
       print("Audit work");
       _openAuditReport(context, item);
+    }
+    else if (title == "CALL CUSTOMER") {
+      showCustomerCallExtensionDialog(context, bookingItem: item);
     }
   }
 
