@@ -72,9 +72,11 @@ class AppbarActionIcons extends StatelessWidget {
             onTap: () {
               if (Get.isRegistered<DashboardController>()) {
                 final dash = Get.find<DashboardController>();
+                const page = CallHistoryExtensionScreen();
+                dash.currentPage.value = page;
                 dash.menuBarRefresh(
                   title: 'CALL LOGS',
-                  pageName: const CallHistoryExtensionScreen(),
+                  pageName: page,
                 );
               }
             },

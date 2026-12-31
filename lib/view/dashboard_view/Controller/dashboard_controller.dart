@@ -1302,6 +1302,8 @@ class DashboardController extends GetxController {
     final show = openMenuPage(selectedMenuItems, title: title, page: pageName);
     if (show != null) {
       currentPage.value = show;
+    } else if (pageName != null) {
+      currentPage.value = pageName;
     }
     // }else{
     //   Get.snackbar("", "You can select maximum 4 menu items",);
