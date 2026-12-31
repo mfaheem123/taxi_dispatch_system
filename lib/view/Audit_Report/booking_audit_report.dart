@@ -191,10 +191,10 @@ class _BookingAuditReportScreenState extends State<BookingAuditReportScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        "66 KINGSLEY ROAD, HOUNSLOW MIDDLESEX, TW3 1QA\nDEMO@DEMO.COM\n02082017777",
+                      Text(
+                        _subsidiaryHeaderText(),
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 11,
                           color: Colors.grey,
                           height: 1.4,
@@ -232,6 +232,25 @@ class _BookingAuditReportScreenState extends State<BookingAuditReportScreen> {
         ),
       ],
     );
+  }
+
+  String _subsidiaryHeaderText() {
+    final sub = controller.subsidiaryDetail;
+    final booking = controller.bookingDetail;
+
+    String pick(String? value) =>
+        (value != null && value.trim().isNotEmpty) ? value.trim().toUpperCase() : '';
+
+    final address = pick(sub?.address);
+    final email = pick(sub?.email);
+    final phone = pick(sub?.telephoneNumber ?? sub?.emergencyContactNumber);
+
+    final lines = [address, email, phone].where((e) => e.isNotEmpty).toList();
+    if (lines.isEmpty) {
+      final fallbackName = pick(sub?.name ?? booking?.subsidiaryName);
+      return fallbackName.isNotEmpty ? fallbackName : 'N/A';
+    }
+    return lines.join('\n');
   }
 
   // ── Header Bar: Customer & Driver details ──────────────────────────────────
@@ -672,7 +691,7 @@ class _BookingAuditReportScreenState extends State<BookingAuditReportScreen> {
                 ),
                 pw.SizedBox(height: 3),
                 pw.Text(
-                  '66 KINGSLEY ROAD, HOUNSLOW MIDDLESEX, TW3 1QA\nDEMO@DEMO.COM\n02082017777',
+                  _subsidiaryHeaderText(),
                   textAlign: pw.TextAlign.center,
                   style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600, lineSpacing: 1.2),
                 ),

@@ -51,7 +51,7 @@ import '../../component/marker_class.dart';
 import '../../component/text_field.dart';
 import '../../routes/app_pages.dart';
 import '../../utils/new_window_booking.dart';
-import '../../utils/open_new_window_stub.dart';
+import '../../utils/open_new_window.dart';
 import '../dashboard_view/booking_form_scope.dart';
 import '../dashboard_view/Controller/dashboard_controller.dart';
 import '../dashboard_view/dashboard/F3_alert.dart';
@@ -69,6 +69,7 @@ import '../locations_view/Model/location_types_zoneModel.dart' show ZoneObject;
 import '../locations_view/controller/locations_controller.dart';
 import '../payment/controller/payment_controller.dart';
 import 'receipt_details.dart';
+import 'receipt_email.dart';
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -276,6 +277,7 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
   /// a round trip, then filling in under the user. This keeps the loader up
   /// until the booking is actually bound.
   bool _bootstrapping = true;
+  bool _sendingReceiptEmail = false;
   String? driver;
   ZoneObject? dashboardZoneValue, dropZone;
 
@@ -2625,7 +2627,33 @@ class _EditJobsWidgetState extends State<EditJobsWidget> {
         linked: hasReturn ? bookings.sublist(1) : const [],
       );
     } else if (action == 'EMAIL') {
-      // EMAIL logic
+      if (_sendingReceiptEmail) return;
+      final job = controller.jobDetails;
+      if (job == null) {
+        BotToast.showText(text: 'Booking details not loaded yet');
+        return;
+      }
+      final email = controller.emailController.text.trim();
+      if (email.isEmpty) {
+        BotToast.showText(text: 'Please enter email');
+        return;
+      }
+      final bookings = controller.jobDataaa?.booking ?? const [];
+      final hasReturn = !controller.isEditingReturnBooking &&
+          bookings.length > 1 &&
+          bookings.first.id?.toString() == job.id?.toString();
+      _sendingReceiptEmail = true;
+      final cancelLoading = BotToast.showLoading();
+      try {
+        await sendBookingReceiptEmail(
+          recipientEmail: email,
+          bookingItem: job,
+          returnBookings: hasReturn ? bookings.sublist(1) : const [],
+        );
+      } finally {
+        cancelLoading();
+        _sendingReceiptEmail = false;
+      }
     } else if (action == 'EXPORT TO PDF') {
       await exportReceiptPdf(
         bookingItem: controller.jobDataaa,
