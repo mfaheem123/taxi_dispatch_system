@@ -189,19 +189,13 @@ class _InvoiceListState extends State<InvoiceList> {
                                         onPressed: () {
                                           Get.back();
                                           controller.getUpdateCustomerInvoice(selectedId: invoice.id);
-                                          int index = _controller.selectedMenuItems.indexWhere((element) =>
-                                          element.title == "UPDATE CUSTOMER INVOICE");
-                                          if (index != -1) {
-                                            _controller.selectedMenuItems[index].selectedItem = true;
-                                            _controller.currentPage.value =
-                                                UpdateCustomerInvoiceScreen();
-                                          } else {
-                                            _controller.currentPage.value =
-                                                UpdateCustomerInvoiceScreen();
-                                            _controller.menuBarRefresh(
-                                                title: "UPDATE CUSTOMER INVOICE",
-                                                pageName: UpdateCustomerInvoiceScreen());
-                                          }
+                                          final screen = UpdateCustomerInvoiceScreen(
+                                            invoiceType: invoice.invoiceType ?? "post",
+                                          );
+                                          _controller.currentPage.value = screen;
+                                          _controller.menuBarRefresh(
+                                              title: "UPDATE CUSTOMER INVOICE",
+                                              pageName: screen);
                                           controller.update();
                                         },
                                        icon: Icons.edit_calendar, color: DynamicColors.primaryClr,
@@ -241,6 +235,7 @@ class _InvoiceListState extends State<InvoiceList> {
                                             EmailCustomerInvoiceAlert.show(
                                               invoiceId: invoice.id,
                                               recipientEmail: invoice.customer?.email,
+                                              invoiceType: invoice.invoiceType ?? "post",
                                             );
                                           }),
                                     ],

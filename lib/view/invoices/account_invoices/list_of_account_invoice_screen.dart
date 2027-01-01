@@ -320,21 +320,13 @@ class _ListOfAccountInvoiceScreenState extends State<ListOfAccountInvoiceScreen>
                                       controller.getAccountInvoice(
                                           selectedInvoiceId: item.id);
 
-                                      int index = _controller.selectedMenuItems
-                                          .indexWhere((element) => element.title ==
-                                              "UPDATE ACCOUNT INVOICE");
-                                      if (index != -1) {
-                                        _controller.selectedMenuItems[index]
-                                            .selectedItem = true;
-                                        _controller.currentPage.value =
-                                            UpdateAccountInvoiceScreen();
-                                      } else {
-                                        _controller.currentPage.value =
-                                            UpdateAccountInvoiceScreen();
-                                        _controller.menuBarRefresh(
-                                            title: "UPDATE ACCOUNT INVOICE",
-                                            pageName: UpdateAccountInvoiceScreen());
-                                      }
+                                      final screen = UpdateAccountInvoiceScreen(
+                                        invoiceType: item.invoiceType ?? "POST",
+                                      );
+                                      _controller.currentPage.value = screen;
+                                      _controller.menuBarRefresh(
+                                          title: "UPDATE ACCOUNT INVOICE",
+                                          pageName: screen);
                                       controller.update();
                                       // Get.to();
                                     },

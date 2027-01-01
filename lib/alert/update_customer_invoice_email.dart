@@ -10,11 +10,15 @@ import '../component/text_field.dart';
 import '../view/invoices/controller/customer_invoice_controller.dart';
 
 class EmailCustomerInvoiceAlert {
-  static void show({int? invoiceId, String? recipientEmail}) {
+  static void show({int? invoiceId, String? recipientEmail, String? invoiceType}) {
     final controller = Get.isRegistered<CustomerInvoiceController>()
         ? Get.find<CustomerInvoiceController>()
         : Get.put(CustomerInvoiceController());
     final loadedInvoice = controller.customerInvoiceByIdModel?.customerInvoice;
+    final effectiveInvoiceType = invoiceType ??
+        ((invoiceId == null || loadedInvoice?.id == invoiceId)
+            ? loadedInvoice?.invoiceType
+            : null);
     final directEmail = recipientEmail?.trim() ?? "";
     final cachedEmail = (invoiceId == null || loadedInvoice?.id == invoiceId)
         ? (loadedInvoice?.customer?.email?.trim() ?? "")
@@ -55,7 +59,7 @@ class EmailCustomerInvoiceAlert {
                 ),
                 child: Row(
                   children: [
-                    Text("EMAIL CUSTOMER INVOICE", style: titleDesign()),
+                    Text("EMAIL ${customerInvoiceTitle(effectiveInvoiceType)}", style: titleDesign()),
                     const Spacer(),
                     FocusTraversalOrder(
                       order: const NumericFocusOrder(999),
