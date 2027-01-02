@@ -178,7 +178,7 @@ class PaymentLinkAlert extends StatelessWidget {
                             return;
                           }
                           await Clipboard.setData(ClipboardData(text: url));
-                          BotToast.showText(text: 'Payment link copied');
+                          BotToast.showText(text: 'Payment Link Copied');
                         },
                         borderRadius: BorderRadius.circular(8),
                         child: Container(

@@ -40,10 +40,10 @@ class PaymentController extends GetxController {
   }) {
     if (requirePickupDropoff) {
       if (dashboardController.pickupController.text.trim().isEmpty) {
-        return 'Please enter pickup';
+        return 'Please Enter Pickup First';
       }
       if (dashboardController.dropOffController.text.trim().isEmpty) {
-        return 'Please enter dropoff';
+        return 'Please Enter Dropoff';
       }
     }
     final bool hasEmail =
@@ -51,7 +51,7 @@ class PaymentController extends GetxController {
     final bool hasMobile =
         dashboardController.mobileController.text.trim().isNotEmpty;
     if (!hasEmail && !hasMobile) {
-      return 'Please enter mobile or email';
+      return 'Please Enter Mobile or Email';
     }
     if (getEffectiveFare(dashboardController) <= 0) {
       return 'Fare must be greater than zero';
@@ -138,7 +138,7 @@ class PaymentController extends GetxController {
           );
         } else {
           final String msg = raw?['message']?.toString() ??
-              'Failed to generate payment link';
+              'Failed to Generate Payment Link';
           BotToast.showText(text: msg);
         }
       }
@@ -153,7 +153,7 @@ class PaymentController extends GetxController {
   Future<void> openPaymentUrl(String url) async {
     final String target = url.trim();
     if (target.isEmpty) {
-      BotToast.showText(text: 'Payment link not available');
+      BotToast.showText(text: 'Payment Link not Available');
       return;
     }
     try {

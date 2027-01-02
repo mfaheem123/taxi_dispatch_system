@@ -312,7 +312,7 @@ class DriverPanicAlert extends StatefulWidget {
 class _DriverPanicAlertState extends State<DriverPanicAlert> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   html.AudioElement? _audioElement;
-  DashboardController controller = Get.put(DashboardController());
+  DashboardController controller = DashboardController.register();
 
   @override
   void initState() {

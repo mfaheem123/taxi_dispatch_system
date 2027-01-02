@@ -47,9 +47,7 @@ class _DashboardShortcutsState extends State<DashboardShortcuts> {
     skipTraversal: true,
   );
 
-  final DashboardController controller = Get.isRegistered<DashboardController>()
-      ? Get.find<DashboardController>()
-      : Get.put(DashboardController());
+  final DashboardController controller = DashboardController.register();
 
   @override
   void initState() {

@@ -379,9 +379,7 @@ class _BookingTableState extends State<BookingTable> {
   @override
   void initState() {
     // Ensure controller is available even if widget is built before route bindings complete.
-    controller = Get.isRegistered<DashboardController>()
-        ? Get.find<DashboardController>()
-        : Get.put(DashboardController());
+    controller = DashboardController.register();
     permissions = Api().sp.read('all_permissions') ?? [];
     // Let the driver panel Tab into this table (after the last map button).
     controller.focusFirstTableRow = _focusFirstRow;
@@ -938,83 +936,80 @@ class _BookingTableState extends State<BookingTable> {
                                               ? Colors.transparent
                                               : Color(int.parse("0xFF${item.airport!.pickup!.locationType!.backgroundColor}")),
                                         ),
-                                        child: Column(
+                                        child: Row(
                                           mainAxisAlignment: MainAxisAlignment.center,
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment: CrossAxisAlignment.center,
                                           children: [
-                                            SizedBox.shrink(),
-                                            Text(
-                                              item.pickup?.toUpperCase() ?? "-".toUpperCase(),
-                                              maxLines: 1,overflow: TextOverflow.ellipsis,
-                                              style: mozillaTextRegularText(
-                                                fontSize: widthss / 140,
-                                                color: item.airport?.pickup?.locationType?.foregroundColor == null
-                                                    ? DynamicColors.black
-                                                    : Color(int.parse("0xFF${item.airport!.pickup!.locationType!.foregroundColor}")),
+                                            Flexible(
+                                              child: Text(
+                                                item.pickup?.toUpperCase() ?? "-".toUpperCase(),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: mozillaTextRegularText(
+                                                  fontSize: widthss / 140,
+                                                  color: item.airport?.pickup?.locationType?.foregroundColor == null
+                                                      ? DynamicColors.black
+                                                      : Color(int.parse("0xFF${item.airport!.pickup!.locationType!.foregroundColor}")),
+                                                ),
                                               ),
                                             ),
-                                            Row(
-                                              children: [
-                                                // 1. Separate Box for Pickup Notes (pickup_notes / pickupDoorNumber)
-                                                if (item.pickupDoorNumber != null && item.pickupDoorNumber!.isNotEmpty) ...[
-                                                  const SizedBox(height: 2),
-                                                  Tooltip(
-                                                    message: "NOTES: ${item.pickupDoorNumber}".toUpperCase(),
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.black87,
-                                                      borderRadius: BorderRadius.circular(6),
-                                                    ),
-                                                    waitDuration: const Duration(milliseconds: 200),
-                                                    child: Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.transparent,
-                                                        borderRadius: BorderRadius.circular(4),
-                                                        border: Border.all(color: Colors.transparent, width: 0.8),
-                                                      ),
-                                                      child:  Icon(Icons.note_sharp, size: 20, color: DynamicColors.primaryClr),
-                                                    ),
+                                            if (item.pickupDoorNumber != null && item.pickupDoorNumber!.isNotEmpty) ...[
+                                              const SizedBox(width: 2),
+                                              Tooltip(
+                                                message: "NOTES: ${item.pickupDoorNumber}".toUpperCase(),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black87,
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                waitDuration: const Duration(milliseconds: 200),
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.transparent,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    border: Border.all(color: Colors.transparent, width: 0.8),
                                                   ),
-                                                ],
-                                                // 2. Separate Box for Arriving From / Flight
-                                                if ((item.flightNumber != null && item.flightNumber!.isNotEmpty) || (item.arrivingFrom != null && item.arrivingFrom!.isNotEmpty)) ...[
-                                                  const SizedBox(height: 2),
-                                                  Tooltip(
-                                                    message: "FLIGHT: ${item.flightNumber ?? ""}\nARRIVAL: ${item.arrivingFrom ?? ""}".trim().toUpperCase(),
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.black87,
-                                                      borderRadius: BorderRadius.circular(6),
-                                                    ),
-                                                    waitDuration: const Duration(milliseconds: 200),
-                                                    child: Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: DynamicColors.primaryClr,
-                                                        borderRadius: BorderRadius.circular(4),
-                                                        border: Border.all(color: Colors.blue.shade300, width: 0.8),
-                                                      ),
-                                                      child: Row(
-                                                        mainAxisSize: MainAxisSize.min,
-                                                        children: [
-                                                          Icon(Icons.flight, size: 15, color: Colors.white),
-                                                          const SizedBox(width: 2),
-                                                          Text(
-                                                            ( item.flightNumber ?? "AIR").toUpperCase(),
-                                                            maxLines: 1,
-                                                            overflow: TextOverflow.ellipsis,
-                                                            style: TextStyle(
-                                                              fontSize: widthss / 160,
-                                                              fontWeight: FontWeight.bold,
-                                                              color: Colors.white,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
+                                                  child:  Icon(Icons.note_sharp, size: 20, color: DynamicColors.primaryClr),
+                                                ),
+                                              ),
+                                            ],
+                                            // 2. Separate Box for Arriving From / Flight
+                                            if ((item.flightNumber != null && item.flightNumber!.isNotEmpty) || (item.arrivingFrom != null && item.arrivingFrom!.isNotEmpty)) ...[
+                                              const SizedBox(width: 2),
+                                              Tooltip(
+                                                message: "FLIGHT: ${item.flightNumber ?? ""}\nARRIVAL: ${item.arrivingFrom ?? ""}".trim().toUpperCase(),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black87,
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                waitDuration: const Duration(milliseconds: 200),
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: DynamicColors.primaryClr,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    border: Border.all(color: Colors.blue.shade300, width: 0.8),
                                                   ),
-                                                ],
-                                              ],
-                                            ),
+                                                  child: Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Icon(Icons.flight, size: 15, color: Colors.white),
+                                                      const SizedBox(width: 2),
+                                                      Text(
+                                                        ( item.flightNumber ?? "AIR").toUpperCase(),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: widthss / 160,
+                                                          fontWeight: FontWeight.bold,
+                                                          color: Colors.white,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ],
                                         ),
                                       ),
@@ -1042,100 +1037,98 @@ class _BookingTableState extends State<BookingTable> {
                                               ? Colors.transparent
                                               : Color(int.parse("0xFF${item.airport!.dropoff!.locationType!.backgroundColor}")))),
                                         ),
-                                        child: Column(
+                                        child: Row(
                                           mainAxisAlignment: MainAxisAlignment.center,
                                           crossAxisAlignment: CrossAxisAlignment.center,
                                           children: [
                                             // 1. Dropoff Text
-                                            Text(
-                                              (item.dropoff ?? "-").toUpperCase(),
-                                              style: mozillaTextRegularText(
-                                                fontSize: widthss / 140,
-                                                color: (item.dropoff ?? "").trim().toUpperCase() == "AS DIRECTED"
-                                                    ? Colors.white
-                                                    : (item.airport?.dropoff?.locationType?.foregroundColor == null
-                                                        ? DynamicColors.black
-                                                        : Color(int.parse("0xFF${item.airport!.dropoff!.locationType!.foregroundColor}"))),
+                                            Flexible(
+                                              child: Text(
+                                                (item.dropoff ?? "-").toUpperCase(),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: mozillaTextRegularText(
+                                                  fontSize: widthss / 140,
+                                                  color: (item.dropoff ?? "").trim().toUpperCase() == "AS DIRECTED"
+                                                      ? Colors.white
+                                                      : (item.airport?.dropoff?.locationType?.foregroundColor == null
+                                                          ? DynamicColors.black
+                                                          : Color(int.parse("0xFF${item.airport!.dropoff!.locationType!.foregroundColor}"))),
+                                                ),
                                               ),
-                                              overflow: TextOverflow.ellipsis,
                                             ),
-                                            Row(
-                                              children: [
-                                                // 2. Separate Box for Dropoff Notes (dropoffDoorNumber)
-                                                if (item.dropoffDoorNumber != null && item.dropoffDoorNumber!.isNotEmpty) ...[
-                                                  const SizedBox(height: 2),
-                                                  Tooltip(
-                                                    message: "NOTES: ${item.dropoffDoorNumber}".toUpperCase(),
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.black87,
-                                                      borderRadius: BorderRadius.circular(6),
-                                                    ),
-                                                    waitDuration: const Duration(milliseconds: 200),
-                                                    child: Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.transparent,
-                                                        borderRadius: BorderRadius.circular(4),
-                                                        border: Border.all(color: Colors.transparent, width: 0.8),
-                                                      ),
-                                                      child: Icon(Icons.note_sharp, size: 20, color: DynamicColors.primaryClr),
+                                            if (item.dropoffDoorNumber != null && item.dropoffDoorNumber!.isNotEmpty) ...[
+                                              const SizedBox(width: 2),
+                                              Tooltip(
+                                                message: "NOTES: ${item.dropoffDoorNumber}".toUpperCase(),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black87,
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                waitDuration: const Duration(milliseconds: 200),
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.transparent,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    border: Border.all(color: Colors.transparent, width: 0.8),
+                                                  ),
+                                                  child: Icon(Icons.note_sharp, size: 20, color: DynamicColors.primaryClr),
+                                                ),
+                                              ),
+                                            ],
+                                            const SizedBox(width: 2),
+                                            // 3. Separate Box for VIA Tag with Multi-Address Hover Tooltip
+                                            if (item.viapoints != null && item.viapoints!.isNotEmpty) ...[
+                                              const SizedBox(width: 2),
+                                              Tooltip(
+                                                richMessage: WidgetSpan(
+                                                  child: Container(
+                                                    padding: const EdgeInsets.all(6),
+                                                    constraints: const BoxConstraints(maxWidth: 250),
+                                                    child: Column(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: item.viapoints!.asMap().entries.map((entry) {
+                                                        int index = entry.key;
+                                                        var via = entry.value;
+                                                        return Padding(
+                                                          padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                                          child: Text(
+                                                            "${index + 1}. ${via.viapoint ?? 'No address'}",
+                                                            style: const TextStyle(
+                                                              color: Colors.white,
+                                                              fontSize: 11,
+                                                            ),
+                                                          ),
+                                                        );
+                                                      }).toList(),
                                                     ),
                                                   ),
-                                                ],
-                                                SizedBox(width: 2,),
-                                                // 3. Separate Box for VIA Tag with Multi-Address Hover Tooltip
-                                                if (item.viapoints != null && item.viapoints!.isNotEmpty) ...[
-                                                  const SizedBox(height: 2),
-                                                  Tooltip(
-                                                    richMessage: WidgetSpan(
-                                                      child: Container(
-                                                        padding: const EdgeInsets.all(6),
-                                                        constraints: const BoxConstraints(maxWidth: 250),
-                                                        child: Column(
-                                                          mainAxisSize: MainAxisSize.min,
-                                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                                          children: item.viapoints!.asMap().entries.map((entry) {
-                                                            int index = entry.key;
-                                                            var via = entry.value;
-                                                            return Padding(
-                                                              padding: const EdgeInsets.symmetric(vertical: 2.0),
-                                                              child: Text(
-                                                                "${index + 1}. ${via.viapoint ?? 'No address'}",
-                                                                style: const TextStyle(
-                                                                  color: Colors.white,
-                                                                  fontSize: 11,
-                                                                ),
-                                                              ),
-                                                            );
-                                                          }).toList(),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.black87,
-                                                      borderRadius: BorderRadius.circular(6),
-                                                    ),
-                                                    waitDuration: const Duration(milliseconds: 200),
-                                                    child: Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: DynamicColors.primaryClr,
-                                                        borderRadius: BorderRadius.circular(4),
-                                                        border: Border.all(color: Colors.blue.shade300, width: 0.8),
-                                                      ),
-                                                      child: Text(
-                                                        "VIA",
-                                                        style: TextStyle(
-                                                          fontSize: widthss / 160,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: Colors.white,
-                                                        ),
-                                                      ),
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black87,
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                waitDuration: const Duration(milliseconds: 200),
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: DynamicColors.primaryClr,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    border: Border.all(color: Colors.blue.shade300, width: 0.8),
+                                                  ),
+                                                  child: Text(
+                                                    "VIA",
+                                                    style: TextStyle(
+                                                      fontSize: widthss / 160,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Colors.white,
                                                     ),
                                                   ),
-                                                ],
-                                              ],
-                                            ),
+                                                ),
+                                              ),
+                                            ],
                                           ],
                                         ),
                                       ),
@@ -1166,6 +1159,9 @@ class _BookingTableState extends State<BookingTable> {
                                           child: Center(
                                             child: Text(
                                               "${item.account?.name?.toUpperCase() ?? "".toUpperCase()}""\n""${ item.orderNumber ?.toUpperCase() ?? "".toUpperCase()}",
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
                                               style: mozillaTextRegularText(
                                                 fontSize: widthss/140,
                                                 color: item.account!.foregroundColor == null?DynamicColors.black: Color(int.parse("0xFF${item.account!.foregroundColor}")),
@@ -1189,7 +1185,10 @@ class _BookingTableState extends State<BookingTable> {
                                       child: Tooltip(
                                         message: "DRIVER: ${item.driver?.name?.toUpperCase() ?? "-"}",
                                         child: Center(
-                                          child: Text(item.driver?.name?.toUpperCase() ?? "",
+                                          child: Text(
+                                            item.driver?.name?.toUpperCase() ?? "",
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontSize: widthss/140,
                                             ),
@@ -1221,7 +1220,10 @@ class _BookingTableState extends State<BookingTable> {
                                           // Optional: borderRadius: BorderRadius.circular(2),
                                         ),
                                         child: Center(
-                                          child: Text(item.vehicleType?.name?.toUpperCase() ?? "-".toUpperCase(),
+                                          child: Text(
+                                            item.vehicleType?.name?.toUpperCase() ?? "-".toUpperCase(),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                             style: mozillaTextRegularText(
                                               fontSize: widthss/140,
                                               color: item.vehicleType?.foregroundColor == null?DynamicColors.black: Color(int.parse("0xFF${item.vehicleType!.foregroundColor}")),
@@ -1243,15 +1245,16 @@ class _BookingTableState extends State<BookingTable> {
                                     // },
                                     child: SizedBox(
                                       width: widthss/20.5,
-                                      child: Column(
+                                      child: Row(
                                         mainAxisAlignment: MainAxisAlignment.center,
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment: CrossAxisAlignment.center,
                                         children: [
-                                          Tooltip(
-                                            message: item.notes!.isEmpty ? "" : item.notes![0].note?.toUpperCase() ?? "-",
-                                            child: Center(
+                                          Flexible(
+                                            child: Tooltip(
+                                              message: item.notes!.isEmpty ? "" : item.notes![0].note?.toUpperCase() ?? "-",
                                               child: Text(
                                                 item.notes!.isEmpty ? "".toUpperCase() : item.notes![0].note?.toUpperCase() ?? "-",
+                                                maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
                                                   fontSize: widthss/140,
@@ -1259,146 +1262,140 @@ class _BookingTableState extends State<BookingTable> {
                                               ),
                                             ),
                                           ),
-                                          Row(
-                                            mainAxisAlignment: MainAxisAlignment.start,
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              if (item.childSeat != null && item.childSeat!.isNotEmpty) ...[
-                                                SizedBox(
-                                                  height: 20,
-                                                  width: 20,
-                                                  child: PopupMenuButton<String>(
-                                                    padding: EdgeInsets.zero,
-                                                    constraints: const BoxConstraints(),
-                                                    tooltip: "CHILD SEATS",
-                                                    icon: Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.transparent,
-                                                        borderRadius: BorderRadius.circular(4),
-                                                        border: Border.all(color: Colors.transparent, width: 0.8),
-                                                      ),
-                                                      child:  Icon(Icons.child_friendly_sharp, size: 20, color: DynamicColors.primaryClr),
-                                                    ),
-                                                    itemBuilder: (context) => [
-                                                      PopupMenuItem<String>(
-                                                        enabled: false,
-                                                        child: Column(
-                                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                                          mainAxisSize: MainAxisSize.min,
-                                                          children: [
-                                                            Text("CHILD SEATS", style: mozillaTextRegularText(fontWeight: FontWeight.bold, fontSize: 12)),
-                                                            const Divider(height: 8),
-                                                            ...item.childSeat!.map((cs) => Padding(
-                                                              padding: const EdgeInsets.symmetric(vertical: 2.0),
-                                                              child: Text(
-                                                                "NO OF CHILD: ${cs.child ?? "-"}\nAGE: ${cs.age ?? "-"}".toUpperCase(),
-                                                                style: mozillaTextRegularText(fontSize: 11),
-                                                              ),
-                                                            )),
-                                                          ],
-                                                        ),
-                                                      ),
-                                                    ],
+                                          if (item.childSeat != null && item.childSeat!.isNotEmpty) ...[
+                                            const SizedBox(width: 2),
+                                            SizedBox(
+                                              height: 20,
+                                              width: 20,
+                                              child: PopupMenuButton<String>(
+                                                padding: EdgeInsets.zero,
+                                                constraints: const BoxConstraints(),
+                                                tooltip: "CHILD SEATS",
+                                                icon: Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.transparent,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    border: Border.all(color: Colors.transparent, width: 0.8),
                                                   ),
+                                                  child:  Icon(Icons.child_friendly_sharp, size: 20, color: DynamicColors.primaryClr),
                                                 ),
-                                                const SizedBox(width: 2),
-                                              ],
-                                              // if (item.specialInstructions != null && item.specialInstructions!.trim().isNotEmpty) ...[
-                                              //   SizedBox(
-                                              //     height: 20,
-                                              //     width: 20,
-                                              //     child: PopupMenuButton<String>(
-                                              //       padding: EdgeInsets.zero,
-                                              //       constraints: const BoxConstraints(),
-                                              //       tooltip: "SPECIAL INSTRUCTIONS",
-                                              //       icon: Container(
-                                              //         padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                                              //         decoration: BoxDecoration(
-                                              //           color: DynamicColors.primaryClr,
-                                              //           borderRadius: BorderRadius.circular(4),
-                                              //           border: Border.all(color: Colors.blue.shade300, width: 0.8),
-                                              //         ),
-                                              //         child: const Icon(Icons.info, size: 10, color: Colors.white),
-                                              //       ),
-                                              //       itemBuilder: (context) => [
-                                              //         PopupMenuItem<String>(
-                                              //           enabled: false,
-                                              //           child: Column(
-                                              //             crossAxisAlignment: CrossAxisAlignment.start,
-                                              //             mainAxisSize: MainAxisSize.min,
-                                              //             children: [
-                                              //               const Text("SPECIAL INSTRUCTIONS", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                              //               const Divider(height: 8),
-                                              //               Padding(
-                                              //                 padding: const EdgeInsets.symmetric(vertical: 2.0),
-                                              //                 child: Text(
-                                              //                   item.specialInstructions!.toUpperCase(),
-                                              //                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                                              //                 ),
-                                              //               ),
-                                              //             ],
-                                              //           ),
-                                              //         ),
-                                              //       ],
-                                              //     ),
-                                              //   ),
-                                              //   const SizedBox(width: 4),
-                                              // ],
-                                              if (item.notes != null && item.notes!.isNotEmpty) ...[
-                                                SizedBox(
-                                                  height: 20,
-                                                  width: 20,
-                                                  child: PopupMenuButton<String>(
-                                                    padding: EdgeInsets.zero,
-                                                    constraints: const BoxConstraints(),
-                                                    tooltip: "NOTES",
-                                                    icon: Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.transparent,
-                                                        borderRadius: BorderRadius.circular(4),
-                                                        border: Border.all(color: Colors.transparent, width: 0.8),
-                                                      ),
-                                                      child:  Icon(Icons.note_sharp, size: 20, color: DynamicColors.primaryClr),
+                                                itemBuilder: (context) => [
+                                                  PopupMenuItem<String>(
+                                                    enabled: false,
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        Text("CHILD SEATS", style: mozillaTextRegularText(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                        const Divider(height: 8),
+                                                        ...item.childSeat!.map((cs) => Padding(
+                                                          padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                                          child: Text(
+                                                            "NO OF CHILD: ${cs.child ?? "-"}\nAGE: ${cs.age ?? "-"}".toUpperCase(),
+                                                            style: mozillaTextRegularText(fontSize: 11),
+                                                          ),
+                                                        )),
+                                                      ],
                                                     ),
-                                                    itemBuilder: (context) => [
-                                                      PopupMenuItem<String>(
-                                                        enabled: false,
-                                                        child: Column(
-                                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                                          mainAxisSize: MainAxisSize.min,
-                                                          children: [
-                                                            Text("NOTES", style: mozillaTextRegularText(fontWeight: FontWeight.bold, fontSize: 12)),
-                                                            const Divider(height: 8),
-                                                            ...item.notes!.map((e) => Padding(
-                                                              padding: const EdgeInsets.symmetric(vertical: 2.0),
-                                                              child: Column(
-                                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                                children: [
-                                                                  Text(
-                                                                    (e.note ?? "").toUpperCase(),
-                                                                    style: mozillaTextRegularText(fontSize: 11, fontWeight: FontWeight.w600),
-                                                                  ),
-                                                                  if ((e.createdBy != null && e.createdBy!.isNotEmpty) || (e.createdAt != null && e.createdAt!.isNotEmpty))
-                                                                    Text(
-                                                                      "${e.createdBy ?? ""} ${e.createdAt ?? ""}".trim().toUpperCase(),
-                                                                      style: mozillaTextRegularText(fontSize: 10, color: Colors.grey),
-                                                                    ),
-                                                                ],
-                                                              ),
-                                                            )),
-                                                          ],
-                                                        ),
-                                                      ),
-                                                    ],
                                                   ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 2),
+                                          ],
+                                          // if (item.specialInstructions != null && item.specialInstructions!.trim().isNotEmpty) ...[
+                                          //   SizedBox(
+                                          //     height: 20,
+                                          //     width: 20,
+                                          //     child: PopupMenuButton<String>(
+                                          //       padding: EdgeInsets.zero,
+                                          //       constraints: const BoxConstraints(),
+                                          //       tooltip: "SPECIAL INSTRUCTIONS",
+                                          //       icon: Container(
+                                          //         padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                                          //         decoration: BoxDecoration(
+                                          //           color: DynamicColors.primaryClr,
+                                          //           borderRadius: BorderRadius.circular(4),
+                                          //           border: Border.all(color: Colors.blue.shade300, width: 0.8),
+                                          //         ),
+                                          //         child: const Icon(Icons.info, size: 10, color: Colors.white),
+                                          //       ),
+                                          //       itemBuilder: (context) => [
+                                          //         PopupMenuItem<String>(
+                                          //           enabled: false,
+                                          //           child: Column(
+                                          //             crossAxisAlignment: CrossAxisAlignment.start,
+                                          //             mainAxisSize: MainAxisSize.min,
+                                          //             children: [
+                                          //               const Text("SPECIAL INSTRUCTIONS", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                          //               const Divider(height: 8),
+                                          //               Padding(
+                                          //                 padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                          //                 child: Text(
+                                          //                   item.specialInstructions!.toUpperCase(),
+                                          //                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                                          //                 ),
+                                          //               ),
+                                          //             ],
+                                          //           ),
+                                          //         ),
+                                          //       ],
+                                          //     ),
+                                          //   ),
+                                          //   const SizedBox(width: 4),
+                                          // ],
+                                          if (item.notes != null && item.notes!.isNotEmpty) ...[
+                                            SizedBox(
+                                              height: 20,
+                                              width: 20,
+                                              child: PopupMenuButton<String>(
+                                                padding: EdgeInsets.zero,
+                                                constraints: const BoxConstraints(),
+                                                tooltip: "NOTES",
+                                                icon: Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.transparent,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    border: Border.all(color: Colors.transparent, width: 0.8),
+                                                  ),
+                                                  child:  Icon(Icons.note_sharp, size: 20, color: DynamicColors.primaryClr),
                                                 ),
-                                                const SizedBox(width: 2),
-                                              ],
-
-                                            ],
-                                          ),
+                                                itemBuilder: (context) => [
+                                                  PopupMenuItem<String>(
+                                                    enabled: false,
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        Text("NOTES", style: mozillaTextRegularText(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                        const Divider(height: 8),
+                                                        ...item.notes!.map((e) => Padding(
+                                                          padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                                          child: Column(
+                                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                                            children: [
+                                                              Text(
+                                                                (e.note ?? "").toUpperCase(),
+                                                                style: mozillaTextRegularText(fontSize: 11, fontWeight: FontWeight.w600),
+                                                              ),
+                                                              if ((e.createdBy != null && e.createdBy!.isNotEmpty) || (e.createdAt != null && e.createdAt!.isNotEmpty))
+                                                                Text(
+                                                                  "${e.createdBy ?? ""} ${e.createdAt ?? ""}".trim().toUpperCase(),
+                                                                  style: mozillaTextRegularText(fontSize: 10, color: Colors.grey),
+                                                                ),
+                                                            ],
+                                                          ),
+                                                        )),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 2),
+                                          ],
                                         ],
                                       ),
                                     ),
@@ -1513,7 +1510,7 @@ class _BookingTableState extends State<BookingTable> {
                                   ),
                                 ),
 
-                                /// ACTIONS ❌
+                                /// ACTIONS
                                 DataCell(
                                   Row(
 crossAxisAlignment: CrossAxisAlignment.center,
@@ -1560,7 +1557,7 @@ crossAxisAlignment: CrossAxisAlignment.center,
                                           visualDensity:
                                           VisualDensity.compact,
                                           icon: const
-                                          Icon(Icons.arrow_forward, color: Colors.green, size: 16),
+                                          Icon(Icons.arrow_forward, color: Colors.green, size: 17),
                                           onPressed: () {
                                             showDialog(
                                               context: context,
@@ -1574,7 +1571,7 @@ crossAxisAlignment: CrossAxisAlignment.center,
                                           padding: EdgeInsets.zero,
                                           constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
                                           visualDensity: VisualDensity.compact,
-                                          icon:  Icon(Icons.more_horiz, color: Colors.green, size: 16),
+                                          icon:  Icon(Icons.edit_note, color: Colors.green, size: 18),
                                           // onPressed: (){
                                           //   controller.dashBoardDataBinding(id: item.id!);
                                           // },
@@ -1588,7 +1585,7 @@ crossAxisAlignment: CrossAxisAlignment.center,
                                         padding: EdgeInsets.zero,
                                         constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
                                         visualDensity: VisualDensity.compact,
-                                        icon:  Icon(Icons.delete_forever, color: Colors.red, size: 16),
+                                        icon:  Icon(Icons.delete_forever, color: Colors.red, size: 17),
                                         onPressed: () {
                                           // showShortcutDialog(
                                           //   context,
@@ -1618,7 +1615,7 @@ crossAxisAlignment: CrossAxisAlignment.center,
                                             tooltip: "INFORMATION",
                                             icon: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                                              child:  Icon(Icons.info_outline_rounded,  color: DynamicColors.greenClr, size: 15,),
+                                              child:  Icon(Icons.info_outline_rounded,  color: DynamicColors.greenClr, size: 18,),
                                             ),
                                             itemBuilder: (context) => [
                                               PopupMenuItem<String>(
@@ -2105,9 +2102,11 @@ DataColumn buildHeaderWithSearch({String? title,removeSearching = false, Widget?
       child: widget?? Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(title!, style: TextStyle(fontWeight: FontWeight.bold,
-              fontSize: fontSize ?? 13
-          )),
+          Center(
+            child: Text(title!, style: TextStyle(fontWeight: FontWeight.bold,
+                fontSize: fontSize ?? 13
+            )),
+          ),
           SizedBox(height: 4),
           title == "TYPE" || removeSearching == true
               ? SizedBox.shrink()

@@ -105,7 +105,7 @@ class _MyHomePageState extends State<MyHomePage> {
         behavior: HitTestBehavior.translucent,
         onPointerDown: _keyboard.handlePointerDown,
         child: Scaffold(
-          backgroundColor: DynamicColors.whiteClr,
+          backgroundColor: DynamicColors.scaffoldBg,
           appBar: isMobile
               ? const MobileAppbarHeader()
               : MainAppbarHeader(

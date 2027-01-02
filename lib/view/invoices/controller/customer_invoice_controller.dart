@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'dart:html' as html;
 import '../../../component/networks/api.dart';
+import '../../../component/text_widget.dart';
 import '../../administration/model/list_subsDiary.dart';
 import '../../customer/model/search_customer_by_mobile.dart';
 import '../../drivers_view/model/driver_commission_payment_model.dart';
@@ -15,6 +16,14 @@ import '../model/customer_invoice_filter_model.dart';
 import '../model/customer_pre_inv_filter_model.dart';
 import '../model/list_of_customer_invoice_model.dart';
 import '../model/update_customer_invoice_model.dart';
+
+bool isPreCustomerInvoiceType(String? invoiceType) =>
+    invoiceType?.trim().toLowerCase() == "pre";
+
+String customerInvoiceTitle(String? invoiceType) =>
+    isPreCustomerInvoiceType(invoiceType)
+        ? AppText.customerPreInvoice
+        : AppText.customerInvoice;
 
 class CustomerInvoiceController extends GetxController {
   ///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> todo CREATE CUSTOMER INVOICE functionality
@@ -882,7 +891,7 @@ p b {
 </head>
 <body>
 
-<h2>CUSTOMER INVOICE</h2>
+<h2>${customerInvoiceTitle(mainData.invoiceType)}</h2>
 
 <table class="no-border" width="100%" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-top: 0; margin-bottom: 20px;">
   <tr>
@@ -1020,8 +1029,11 @@ CC: CONGESTION CHARGES
       final bytes = utf8.encode(finalHtml);
       final blob = html.Blob([bytes], 'text/html');
       final url = html.Url.createObjectUrlFromBlob(blob);
+      final filePrefix = isPreCustomerInvoiceType(mainData.invoiceType)
+          ? "Customer_Pre_Invoice"
+          : "Customer_Invoice";
       html.AnchorElement(href: url)
-        ..setAttribute("download", "Invoice_${mainData.invoiceNumber}.html")
+        ..setAttribute("download", "${filePrefix}_${mainData.invoiceNumber}.html")
         ..click();
       html.Url.revokeObjectUrl(url);
     } catch (e) {
@@ -1100,12 +1112,15 @@ CC: CONGESTION CHARGES
 
     try {
       var fileBytes = excel.encode();
+      final reportName = isPreCustomerInvoiceType(mainData?.invoiceType)
+          ? "Customer_Pre_Invoice_Report.xlsx"
+          : "Customer_Invoice_Report.xlsx";
       if (fileBytes != null) {
         final content = base64Encode(fileBytes);
         final anchor = html.AnchorElement(
             href:
             "data:application/octet-stream;charset=utf-16le;base64,$content")
-          ..setAttribute("download", "Customer_Invoice_Report.xlsx")
+          ..setAttribute("download", reportName)
           ..click();
       }
     } catch (e) {
@@ -1160,7 +1175,7 @@ CC: CONGESTION CHARGES
       final formData = {
         "subsidiary_id": selectedSubsidiary?.id ?? subsidiaryData?.id,
         "to": cleanEmail,
-        "subject": "CUSTOMER INVOICE #${(mainData.invoiceNumber ?? '').toUpperCase()}",
+        "subject": "${customerInvoiceTitle(mainData.invoiceType)} #${(mainData.invoiceNumber ?? '').toUpperCase()}",
         "html": invoiceHtml,
       };
 

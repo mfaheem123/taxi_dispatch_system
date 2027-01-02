@@ -21,7 +21,9 @@ import '../../dashboard_view/widgets/user_info_widget.dart';
 import '../controller/customer_invoice_controller.dart';
 
 class UpdateCustomerInvoiceScreen extends StatefulWidget {
-  const UpdateCustomerInvoiceScreen({super.key});
+  final String? invoiceType;
+
+  const UpdateCustomerInvoiceScreen({super.key, this.invoiceType});
 
   @override
   State<UpdateCustomerInvoiceScreen> createState() => _UpdateCustomerInvoiceState();
@@ -47,6 +49,8 @@ class _UpdateCustomerInvoiceState extends State<UpdateCustomerInvoiceScreen> {
       child: GetBuilder<CustomerInvoiceController>(
           initState: (state) {},
           builder: (controller) {
+            final effectiveInvoiceType = widget.invoiceType ??
+                controller.customerInvoiceByIdModel?.customerInvoice?.invoiceType;
             return LayoutBuilder(builder: (context, constraints) {
               final double maxWidth = constraints.maxWidth;
               final bool isMobile = maxWidth < 600;
@@ -69,7 +73,7 @@ class _UpdateCustomerInvoiceState extends State<UpdateCustomerInvoiceScreen> {
                         color: DynamicColors.gryClr.withOpacity(0.5),
                         child: Row(
                           children: [
-                            Text("CUSTOMER INVOICE", style: titleDesign()),
+                            Text(customerInvoiceTitle(effectiveInvoiceType), style: titleDesign()),
                             Spacer(),
                             Obx(() => CustomButton(
                               verticalPadding: 0.0,
@@ -94,7 +98,9 @@ class _UpdateCustomerInvoiceState extends State<UpdateCustomerInvoiceScreen> {
                               style: mozillaTextRegularText(
                                   fontSize: 10, color: DynamicColors.whiteClr),
                               onTap: () {
-                                EmailCustomerInvoiceAlert.show();
+                                EmailCustomerInvoiceAlert.show(
+                                  invoiceType: effectiveInvoiceType,
+                                );
                               },
                             ),
                             SizedBox(width: 5),

@@ -190,19 +190,13 @@ class _CustomerPreInvoiceListState extends State<CustomerPreInvoiceList> {
                                         onPressed: () {
                                           Get.back();
                                           controller.getUpdateCustomerInvoice(selectedId: invoice.id);
-                                          int index = _controller.selectedMenuItems.indexWhere((element) =>
-                                          element.title == "UPDATE CUSTOMER INVOICE");
-                                          if (index != -1) {
-                                            _controller.selectedMenuItems[index].selectedItem = true;
-                                            _controller.currentPage.value =
-                                                UpdateCustomerInvoiceScreen();
-                                          } else {
-                                            _controller.currentPage.value =
-                                                UpdateCustomerInvoiceScreen();
-                                            _controller.menuBarRefresh(
-                                                title: "UPDATE CUSTOMER INVOICE",
-                                                pageName: UpdateCustomerInvoiceScreen());
-                                          }
+                                          final screen = UpdateCustomerInvoiceScreen(
+                                            invoiceType: invoice.invoiceType ?? "pre",
+                                          );
+                                          _controller.currentPage.value = screen;
+                                          _controller.menuBarRefresh(
+                                              title: "UPDATE CUSTOMER PRE INVOICE",
+                                              pageName: screen);
                                           controller.update();
                                         },
                                         icon: Icons.edit_calendar, color: DynamicColors.primaryClr,
@@ -247,6 +241,7 @@ class _CustomerPreInvoiceListState extends State<CustomerPreInvoiceList> {
                                             EmailCustomerInvoiceAlert.show(
                                               invoiceId: invoice.id,
                                               recipientEmail: invoice.customer?.email,
+                                              invoiceType: invoice.invoiceType ?? "pre",
                                             );
                                           }),
                                     ],

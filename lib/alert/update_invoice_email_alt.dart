@@ -10,10 +10,11 @@ import '../component/text_field.dart';
 import '../view/invoices/controller/account_invoice_controller.dart';
 
 class EmailInvoiceAlert {
-  static void show({int? invoiceId}) {
+  static void show({int? invoiceId, String? invoiceType}) {
     final controller = Get.find<InvoiceController>();
-    final accountEmail =
-        controller.updateInvoiceByIdModel?.accountInvoice?.accountInvoice?.account?.email ?? "";
+    final loadedInvoice = controller.updateInvoiceByIdModel?.accountInvoice?.accountInvoice;
+    final effectiveInvoiceType = invoiceType ?? loadedInvoice?.invoiceType;
+    final accountEmail = loadedInvoice?.account?.email ?? "";
     final emailCtrl = TextEditingController(
       text: accountEmail.isNotEmpty ? accountEmail.toUpperCase() : "ABC@ABC.COM",
     );
@@ -40,7 +41,7 @@ class EmailInvoiceAlert {
                 ),
                 child: Row(
                   children: [
-                    Text("EMAIL ACCOUNT INVOICE", style: titleDesign()),
+                    Text("EMAIL ${accountInvoiceTitle(effectiveInvoiceType)}", style: titleDesign()),
                     const Spacer(),
                     FocusTraversalOrder(
                       order: const NumericFocusOrder(999),

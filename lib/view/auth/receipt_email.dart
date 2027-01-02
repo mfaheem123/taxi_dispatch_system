@@ -82,6 +82,13 @@ String buildBookingReceiptHtml({
     final account = (b.account?.name ?? '').toString().toUpperCase();
     final vehicleType = (b.vehicleType?.name ?? '').toString();
     final driver = (b.driver?.username ?? '').toString();
+    final notesText = (b.notes == null || b.notes!.isEmpty)
+        ? ''
+        : b.notes!
+        .map((n) => n.note ?? '')
+        .where((text) => text.trim().isNotEmpty)
+        .join(', ')
+        .toUpperCase();
 
     return '''
 <div class="section-box">
@@ -99,6 +106,7 @@ String buildBookingReceiptHtml({
       ${buildFieldPair('PICKUP:', pickup, 'DROPOFF:', dropoff)}
       ${buildFieldPair('JOURNEY TYPE:', journeyType, 'ACCOUNT:', account)}
       ${buildFieldPair('VEHICLE TYPE:', vehicleType, 'DRIVER:', driver)}
+      ${buildFieldPair( '', '','NOTES:', notesText)}
     </table>
   </div>
 </div>
@@ -252,9 +260,19 @@ h2 {
   border: none;
   padding: 11px 12px;
   font-weight: 700;
-  font-size: 13px;
   color: #111827;
 }
+.total-label {
+  width: 50%;
+  text-align: left;
+  font-size: 13px;
+}
+.total-amount {
+  width: 50%;
+  text-align: center;
+  font-size: 16px;
+}
+
 </style>
 </head>
 <body>
@@ -297,8 +315,8 @@ $sectionsBuffer
   </div>
   <table class="total-bar" width="100%" cellpadding="0" cellspacing="0">
     <tr>
-      <td align="left">TOTAL CHARGES</td>
-      <td align="right">$totalCharges</td>
+      <td align="left" class="total-label">TOTAL CHARGES</td>
+      <td align="center" class="total-amount">$totalCharges</td>
     </tr>
   </table>
 </div>

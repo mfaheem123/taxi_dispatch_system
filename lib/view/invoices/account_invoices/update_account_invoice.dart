@@ -18,7 +18,9 @@ import '../../../utils/new_window.dart';
 import '../controller/account_invoice_controller.dart';
 
 class UpdateAccountInvoiceScreen extends StatefulWidget {
-  const UpdateAccountInvoiceScreen({super.key});
+  final String? invoiceType;
+
+  const UpdateAccountInvoiceScreen({super.key, this.invoiceType});
 
   @override
   State<UpdateAccountInvoiceScreen> createState() =>
@@ -56,6 +58,8 @@ class _UpdateAccountInvoiceScreenState
           },
 
           builder: (controller) {
+        final effectiveInvoiceType = widget.invoiceType ??
+            controller.updateInvoiceByIdModel?.accountInvoice?.accountInvoice?.invoiceType;
         return LayoutBuilder(builder: (context, constraints) {
 
           final double maxWidth = constraints.maxWidth;
@@ -79,7 +83,7 @@ class _UpdateAccountInvoiceScreenState
                 color: DynamicColors.gryClr.withOpacity(0.5),
                 child: Row(
                   children: [
-                    Text(AppText.accountInvoice, style: titleDesign()),
+                    Text(accountInvoiceTitle(effectiveInvoiceType), style: titleDesign()),
                     Spacer(),
                     CustomButton(
                       verticalPadding: 0.0,
@@ -123,7 +127,7 @@ class _UpdateAccountInvoiceScreenState
                       style: mozillaTextRegularText(
                           fontSize: 10, color: DynamicColors.whiteClr),
                       onTap: () {
-                        EmailInvoiceAlert.show();
+                        EmailInvoiceAlert.show(invoiceType: effectiveInvoiceType);
                       },
                     ),
                     SizedBox(width: 5),

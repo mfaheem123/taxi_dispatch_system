@@ -129,7 +129,7 @@ class _AccountInvoiceViewScreenState extends State<AccountInvoiceViewScreen> {
                     Image.asset('assets/cabflow_logo.png', height: 45),
                     const SizedBox(height: 8),
                     Center(
-                        child: Text("ACCOUNT INVOICE",
+                        child: Text(accountInvoiceTitle(mainData.invoiceType),
                             style: outFitRegular(
                               fontSize: 28,
                               fontWeight: FontWeight.bold,

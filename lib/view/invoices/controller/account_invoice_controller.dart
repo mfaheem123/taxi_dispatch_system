@@ -1,18 +1,30 @@
 import 'dart:convert';
 
 import 'package:bot_toast/bot_toast.dart';
+import 'package:dio/dio.dart';
 import 'package:excel/excel.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:get/get_connect/http/src/multipart/form_data.dart' as dio;
 import 'dart:html' as html;
 import '../../../component/networks/api.dart';
+import '../../../component/text_widget.dart';
 import '../../administration/model/list_subsDiary.dart';
+import '../../administration/model/user_model.dart';
 import '../../dashboard_view/models/account_darshboard_model.dart';
 import '../../setting/model/get_document_number_model.dart';
-import '../model/account_invoice_booking_model.dart';
-import '../model/account_pre_inv_filter_model.dart';
+import '../model/account_invoice_booking_model.dart' hide Employee;
+import '../model/account_pre_inv_filter_model.dart' hide Employee;
 import '../model/list_of_account_invoice_model.dart';
 import '../model/update_account_invoice_model.dart' hide Account, Subsidiary, Booking;
+
+bool isPreAccountInvoiceType(String? invoiceType) =>
+    invoiceType?.trim().toUpperCase() == "PRE";
+
+String accountInvoiceTitle(String? invoiceType) =>
+    isPreAccountInvoiceType(invoiceType)
+        ? AppText.accountPreInvoice
+        : AppText.accountInvoice;
 
 class InvoiceController extends GetxController {
   /// ==============================================Create Account Invoice ====================================================
@@ -907,7 +919,7 @@ p b {
 </head>
 <body>
 
-<h2>ACCOUNT INVOICE</h2>
+<h2>${accountInvoiceTitle(mainData.invoiceType)}</h2>
 
 <table class="no-border" width="100%" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-top: 0; margin-bottom: 20px;">
   <tr>
@@ -1012,8 +1024,11 @@ CC: CONGESTION CHARGES
       final bytes = utf8.encode(finalHtml);
       final blob = html.Blob([bytes], 'text/html');
       final url = html.Url.createObjectUrlFromBlob(blob);
+      final filePrefix = isPreAccountInvoiceType(mainData.invoiceType)
+          ? "Account_Pre_Invoice"
+          : "Account_Invoice";
       html.AnchorElement(href: url)
-        ..setAttribute("download", "Invoice_${mainData.invoiceNumber}.html")
+        ..setAttribute("download", "${filePrefix}_${mainData.invoiceNumber}.html")
         ..click();
       html.Url.revokeObjectUrl(url);
     } catch (e) {
@@ -1111,12 +1126,15 @@ CC: CONGESTION CHARGES
     // 5. Download for Web
     try {
       var fileBytes = excel.encode();
+      final reportName = isPreAccountInvoiceType(mainData.invoiceType)
+          ? "Account_Pre_Invoice_Report.xlsx"
+          : "Account_Invoice_Report.xlsx";
       if (fileBytes != null) {
         final content = base64Encode(fileBytes);
         final anchor = html.AnchorElement(
             href:
             "data:application/octet-stream;charset=utf-16le;base64,$content")
-          ..setAttribute("download", "Account_Invoice_Report.xlsx")
+          ..setAttribute("download", reportName)
           ..click();
       }
     } catch (e) {
@@ -1311,7 +1329,7 @@ CC: CONGESTION CHARGES
       final formData = {
         "subsidiary_id": subsidiaryId,
         "to": cleanEmail,
-        "subject": "ACCOUNT INVOICE #${(mainData.invoiceNumber ?? '').toUpperCase()}",
+        "subject": "${accountInvoiceTitle(mainData.invoiceType)} #${(mainData.invoiceNumber ?? '').toUpperCase()}",
         "html": invoiceHtml,
       };
 
@@ -1335,6 +1353,207 @@ CC: CONGESTION CHARGES
       return false;
     } finally {
       isLoadingEmail = false;
+      update();
+    }
+  }
+///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> ACCOUNT INVOICE EMAIL functionality
+///>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> ACCOUNT INVOICE STRIPE PAY functionality
+
+  bool isStripeLoading = false;
+  String? stripePaymentLink;
+
+  sendAccountInvoiceStripe() async {
+    isStripeLoading = true;
+    stripePaymentLink = null;
+    update();
+
+    try {
+      var formData = {
+        "invoice_type": "account",
+        "invoice_id": updateInvoiceByIdModel?.accountInvoice?.accountInvoice?.id,
+        "currency": "gbp",
+      };
+
+      var response = await Api().post(
+        formData,
+        "invoice-payments/pay",
+        sendCompanyId: true,
+        auth: true,
+      );
+      if (response.statusCode == 200) {
+        final body = response.data is Map ? response.data : <String, dynamic>{};
+        final link = (body["payment_url"] ??
+            body["url"] ??
+            body["checkout_url"] ??
+            body["data"]?["url"] ??
+            body["data"]?["payment_url"] ??
+            "")
+            .toString()
+            .trim();
+
+        if (link.isNotEmpty) {
+          stripePaymentLink = link;
+          BotToast.showText(text: "PAYMENT LINK GENERATED!");
+          return link;
+        }
+
+        BotToast.showText(text: "LINK NOT FOUND IN RESPONSE!");
+        return null;
+      } else {
+        BotToast.showText(text: "FAILED (${response.statusCode})");
+        return null;
+      }
+    } on DioException catch (e) {
+      debugPrint("STATUS: ${e.response?.statusCode}");
+      debugPrint("BODY: ${e.response?.data}");
+      BotToast.showText(text: e.response?.data?['message']?.toString() ?? "Bad Request (400)");
+      return null;
+    } finally {
+      isStripeLoading = false;
+      update();
+    }
+  }
+
+  bool isSendingStripeLink = false;
+
+  Map<String, dynamic>? _asJsonMap(dynamic data) {
+    final dynamic decoded = data is String ? jsonDecode(data) : data;
+    if (decoded is Map<String, dynamic>) return decoded;
+    if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    return null;
+  }
+
+  sendInvoicePaymentSms({
+    required String mobile,
+    required String paymentLink,
+  }) async {
+    final String cleanMobile = mobile.trim();
+    final String cleanLink = paymentLink.trim();
+
+    if (cleanMobile.isEmpty) {
+      BotToast.showText(text: 'Please write mobile');
+      return false;
+    }
+    if (cleanLink.isEmpty) {
+      BotToast.showText(text: 'Please generate a payment link first');
+      return false;
+    }
+
+    isSendingStripeLink = true;
+    update();
+
+    var formData = {
+      'mobile': cleanMobile,
+      'custom_message': 'THIS IS YOUR PAYMENT LINK: $cleanLink',
+    };
+    try {
+      // final smsFormData = dio.FormData.fromMap({
+      //   'mobile': jsonEncode([cleanMobile]),
+      //   'custom_message': 'THIS IS YOUR PAYMENT LINK: $cleanLink',
+      // });
+
+      var response = await Api().post(
+        formData,
+        'sms/send-sms',
+        sendCompanyId: true, auth: true,
+      );
+
+      if (response != null && response.statusCode == 200) {
+        final Map<String, dynamic>? raw = _asJsonMap(response.data);
+        final bool ok = raw == null ||
+            raw['status'] == true ||
+            raw['status']?.toString() == 'true';
+        final String msg = raw?['message']?.toString() ??
+            (ok ? 'SMS SENT SUCCESSFULLY' : 'FAILED TO SEND SMS');
+        BotToast.showText(text: msg);
+        return ok;
+      }
+
+      BotToast.showText(text: 'Failed to send SMS');
+      return false;
+    } catch (e) {
+      debugPrint('Error sending invoice SMS: $e');
+      BotToast.showText(text: 'Failed to send SMS');
+      return false;
+    } finally {
+      isSendingStripeLink = false;
+      update();
+    }
+  }
+
+  sendInvoicePaymentEmail({
+    required String email,
+    required String paymentLink,
+  }) async {
+    final String cleanEmail = email.trim();
+    final String cleanLink = paymentLink.trim();
+
+    if (cleanEmail.isEmpty) {
+      BotToast.showText(text: 'Please write email');
+      return false;
+    }
+    if (cleanLink.isEmpty) {
+      BotToast.showText(text: 'Pehle GENERATE LINK par click karein');
+      return false;
+    }
+
+    isSendingStripeLink = true;
+    update();
+
+    try {
+      final invoice = updateInvoiceByIdModel?.accountInvoice?.accountInvoice;
+      final dynamic rawSubsidiaryId = invoice?.subsidiaryId ??
+          Employee.selectedEmployee?.subsidiaryId ??
+          Api().sp.read('userData')?['subsidiary_id'] ??
+          3;
+
+      final int subsidiaryId = rawSubsidiaryId is int
+          ? rawSubsidiaryId
+          : int.tryParse(rawSubsidiaryId.toString()) ?? 3;
+
+      var formData = {
+        'subsidiary_id': subsidiaryId,
+        'to': [cleanEmail],
+        'subject': 'Payment Link',
+        'text': 'THIS IS YOUR PAYMENT LINK: $cleanLink',
+      };
+
+      var response = await Api().post(
+        formData,
+        'emails/send',
+        sendCompanyId: true,
+        auth: true,
+      );
+
+      if (response != null && response.statusCode == 200) {
+        final Map<String, dynamic>? raw = _asJsonMap(response.data);
+        final String rawMsg = raw?['message']?.toString().trim() ?? '';
+        final bool looksLikeProcessMsg =
+            rawMsg.toLowerCase().contains('process') &&
+                rawMsg.toLowerCase().contains('sent');
+
+        final bool ok = raw == null ||
+            raw['status'] == true ||
+            raw['status']?.toString() == 'true' ||
+            looksLikeProcessMsg;
+
+        final String msg = ok
+            ? 'EMAIL SENT SUCCESSFULLY!'
+            : (rawMsg.isNotEmpty ? rawMsg : 'FAILED TO SEND EMAIL');
+
+        BotToast.showText(text: msg);
+        return ok;
+      }
+
+
+      BotToast.showText(text: 'Failed to send email');
+      return false;
+    } catch (e) {
+      debugPrint('Error sending invoice email: $e');
+      BotToast.showText(text: 'Failed to send email');
+      return false;
+    } finally {
+      isSendingStripeLink = false;
       update();
     }
   }
