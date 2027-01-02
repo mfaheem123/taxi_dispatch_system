@@ -35,6 +35,7 @@ class StripePayment {
     String? errorMessage;
     String? generatedLink;
     bool isCopied = false;
+    bool isSending = false;
 
     Get.dialog(
       Dialog(
@@ -144,6 +145,7 @@ class StripePayment {
                                 controller: emailCtrl,
                                 hintText: "EMAIL",
                                 borderRadius: 5,
+                                inputFormatters: [UpperCaseTextFormatter()],
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -258,9 +260,40 @@ class StripePayment {
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                           ),
-                          onTap: () {
-                            Get.back();
+                          onTap: isSending
+                              ? null
+                              : () async {
+                            final link = generatedLink?.trim() ?? '';
+                            if (link.isEmpty) {
+                              setState(() => errorMessage = "Please generate a payment link first.");
+                              return;
+                            }
+
+                            setState(() {
+                              isSending = true;
+                              errorMessage = null;
+                            });
+
+                            final bool sent = isSms
+                                ? await controller.sendInvoicePaymentSms(
+                              mobile: mobileCtrl.text,
+                              paymentLink: link,
+                            )
+                                : await controller.sendInvoicePaymentEmail(
+                              email: emailCtrl.text,
+                              paymentLink: link,
+                            );
+
+                            if (!context.mounted) return;
+
+                            if (sent) {
+                              Get.back(); // Do NOT call setState after closing
+                              return;
+                            }
+
+                            setState(() => isSending = false);
                           },
+
                         ),
                       ],
                     ),
@@ -273,9 +306,11 @@ class StripePayment {
       ),
       barrierDismissible: true,
     ).then((_) {
-      amountCtrl.dispose();
-      mobileCtrl.dispose();
-      emailCtrl.dispose();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        amountCtrl.dispose();
+        mobileCtrl.dispose();
+        emailCtrl.dispose();
+      });
     });
   }
 }
