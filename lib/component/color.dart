@@ -15,5 +15,8 @@ class DynamicColors {
   static Color redClr = Colors.red;
   static Color greenClr = Colors.green;
   static Color gryClr = Color(0xffA0DCFF);
+  static Color scaffoldBg = const Color(0xFFF4F6F9);
+  static Color lightBlueBg = const Color(0xFFF7FDFF);
+  static Color lightBlue = const Color(0xFFEBF4FA);
   // static Color gryClr = Colors.grey;
 }

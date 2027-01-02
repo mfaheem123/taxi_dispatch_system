@@ -79,9 +79,7 @@ class _ByDefaultDashboardState extends State<ByDefaultDashboard> {
   @override
   void initState() {
     // TODO: implement initState
-    controller = Get.isRegistered<DashboardController>()
-        ? Get.find<DashboardController>()
-        : Get.put(DashboardController());
+    controller = DashboardController.register();
     super.initState();
     if (controller.dashboardAllData == null) {
       controller.dashboardData();
@@ -193,6 +191,7 @@ class _ByDefaultDashboardState extends State<ByDefaultDashboard> {
       final bookingTable = Container(
         width: double.infinity,
         decoration: BoxDecoration(
+          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.grey.shade300),
         ),

@@ -28,6 +28,7 @@ import '../dashboard_view/widgets/via_location.dart';
 import '../locations_view/Model/location_types_zoneModel.dart' show ZoneObject;
 import '../locations_view/controller/locations_controller.dart';
 import '../accounts/model/list_escort_model.dart' show Escorts;
+import '../../component/color.dart';
 
 // ════════════════════════════════════════════════════════════════════
 // Typography
@@ -275,9 +276,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     );
   }
 
-  final DashboardController controller = Get.isRegistered<DashboardController>()
-      ? Get.find<DashboardController>()
-      : Get.put(DashboardController());
+  final DashboardController controller = DashboardController.register();
   final LocationController _controller = Get.isRegistered<LocationController>()
       ? Get.find<LocationController>()
       : Get.put(LocationController());
@@ -366,7 +365,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   ),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: DynamicColors.lightBlueBg,
                       borderRadius: BorderRadius.circular(isMobile ? 0 : 10),
                       border: Border.all(color: _border.withOpacity(0.2)),
                     ),

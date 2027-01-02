@@ -59,7 +59,7 @@ class ViewDriversMap extends StatefulWidget {
 class _ViewDriversMapState extends State<ViewDriversMap>
     with SingleTickerProviderStateMixin {
   // final dashBoardCntrl = Get.find<DashboardController>();
-  final dashBoardCntrl = Get.put(DashboardController());
+  final dashBoardCntrl = DashboardController.register();
 
   late final MapController mapController;
   int? selectTrackingCarId;

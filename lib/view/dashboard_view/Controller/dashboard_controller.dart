@@ -584,6 +584,10 @@ class DashboardController extends GetxController {
   WebSocketChannel? _driverLoginChannel;
   WebSocketChannel? _busyDriverChannel;
 
+  String? _cliConnectedUrl;
+  String? _driverLoginConnectedUrl;
+  String? _busyDriverConnectedUrl;
+
   /// Session key of the call handed off to the dashboard form.
   String? dashboardSessionKey;
 
@@ -614,7 +618,7 @@ class DashboardController extends GetxController {
       _openSockets.remove(channel);
       if (!identical(_cliChannel, channel)) return;
     }
-    if (_socketsDisposed || generation != _socketGeneration) return;
+    if (_socketsDisposed || isDetachedForm || generation != _socketGeneration) return;
     if (_cliRetry?.isActive == true) return;
 
     if (_cliConnectedAt != null &&
@@ -632,7 +636,7 @@ class DashboardController extends GetxController {
     );
     _cliRetry = Timer(delay, () {
       _cliRetry = null;
-      if (_socketsDisposed || generation != _socketGeneration) return;
+      if (_socketsDisposed || isDetachedForm || generation != _socketGeneration) return;
       connectToCli(sendCompanyId: sendCompanyId);
     });
   }
@@ -643,18 +647,7 @@ class DashboardController extends GetxController {
     dynamic userId,
     bool sendCompanyId = false,
   }) {
-    if (_socketsDisposed) return;
-
-    _cliRetry?.cancel();
-    _cliRetry = null;
-
-    final previous = _cliChannel;
-    _cliChannel = null;
-    _cliConnectedAt = null;
-    if (previous != null) {
-      _openSockets.remove(previous);
-      _closeQuietly(previous.sink);
-    }
+    if (_socketsDisposed || isDetachedForm) return;
 
     final emp = Employee.selectedEmployee;
     final List<String> resolvedExtensions =
@@ -682,12 +675,31 @@ class DashboardController extends GetxController {
     final String path =
         queryParams.isEmpty ? "/cli" : "/cli?${queryParams.join('&')}";
     final url = Uri.parse("$socketUrl$path");
+
+    if (_cliChannel != null && _cliConnectedUrl == url.toString()) {
+      print("CLI socket already active for url: $url");
+      return;
+    }
+
+    _cliRetry?.cancel();
+    _cliRetry = null;
+
+    final previous = _cliChannel;
+    _cliChannel = null;
+    _cliConnectedUrl = null;
+    _cliConnectedAt = null;
+    if (previous != null) {
+      _openSockets.remove(previous);
+      _closeQuietly(previous.sink);
+    }
+
     final generation = _socketGeneration;
 
     try {
       print("Connecting to CLI socket: $url");
       final channel = WebSocketChannel.connect(url);
       _cliChannel = channel;
+      _cliConnectedUrl = url.toString();
       _channel = channel;
       _openSockets.add(channel);
 
@@ -699,6 +711,9 @@ class DashboardController extends GetxController {
         },
         onError: (Object error) {
           print("CLI socket connect failed - url: $url - error: $error");
+          if (identical(_cliChannel, channel)) {
+            _cliConnectedUrl = null;
+          }
           _scheduleCliReconnect(
             channel,
             generation,
@@ -741,6 +756,9 @@ class DashboardController extends GetxController {
         },
         onError: (error) {
           print("CLI socket error - url: $url - $error");
+          if (identical(_cliChannel, channel)) {
+            _cliConnectedUrl = null;
+          }
           _scheduleCliReconnect(
             channel,
             generation,
@@ -749,6 +767,9 @@ class DashboardController extends GetxController {
         },
         onDone: () {
           print("CLI socket closed - url: $url");
+          if (identical(_cliChannel, channel)) {
+            _cliConnectedUrl = null;
+          }
           _scheduleCliReconnect(
             channel,
             generation,
@@ -758,6 +779,7 @@ class DashboardController extends GetxController {
       );
     } catch (e) {
       print("CLI socket connect error - url: $url - $e");
+      _cliConnectedUrl = null;
       _scheduleCliReconnect(
         null,
         generation,
@@ -772,18 +794,29 @@ class DashboardController extends GetxController {
 
   // 2. Connect To Driver Login
   void connectToDriverLogin({bool sendCompanyId = false}) {
+    if (_socketsDisposed || isDetachedForm) return;
+
+    final url = Uri.parse(_buildSocketUrl("/driver-login",
+        sendCompanyId: sendCompanyId, useDriverFilter: true));
+
+    if (_driverLoginChannel != null && _driverLoginConnectedUrl == url.toString()) {
+      print("Driver login socket already active for url: $url");
+      return;
+    }
+
     final previous = _driverLoginChannel;
+    _driverLoginChannel = null;
+    _driverLoginConnectedUrl = null;
     if (previous != null) {
       _openSockets.remove(previous);
       _closeQuietly(previous.sink);
     }
 
-    final url = Uri.parse(_buildSocketUrl("/driver-login",
-        sendCompanyId: sendCompanyId, useDriverFilter: true));
     final generation = _socketGeneration;
     try {
       final channel = WebSocketChannel.connect(url);
       _driverLoginChannel = channel;
+      _driverLoginConnectedUrl = url.toString();
       _channel = channel;
       _trackSocket(channel, "Driver login", url);
 
@@ -826,18 +859,25 @@ class DashboardController extends GetxController {
             print("Driver login socket parse error: $e");
           }
         },
-        onError: (error) =>
-            print("Driver login socket error - url: $url - $error"),
+        onError: (error) {
+          print("Driver login socket error - url: $url - $error");
+          if (identical(_driverLoginChannel, channel)) {
+            _driverLoginConnectedUrl = null;
+          }
+        },
         onDone: () {
           print("🔌 Driver login socket disconnected - url: $url");
           _openSockets.remove(channel);
+          if (identical(_driverLoginChannel, channel)) {
+            _driverLoginConnectedUrl = null;
+          }
           // Ye socket humne khud replace/close kiya ho (naya connect ya
           // subsidiary change) to reconnect NAHI karna, warna infinite loop.
           if (!identical(_driverLoginChannel, channel)) return;
-          if (_socketsDisposed || generation != _socketGeneration) return;
+          if (_socketsDisposed || isDetachedForm || generation != _socketGeneration) return;
           _driverLoginRetry?.cancel();
           _driverLoginRetry = Timer(_reconnectDelay, () {
-            if (_socketsDisposed || generation != _socketGeneration) return;
+            if (_socketsDisposed || isDetachedForm || generation != _socketGeneration) return;
             connectToDriverLogin(sendCompanyId: sendCompanyId);
             // Disconnect ke dauran miss hue events recover karne ke liye
             _scheduleDriversResync();
@@ -846,6 +886,7 @@ class DashboardController extends GetxController {
       );
     } catch (e) {
       print("Error: $e");
+      _driverLoginConnectedUrl = null;
     }
   }
 
@@ -857,18 +898,29 @@ class DashboardController extends GetxController {
 
   // 3. Connect To Busy Driver
   void connectToBusyDriver({bool sendCompanyId = false}) {
+    if (_socketsDisposed || isDetachedForm) return;
+
+    final url = Uri.parse(_buildSocketUrl("/driver-busy",
+        sendCompanyId: sendCompanyId, useDriverFilter: true));
+
+    if (_busyDriverChannel != null && _busyDriverConnectedUrl == url.toString()) {
+      print("Driver busy socket already active for url: $url");
+      return;
+    }
+
     final previous = _busyDriverChannel;
+    _busyDriverChannel = null;
+    _busyDriverConnectedUrl = null;
     if (previous != null) {
       _openSockets.remove(previous);
       _closeQuietly(previous.sink);
     }
 
-    final url = Uri.parse(_buildSocketUrl("/driver-busy",
-        sendCompanyId: sendCompanyId, useDriverFilter: true));
     final generation = _socketGeneration;
     try {
       final channel = WebSocketChannel.connect(url);
       _busyDriverChannel = channel;
+      _busyDriverConnectedUrl = url.toString();
       _channel = channel;
       _trackSocket(channel, "Driver busy", url);
 
@@ -904,22 +956,30 @@ class DashboardController extends GetxController {
             print("Driver busy socket parse error: $e");
           }
         },
-        onError: (error) =>
-            print("Driver busy socket error - url: $url - $error"),
+        onError: (error) {
+          print("Driver busy socket error - url: $url - $error");
+          if (identical(_busyDriverChannel, channel)) {
+            _busyDriverConnectedUrl = null;
+          }
+        },
         onDone: () {
           print("🔌 Driver busy socket disconnected - url: $url");
           _openSockets.remove(channel);
+          if (identical(_busyDriverChannel, channel)) {
+            _busyDriverConnectedUrl = null;
+          }
           if (!identical(_busyDriverChannel, channel)) return;
-          if (_socketsDisposed || generation != _socketGeneration) return;
+          if (_socketsDisposed || isDetachedForm || generation != _socketGeneration) return;
           _busyDriverRetry?.cancel();
           _busyDriverRetry = Timer(_reconnectDelay, () {
-            if (_socketsDisposed || generation != _socketGeneration) return;
+            if (_socketsDisposed || isDetachedForm || generation != _socketGeneration) return;
             connectToBusyDriver(sendCompanyId: sendCompanyId);
           });
         },
       );
     } catch (e) {
       print("Error: $e");
+      _busyDriverConnectedUrl = null;
     }
   }
 
@@ -1430,6 +1490,7 @@ class DashboardController extends GetxController {
   }
 
   inItStateOFController() async {
+    if (isDetachedForm) return;
     // Runs from MyHomePage's initState, so it runs again on every sign-in.
     // Clear anything the previous session left open, then re-arm the flag so
     // the sockets below are allowed to live.
@@ -5249,6 +5310,9 @@ class DashboardController extends GetxController {
     _cliChannel = null;
     _driverLoginChannel = null;
     _busyDriverChannel = null;
+    _cliConnectedUrl = null;
+    _driverLoginConnectedUrl = null;
+    _busyDriverConnectedUrl = null;
     isConnected = false;
 
     // The periodic pollers. _timer is the one that matters most: it is

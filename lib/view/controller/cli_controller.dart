@@ -413,9 +413,7 @@ class CliController extends GetxController {
   }
 
   // ================= CLI SCREEN (cli_new_designing.dart) =================
-  DashboardController get _dashboard => Get.isRegistered<DashboardController>()
-      ? Get.find<DashboardController>()
-      : Get.put(DashboardController());
+  DashboardController get _dashboard => DashboardController.register();
 
   String extensionNumber = '';
 

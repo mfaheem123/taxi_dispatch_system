@@ -42,6 +42,11 @@ class _DriversViewState extends State<DriversView> with TickerProviderStateMixin
   // header icons / list become keyboard-active.
   final DashboardController _driverController = Get.find<DashboardController>();
 
+  late final AnimationController _resetController = AnimationController(
+    duration: const Duration(milliseconds: 800),
+    vsync: this,
+  );
+
   late final AnimationController _refreshController = AnimationController(
     duration: const Duration(milliseconds: 800),
     vsync: this,
@@ -49,18 +54,28 @@ class _DriversViewState extends State<DriversView> with TickerProviderStateMixin
 
   @override
   void dispose() {
+    _resetController.dispose();
     _refreshController.dispose();
     super.dispose();
   }
 
   // Header icons list
   final List<IconData> headerIcons = [
-    Icons.reset_tv_outlined,
-    Icons.refresh,
-    Icons.visibility_off_sharp,
-    Icons.mail,
-    Icons.send,
-    Icons.share
+    Icons.settings_backup_restore,   // restr
+    Icons.sync,   // refresh
+    Icons.person_off,  // untruck
+    Icons.forward_to_inbox,  // email
+    Icons.forum_rounded,   // sms
+    Icons.dataset_linked_rounded       // subsidiary
+  ];
+
+  final List<String> headerTooltips = [
+    "RESET",
+    "REFRESH",
+    "UNTRACK",
+    "SEND EMAIL",
+    "SEND SMS",
+    "SUBSIDIARY",
   ];
 
   int selectedHeaderIndex = 0; // upar icons ke liye
@@ -128,6 +143,7 @@ class _DriversViewState extends State<DriversView> with TickerProviderStateMixin
     switch (index) {
       case 0: // reset_tv_outlined
         debugPrint("Header action: RESET");
+        _resetController.forward(from: 0.0);
         showSubsidairy.value = false;
         _driverController.setDriverSubsidiaryFilter(false);
         _driverController.selectedDriverIndex = 0;
@@ -383,6 +399,7 @@ class _DriversViewState extends State<DriversView> with TickerProviderStateMixin
             height: containerFormHeight,
             // height: screenHeight >=940? screenHeight * 0.51: screenHeight * 0.80,
             child: Card(
+              color: DynamicColors.lightBlueBg,
               elevation: 4,
               // shape: RoundedRectangleBorder(
               //   borderRadius: BorderRadius.circular(16),
@@ -417,49 +434,65 @@ class _DriversViewState extends State<DriversView> with TickerProviderStateMixin
                           final isSelected =
                               isHeaderMode && selectedHeaderIndex == index;
 
-                          return GestureDetector(
-                            onTap: () {
-                              // Keep the highlight in sync with mouse taps too,
-                              // and reuse the same per-index action as keyboard.
-                              setState(() {
-                                isHeaderMode = true;
-                                selectedHeaderIndex = index;
-                              });
-                              _activateHeaderIcon(context, index);
+                          return Tooltip(
+                            message: headerTooltips[index],
+                            child: GestureDetector(
+                              onTap: () {
+                                // Keep the highlight in sync with mouse taps too,
+                                // and reuse the same per-index action as keyboard.
+                                setState(() {
+                                  isHeaderMode = true;
+                                  selectedHeaderIndex = index;
+                                });
+                                _activateHeaderIcon(context, index);
 
 
-                              debugPrint("Clicked on header icon index $index");
-                            },
-                            child: Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isSelected
-                                    ? Colors.blue.shade200
-                                    : Colors.transparent,
-                              ),
-                              padding: const EdgeInsets.all(4),
-                              child: Builder(
-                                builder: (context) {
-                                  Widget iconWidget = Icon(
-                                    icon,
-                                    size: 18,
-                                    color: DynamicColors.primaryClr,
-                                  );
-
-                                  if (index == 1) {
-                                    return AnimatedBuilder(
-                                      animation: _refreshController,
-                                      builder: (context, child) {
-                                        return Transform.rotate(
-                                          angle: _refreshController.value * 2.0 * 3.1415926535,
-                                          child: child,
-                                        );
-                                      },
-                                      child: iconWidget,
+                                debugPrint("Clicked on header icon index $index");
+                              },
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isSelected
+                                      ? Colors.blue.shade200
+                                      : Colors.transparent,
+                                ),
+                                padding: const EdgeInsets.all(4),
+                                child: Builder(
+                                  builder: (context) {
+                                    Widget iconWidget = Icon(
+                                      icon,
+                                      size: 18,
+                                      color: DynamicColors.primaryClr,
                                     );
-                                  }
-                                  return iconWidget;
-                                },
+
+                                    if (index == 0) {
+                                      return AnimatedBuilder(
+                                        animation: _resetController,
+                                        builder: (context, child) {
+                                          return Transform.rotate(
+                                            angle: _resetController.value * 2.0 * 3.1415926535,
+                                            child: child,
+                                          );
+                                        },
+                                        child: iconWidget,
+                                      );
+                                    }
+
+                                    if (index == 1) {
+                                      return AnimatedBuilder(
+                                        animation: _refreshController,
+                                        builder: (context, child) {
+                                          return Transform.rotate(
+                                            angle: _refreshController.value * 2.0 * 3.1415926535,
+                                            child: child,
+                                          );
+                                        },
+                                        child: iconWidget,
+                                      );
+                                    }
+                                    return iconWidget;
+                                  },
+                                ),
                               ),
                             ),
                           );
@@ -713,52 +746,31 @@ class _DriversViewState extends State<DriversView> with TickerProviderStateMixin
                                               : null,
                                           borderRadius: const BorderRadius.all(Radius.circular(4)),
                                         ),
-                                        child: Text(
-                                          (driver.username ?? "").maxLength(6).toUpperCase(),
-                                          style: mozillaTextRegularText(
-                                              fontSize: 10,
-                                              color: DynamicColors.whiteClr,
-                                              fontWeight: FontWeight.bold),
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
+                                        child: Column(
+                                          children: [
+                                            Text(
+                                              (driver.username ?? "").maxLength(6).toUpperCase(),
+                                              style: mozillaTextRegularText(
+                                                  fontSize: 10,
+                                                  color: DynamicColors.whiteClr,
+                                                  fontWeight: FontWeight.bold),
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                            SizedBox(height: 1),
+                                            // const Divider(height: 1, thickness: 0.5),
+                                            SizedBox(height: 2),
+
+                                            // Vehicle Type
+                                            Text(
+                                              (driver.vehicleType ?? "").maxLength(6).toUpperCase(),
+                                              style: mozillaTextRegularText(fontSize: 10,   color: DynamicColors.whiteClr,),
+
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ],
                                         ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-
-                                    // Vehicle Type
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        (driver.vehicleType ?? "").maxLength(6).toUpperCase(),
-                                        style: mozillaTextRegularText(fontSize: 10),
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-
-
-                                    //  Share Icon
-                                    IconButton(
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(),
-                                      onPressed: () {},
-                                      icon: const Icon(
-                                        Icons.mobile_screen_share,
-                                        size: 15,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-
-                                    //  Online Time
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        timeOnline,
-                                        style: mozillaTextRegularText(fontSize: 10),
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
                                       ),
                                     ),
                                     const SizedBox(width: 4),
@@ -772,17 +784,45 @@ class _DriversViewState extends State<DriversView> with TickerProviderStateMixin
                                           color: DynamicColors.secondaryClr,
                                           borderRadius: const BorderRadius.all(Radius.circular(4)),
                                         ),
-                                        child: Text(
-                                          (driver.zone ?? "-").maxLength(6),
-                                          style: mozillaTextRegularText(
-                                              fontSize: 10,
-                                              color: DynamicColors.primaryClr,
-                                              fontWeight: FontWeight.bold),
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
+                                        child: Column(
+                                          children: [
+                                            Text(
+                                              (driver.zone ?? "-").maxLength(6),
+                                              style: mozillaTextRegularText(
+                                                  fontSize: 10,
+                                                  color: DynamicColors.primaryClr,
+                                                  fontWeight: FontWeight.bold),
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                            SizedBox(height: 1,),
+
+                                            // const Divider(height: 1, thickness: 0.5),
+                                            SizedBox(height: 2),
+
+                                            //  Online Time
+                                            Text(
+                                              timeOnline,
+                                              style: mozillaTextRegularText(fontSize: 10),
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
+                                    const SizedBox(width: 4),
+                                    //  Share Icon
+                                    IconButton(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      onPressed: () {},
+                                      icon: const Icon(
+                                        Icons.mobile_screen_share,
+                                        size: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
 
                                   ],
                                 ),

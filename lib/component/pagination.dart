@@ -31,6 +31,7 @@
 // }
 
 
+import 'package:dashboard_new1/component/color.dart';
 import 'package:flutter/material.dart';
 import 'package:number_pagination/number_pagination.dart';
 
@@ -65,21 +66,21 @@ class PaginationWidget extends StatelessWidget {
         fontSize: 10,
 
 
-        firstPageIcon: const Icon(Icons.first_page, color: Colors.black, size: 10),
-        lastPageIcon: const Icon(Icons.last_page, color: Colors.black, size: 10),
+        firstPageIcon:  Icon(Icons.first_page, color:  DynamicColors.primaryClr, size: 10),
+        lastPageIcon:  Icon(Icons.last_page, color:  DynamicColors.primaryClr, size: 10),
 
-        previousPageIcon: const Center(
+        previousPageIcon:  Center(
           child: Text('Previous',
-            style: TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.w500),
+            style: TextStyle(color: DynamicColors.primaryClr, fontSize: 10, fontWeight: FontWeight.w500),
           ),
         ),
-        nextPageIcon: const Center(
+        nextPageIcon:  Center(
           child: Text('Next',
-            style: TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.w500),
+            style: TextStyle(color: DynamicColors.primaryClr, fontSize: 10, fontWeight: FontWeight.w500),
           ),
         ),
-
-        selectedButtonColor: Colors.black,
+            buttonRadius: 7,
+        selectedButtonColor:  DynamicColors.primaryClr,
         unSelectedButtonColor: Colors.white,
       ),
     );

@@ -28,9 +28,7 @@ class _SuggestionViewState extends State<SuggestionView> {
       ? Get.find<SuggestionController>()
       : Get.put(SuggestionController());
 
-  DashboardController dashboardController = Get.isRegistered<DashboardController>()
-      ? Get.find<DashboardController>()
-      : Get.put(DashboardController());
+  DashboardController dashboardController = DashboardController.register();
 
   @override
   void initState() {

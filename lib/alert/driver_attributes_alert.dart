@@ -23,9 +23,7 @@ class _DriverAttributesAlertState extends State<DriverAttributesAlert> {
       : Get.put(DriverAttributeController());
 
   late final DashboardController dashController = widget.formController ??
-      (Get.isRegistered<DashboardController>()
-          ? Get.find<DashboardController>()
-          : Get.put(DashboardController()));
+      DashboardController.register();
 
   @override
   void initState() {

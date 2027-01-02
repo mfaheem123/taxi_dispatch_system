@@ -18,7 +18,7 @@ class DriverActionAlert extends StatelessWidget {
     required this.driverMobile,
     required this.driverID,
   });
-  DashboardController controller =Get.put(DashboardController());
+  DashboardController controller = DashboardController.register();
   @override
   Widget build(BuildContext context) {
     return GetBuilder<DashboardController>(

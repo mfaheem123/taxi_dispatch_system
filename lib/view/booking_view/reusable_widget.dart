@@ -330,9 +330,7 @@ void _handleBookingMenuAction(
       builder: (_) => EditBookingFare(bookingId: item.id, bookingItem: item),
     ).then((_) => onRefresh?.call());
   } else if (title == 'RECOVER') {
-    final dash = Get.isRegistered<DashboardController>()
-        ? Get.find<DashboardController>()
-        : Get.put(DashboardController());
+    final dash = DashboardController.register();
     Future.value(dash.recoverBooking(item.id)).then((_) => onRefresh?.call());
   } else if (title == 'UPDATE') {
     openEditBookingTab(item.id);

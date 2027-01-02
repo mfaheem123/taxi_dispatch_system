@@ -723,7 +723,7 @@ class _BookingRoutesScreenState extends State<BookingRoutesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const Color pageBg = Color(0xFFF4F6F9);
+    const Color pageBg = Color(0xFFC7DCFF);
     const Color panelWhite = Colors.white;
     const Color borderGrey = Color(0xFFDCE2E8);
     const Color textDark = Color(0xFF1F2937);

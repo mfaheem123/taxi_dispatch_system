@@ -59,9 +59,7 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
   // Same controllers / variables the dashboard booking form
   // (lib/view/auth/dashboard_form_widget.dart) reads and writes.
   // ---------------------------------------------------------------------------
-  final DashboardController controller = Get.isRegistered<DashboardController>()
-      ? Get.find<DashboardController>()
-      : Get.put(DashboardController());
+  final DashboardController controller = DashboardController.register();
   final LocationController _locationController =
       Get.isRegistered<LocationController>()
           ? Get.find<LocationController>()

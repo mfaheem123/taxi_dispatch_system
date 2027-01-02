@@ -61,7 +61,7 @@ class _SearchBookingAlertState extends State<SearchBookingAlert> {
   final ScrollController _scrollController = ScrollController();
   final ScrollController _horizontalScrollController = ScrollController();
   late final DashboardController deshController =
-      widget.formController ?? Get.put(DashboardController());
+      widget.formController ?? DashboardController.register();
 
   // Focus Nodes for Keyboard Navigation & Glow Effect
   final FocusNode _dialogFocusNode = FocusNode();

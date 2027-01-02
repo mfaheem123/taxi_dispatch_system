@@ -227,9 +227,9 @@ class _MapViewWidgetState extends State<MapViewWidget> {
         final bool isMapTab = controller.selectedTab.value == "MAPS";
 
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
+          decoration: BoxDecoration(
+            color: DynamicColors.lightBlueBg,
+            boxShadow: const [
               BoxShadow(
                 color: Colors.black12,
                 blurRadius: 8,
