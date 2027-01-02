@@ -174,7 +174,11 @@ class _MultiBookingState extends State<MultiBooking> {
                         setState(() {
                           // _currentPage = CompleteBookingsScreen();
                           final DashboardController _controller = Get.find();
-                          final screen = MultiReservationScreen(multiBookingId: item.id);
+                          final screen = MultiReservationScreen(
+                            // Each multi booking gets a screen state of its own.
+                            key: ValueKey('multiBooking:${item.id}'),
+                            multiBookingId: item.id,
+                          );
                           _controller.currentPage.value = screen;
                           controller.menuBarController.menuBarRefresh(title: "MULTI BOOKING | UPDATE", pageName: screen);
                         });

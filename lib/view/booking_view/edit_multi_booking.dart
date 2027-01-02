@@ -23,6 +23,7 @@ import '../dashboard_view/Controller/dashboard_controller.dart';
 import '../dashboard_view/models/account_darshboard_model.dart';
 import '../dashboard_view/models/dashboard_model.dart';
 import 'controller.dart';
+import 'multi_booking_draft.dart';
 import '../dashboard_view/widgets/via_location.dart';
 import '../locations_view/Model/location_types_zoneModel.dart' show ZoneObject;
 import '../locations_view/controller/locations_controller.dart';
@@ -43,8 +44,19 @@ class MultiReservationScreen extends StatefulWidget {
 class _MultiReservationScreenState extends State<MultiReservationScreen> {
   TimeOfDay? selectedTime;
 
-  bool isAllSelected = false;
-  Set<int> selectedRowIndices = {};
+  /// Ticked bookings, by id.
+  Set<String> get _tickedIds => _draft.tickedIds;
+
+  bool get isAllSelected =>
+      reservations.isNotEmpty &&
+      reservations.every((r) => _tickedIds.contains(r['id']));
+
+  void _toggleAll(bool ticked) {
+    setState(() {
+      _tickedIds.clear();
+      if (ticked) _tickedIds.addAll(reservations.map((r) => r['id'] ?? ''));
+    });
+  }
 
   static const Color _border = Color(0xFFE1E7F0);
   static const Color _fieldFill = Color(0xFFF2F5F9);
@@ -55,13 +67,20 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
 
   int selectedRowIndex = 0;
 
-  // ---------------------------------------------------------------------------
-  // Same controllers / variables the dashboard booking form
-  // (lib/view/auth/dashboard_form_widget.dart) reads and writes.
-  // ---------------------------------------------------------------------------
-  final DashboardController controller = Get.isRegistered<DashboardController>()
-      ? Get.find<DashboardController>()
-      : Get.put(DashboardController());
+  /// Everything entered for this multi booking. Outlives the screen, so
+  /// coming back to it shows the same data.
+  late final MultiBookingDraft _draft =
+      MultiBookingDraft.of(widget.multiBookingId);
+
+  /// This screen's OWN form: the same class and fields as the dashboard
+  /// booking form, but a separate instance, so nothing entered or loaded here
+  /// shows up on the dashboard form (or the other way round).
+  DashboardController get controller => _draft.form;
+
+  /// Completes once the dropdown data is in [controller]; loading a booking
+  /// waits for it, because its selections are looked up in those lists.
+  late final Future<void> _formReady;
+
   final LocationController _locationController =
       Get.isRegistered<LocationController>()
           ? Get.find<LocationController>()
@@ -88,11 +107,11 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
   /// page even when no field has been focused yet.
   final FocusNode _pageFocusNode = FocusNode(debugLabel: 'MultiBookingPage');
 
-  /// TIME and LEAD belong to this screen only (not the dashboard's shared
-  /// controllers), so they start blank ("--:-- --") here without touching the
-  /// dashboard form. Filled by the picker or by loading a ticked booking.
-  final TextEditingController _timeController = TextEditingController();
-  final TextEditingController _leadController = TextEditingController();
+  /// TIME and LEAD are kept apart from [controller]'s own, which pre-fill the
+  /// current time, so they start blank ("--:-- --") here. Filled by
+  /// the picker or by loading a ticked booking.
+  TextEditingController get _timeController => _draft.timeController;
+  TextEditingController get _leadController => _draft.leadController;
 
   /// Header search boxes of the reservations table (DATETIME / REF # / J/T).
   final TextEditingController _dateSearchController = TextEditingController();
@@ -104,8 +123,6 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
     _pickupFocusNode.dispose();
     _dropFocusNode.dispose();
     _pageFocusNode.dispose();
-    _timeController.dispose();
-    _leadController.dispose();
     _dateSearchController.dispose();
     _refSearchController.dispose();
     _jtSearchController.dispose();
@@ -127,14 +144,9 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
   @override
   void initState() {
     super.initState();
-    if (controller.dashboardAllData == null) {
-      controller.dashboardData();
-    }
+    _formReady = _seedFromDashboard();
     if (_locationController.locationtypezoneModel == null) {
       _locationController.getLocationTypeZone();
-    }
-    if (controller.escortList.isEmpty) {
-      controller.fetchEscortList();
     }
     _bookingController.getMultiReservations(widget.multiBookingId,
         clearSearch: true);
@@ -143,6 +155,31 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
       if (!mounted) return;
       if (!_pageFocusNode.hasFocus) _pageFocusNode.requestFocus();
     });
+  }
+
+  /// Borrows the read-only lookups (dropdown lists, accounts, drivers) from
+  /// the dashboard's instance. What the operator enters is never copied.
+  Future<void> _seedFromDashboard() async {
+    // update() can't run while this screen is still being built.
+    await WidgetsBinding.instance.endOfFrame;
+    // isClosed, not mounted: the form outlives the screen, and is only closed
+    // by a logout.
+    if (controller.isClosed) return;
+    final dashboard = _bookingController.menuBarController;
+    if (dashboard.dashboardAllData == null) {
+      await dashboard.dashboardData();
+      if (controller.isClosed) return;
+    }
+    controller.seedReferenceDataFrom(dashboard);
+    // Needed to restore a loaded booking's restricted drivers.
+    controller.allDriverData ??= dashboard.allDriverData;
+    if (controller.escortList.isEmpty) controller.fetchEscortList();
+    final subsidiary = controller.selectSubsidiariesValue;
+    if (controller.dashboardAccountData == null && subsidiary != null) {
+      await controller.getAccountData(subsidiariesId: subsidiary.id);
+      if (controller.isClosed) return;
+    }
+    controller.update();
   }
 
   /// Owns the reservations table's data (API call and row mapping).
@@ -201,24 +238,25 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
   /// to every booking ticked in the left table. Clears the ticks on success.
   Future<bool> _saveSelectedReservations({String? stripeCustomerId}) async {
     if (_bookingController.multiReservationsSaving.value) return false;
-    final rows = reservations;
-    final ids = (selectedRowIndices.toList()..sort())
-        .where((i) => i < rows.length)
-        .map((i) => rows[i]['id'] ?? '')
-        .where((id) => id.isNotEmpty)
+    final ids = reservations
+        .map((r) => r['id'] ?? '')
+        .where((id) => id.isNotEmpty && _tickedIds.contains(id))
         .toList();
     final ok = await _bookingController.updateMultiReservations(
+      form: controller,
       ids: ids,
       time: _timeController.text,
       leadTime: _leadController.text,
       multiBookingId: widget.multiBookingId,
       stripeCustomerId: stripeCustomerId,
     );
-    if (ok && mounted) {
-      setState(() {
-        selectedRowIndices.clear();
-        isAllSelected = false;
-      });
+    // Saved: empty the rest of the draft too (the form itself has been reset),
+    // even if the screen was left meanwhile, so it doesn't come back.
+    if (ok && !controller.isClosed) {
+      _tickedIds.clear();
+      _timeController.clear();
+      _leadController.clear();
+      if (mounted) setState(() {});
     }
     return ok;
   }
@@ -226,12 +264,13 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
   /// Loads a ticked booking into the form (addresses, lat/lng, vias, ...),
   /// then copies its time and lead time into this screen's own fields.
   Future<void> _loadBooking(String? id) async {
+    await _formReady;
+    if (controller.isClosed) return;
     await controller.dashBoardDataBinding(id: id);
-    if (!mounted) return;
-    setState(() {
-      _timeController.text = controller.pickUpTimeController.text;
-      _leadController.text = controller.minController.text;
-    });
+    if (controller.isClosed) return;
+    _timeController.text = controller.pickUpTimeController.text;
+    _leadController.text = controller.minController.text;
+    if (mounted) setState(() {});
   }
 
   void _onAccountChanged(DashboardAccountObject? v) {
@@ -387,9 +426,8 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
     });
   }
 
-  /// DROP's via icon — same check and dialog as the dashboard form. No
-  /// formController: this screen runs on the untagged dashboard controller,
-  /// which is what ViaLocation falls back to.
+  /// DROP's via icon — same check and dialog as the dashboard form, handed
+  /// this screen's own controller.
   void _openViaLocations() {
     if (controller.pickupController.text.isEmpty) {
       BotToast.showText(text: 'Please write pickup and dropoff location');
@@ -397,7 +435,7 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
     }
     showDialog(
       context: context,
-      builder: (_) => ViaLocation(),
+      builder: (_) => ViaLocation(formController: controller),
     );
   }
 
@@ -509,13 +547,10 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
     );
   }
 
-  /// A header search reloads the rows, so ticks (kept as row indices) would
-  /// point at different bookings: clear them.
+  /// A header search reloads the rows, which can hide ticked bookings: clear
+  /// the ticks.
   void _onTableSearch(String key, String value) {
-    setState(() {
-      selectedRowIndices.clear();
-      isAllSelected = false;
-    });
+    setState(_tickedIds.clear);
     _bookingController.searchMultiReservations(key, value);
   }
 
@@ -535,15 +570,7 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                 if (event is KeyDownEvent &&
                     (event.logicalKey == LogicalKeyboardKey.enter ||
                         event.logicalKey == LogicalKeyboardKey.space)) {
-                  setState(() {
-                    isAllSelected = !isAllSelected;
-                    if (isAllSelected) {
-                      selectedRowIndices = Set.from(
-                          List.generate(reservations.length, (i) => i));
-                    } else {
-                      selectedRowIndices.clear();
-                    }
-                  });
+                  _toggleAll(!isAllSelected);
                   return KeyEventResult.handled;
                 }
                 return KeyEventResult.ignored;
@@ -554,17 +581,7 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                 child: Checkbox(
                   value: isAllSelected,
                   activeColor: DynamicColors.primaryClr,
-                  onChanged: (val) {
-                    setState(() {
-                      isAllSelected = val ?? false;
-                      if (isAllSelected) {
-                        selectedRowIndices = Set.from(
-                            List.generate(reservations.length, (i) => i));
-                      } else {
-                        selectedRowIndices.clear();
-                      }
-                    });
-                  },
+                  onChanged: (val) => _toggleAll(val ?? false),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
@@ -595,8 +612,8 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
       ],
       items: rows,
       rowBuilder: (item, widths) {
-        final index = reservations.indexOf(item);
-        final bool isRowSelected = selectedRowIndices.contains(index);
+        final id = item['id'] ?? '';
+        final bool isRowSelected = _tickedIds.contains(id);
 
         return [
           Center(
@@ -609,13 +626,9 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                           event.logicalKey == LogicalKeyboardKey.space)) {
                     setState(() {
                       if (isRowSelected) {
-                        selectedRowIndices.remove(index);
-                        isAllSelected = false;
+                        _tickedIds.remove(id);
                       } else {
-                        selectedRowIndices.add(index);
-                        if (selectedRowIndices.length == reservations.length) {
-                          isAllSelected = true;
-                        }
+                        _tickedIds.add(id);
                         // Same as ticking with the mouse: load this
                         // booking (addresses, lat/lng, vias) into the form.
                         _loadBooking(item['id']);
@@ -634,14 +647,9 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
                     onChanged: (val) {
                       setState(() {
                         if (val == true) {
-                          selectedRowIndices.add(index);
-                          if (selectedRowIndices.length ==
-                              reservations.length) {
-                            isAllSelected = true;
-                          }
+                          _tickedIds.add(id);
                         } else {
-                          selectedRowIndices.remove(index);
-                          isAllSelected = false;
+                          _tickedIds.remove(id);
                         }
                       });
                     },
@@ -692,6 +700,7 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
   // ────────── Right Form Section Widget ──────────
   Widget _buildRightFormSection() {
     return GetBuilder<DashboardController>(
+      tag: _draft.formTag,
       builder: (_) => FocusTraversalGroup(
           policy: OrderedTraversalPolicy(),
           child: LayoutBuilder(
@@ -1703,18 +1712,21 @@ class _MultiReservationScreenState extends State<MultiReservationScreen> {
         _alertIconBtn(
             Icons.settings_suggest,
             22.2,
-            () =>
-                showDialog(context: context, builder: (_) => SettingsDialog())),
+            () => showDialog(
+                context: context,
+                builder: (_) => SettingsDialog(formController: controller))),
         _alertIconBtn(
             Icons.attach_money,
             22.4,
             () => showDialog(
-                context: context, builder: (_) => ChildSeatsAlert())),
+                context: context,
+                builder: (_) => ChildSeatsAlert(formController: controller))),
         _alertIconBtn(
             Icons.sticky_note_2,
             22.6,
-            () =>
-                showDialog(context: context, builder: (_) => ExtraInfoAlert())),
+            () => showDialog(
+                context: context,
+                builder: (_) => ExtraInfoAlert(formController: controller))),
       ],
     );
   }

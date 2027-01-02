@@ -43,6 +43,7 @@ import '../widgets/via_location.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../administration/model/user_model.dart';
 import '../models/sms_email_search_model.dart';
+import '../../booking_view/multi_booking_draft.dart';
 
 RxString shortCutKeyValue = 'shortCutKey'.obs;
 
@@ -84,6 +85,7 @@ class DashboardController extends GetxController {
   /// login starts on a fresh one. Call it only once the signed-in screens are
   /// gone — their fields are still using its TextEditingControllers until then.
   static Future<void> unregister() async {
+    MultiBookingDraft.clearAll();
     if (!Get.isRegistered<DashboardController>()) return;
     await Get.delete<DashboardController>(force: true);
   }

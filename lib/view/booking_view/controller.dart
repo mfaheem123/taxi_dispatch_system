@@ -571,19 +571,20 @@ class BookingController extends GetxController{
 
   RxBool multiReservationsSaving = false.obs;
 
-  /// Posts the MULTI BOOKING | UPDATE form for the bookings in [ids]
+  /// Posts [form], the MULTI BOOKING | UPDATE screen's own controller (not
+  /// the dashboard's), for the bookings in [ids]
   /// ("[1, 2]"). Always sends pickup / dropoff with lat/lng, date and time;
   /// every other field (vias, customer, account, vehicle, driver, fares,
   /// charges, alerts, ...) only when filled. Keys match bookings/add.
   /// Reloads [multiReservations] for [multiBookingId] on success.
   Future<bool> updateMultiReservations({
+    required DashboardController form,
     required List<String> ids,
     required String time,
     String leadTime = '',
     String? multiBookingId,
     String? stripeCustomerId,
   }) async {
-    final form = menuBarController;
     if (ids.isEmpty) {
       BotToast.showText(text: 'Select at least one reservation');
       return false;
@@ -769,7 +770,8 @@ class BookingController extends GetxController{
       final ok = response != null &&
           (response.statusCode == 200 || response.statusCode == 201);
       if (ok) {
-        form.refreshPostAllFields();
+        // Closed when the user logged out while the save was in flight.
+        if (!form.isClosed) form.refreshPostAllFields();
         BotToast.showText(text: 'RESERVATIONS UPDATED SUCCESSFULLY');
         await getMultiReservations(multiBookingId);
       } else {
