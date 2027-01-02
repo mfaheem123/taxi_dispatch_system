@@ -332,9 +332,15 @@ class _DriversViewState extends State<DriversView> with TickerProviderStateMixin
                 } else if (!isHeaderMode) {
                   setState(() => isHeaderMode = true); // driver list -> header
                 } else {
-                  // header -> wrap to last map button
-                  controller.selectedMapButtonIndex = _mapButtonCount - 1;
-                  controller.update();
+                  // header -> back to booking form's SAVE [HOME] button
+                  final saveBtn = controller.saveButtonFocusNode;
+                  if (saveBtn.context != null) {
+                    saveBtn.requestFocus();
+                  } else {
+                    // Fallback when booking form isn't mounted.
+                    controller.selectedMapButtonIndex = _mapButtonCount - 1;
+                    controller.update();
+                  }
                 }
               }
               return KeyEventResult.handled;

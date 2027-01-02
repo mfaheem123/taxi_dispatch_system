@@ -50,7 +50,7 @@ class ByDefaultDashboard extends StatefulWidget {
 }
 
 class _ByDefaultDashboardState extends State<ByDefaultDashboard> {
-  FocusNode _focusNode = FocusNode();
+  FocusNode _focusNode = FocusNode(skipTraversal: true);
   final FocusNode swap1FN = FocusNode();
   final FocusNode swap1FNTwoWay = FocusNode();
   final FocusNode clearPic = FocusNode();
@@ -79,7 +79,9 @@ class _ByDefaultDashboardState extends State<ByDefaultDashboard> {
   @override
   void initState() {
     // TODO: implement initState
-    controller = DashboardController.register();
+    controller = Get.isRegistered<DashboardController>()
+        ? Get.find<DashboardController>()
+        : Get.put(DashboardController());
     super.initState();
     if (controller.dashboardAllData == null) {
       controller.dashboardData();
@@ -127,224 +129,225 @@ class _ByDefaultDashboardState extends State<ByDefaultDashboard> {
     return DashboardShortcuts(
       child: GetBuilder<DashboardController>(initState: (v) {
 
-      controller.seeZoneOnMapp();
-      // controller.getMobileNumberWithName();
-      if (_controller.locationtypezoneModel == null) {
-        _controller.getLocationTypeZone();
-      }
-    }, builder: (controller) {
-      if (controller.dashboardAllData == null) {
-        return material.Center(child: CircularProgressIndicator());
-      }
+        controller.seeZoneOnMapp();
+        // controller.getMobileNumberWithName();
+        if (_controller.locationtypezoneModel == null) {
+          _controller.getLocationTypeZone();
+        }
+      }, builder: (controller) {
+        if (controller.dashboardAllData == null) {
+          return material.Center(child: CircularProgressIndicator());
+        }
 
-      final bookingForm = KeyedSubtree(
-        key: _bookingFormKey,
-        child: BookingFormScreen(),
-      );
+        final bookingForm = KeyedSubtree(
+          key: _bookingFormKey,
+          child: BookingFormScreen(),
+        );
 
 // Height used by the side panels. On the very first frame the booking
 // form hasn't been measured yet (_bookingFormHeight == null), so fall
 // back to a sensible height — otherwise the SizedBox imposes no vertical
 // constraint and MapViewWidget's inner Stack crashes with "size: MISSING".
-      final sidePanelHeight = _bookingFormHeight ?? screenHeight * 0.6;
+        final sidePanelHeight = _bookingFormHeight ?? screenHeight * 0.6;
 
 // On iPad / mobile (anything narrower than a desktop) the three
 // panels stack vertically instead of sitting side-by-side.
-      final topSection = isDesktop
-          ? Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(flex: 5, child: bookingForm),
-          Expanded(
-            flex: 2,
-            child: SizedBox(
-              height: sidePanelHeight,
+        final topSection = isDesktop
+            ? Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 5, child: bookingForm),
+            Expanded(
+              flex: 2,
+              child: SizedBox(
+                height: sidePanelHeight,
+                child: DriversView(),
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: SizedBox(
+                height: sidePanelHeight,
+                child: MapViewWidget(),
+              ),
+            ),
+          ],
+        )
+            : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            bookingForm,
+            const SizedBox(height: 12),
+            SizedBox(
+              height: screenHeight * 0.6,
               child: DriversView(),
             ),
-          ),
-          Expanded(
-            flex: 3,
-            child: SizedBox(
-              height: sidePanelHeight,
+            const SizedBox(height: 12),
+            SizedBox(
+              height: screenHeight * 0.6,
               child: MapViewWidget(),
             ),
-          ),
-        ],
-      )
-          : Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          bookingForm,
-          const SizedBox(height: 12),
-          SizedBox(
-            height: screenHeight * 0.6,
-            child: DriversView(),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: screenHeight * 0.6,
-            child: MapViewWidget(),
-          ),
-        ],
-      );
+          ],
+        );
 
-      final bookingTable = Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: BookingTable(),
-        ),
-      );
+        final bookingTable = Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: BookingTable(),
+          ),
+        );
 
-      final body = Column(
-        children: [
-          topSection,
-          // Booking table is hidden in the stacked (iPad / mobile) layout.
-          if (isDesktop) bookingTable,
-        ],
-      );
-      // The stacked layout is taller than the screen, so make it scrollable.
+        final body = Column(
+          children: [
+            topSection,
+            // Booking table is hidden in the stacked (iPad / mobile) layout.
+            if (isDesktop) bookingTable,
+          ],
+        );
+        // The stacked layout is taller than the screen, so make it scrollable.
 
-      return RawKeyboardListener(
-        focusNode: _focusNode,
-        autofocus: true,
-        onKey: (RawKeyEvent event) {
-          if (event is RawKeyDownEvent) {
-            final key = event.logicalKey;
-            if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-              return;
-            } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-              return;
-            } else if (event.logicalKey.keyLabel == "F8") {
-              if (controller.pickupController.text.isNotEmpty &&
-                  controller.dropOffController.text.isNotEmpty) {
-                DashboardF8Alert.show();
+        return RawKeyboardListener(
+          focusNode: _focusNode,
+          autofocus: true,
+          onKey: (RawKeyEvent event) {
+            if (event is RawKeyDownEvent) {
+              final key = event.logicalKey;
+              if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                return;
+              } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                return;
+              } else if (event.logicalKey.keyLabel == "F8") {
+                if (controller.pickupController.text.isNotEmpty &&
+                    controller.dropOffController.text.isNotEmpty) {
+                  DashboardF8Alert.show();
+                }
+                return;
+              } else if (event.logicalKey.keyLabel == "F3") {
+                showDriverInfoAlert();
+                return;
+              } else if (event.logicalKey.keyLabel == "F4") {
+                showDriverEarningsAlert();
+                return;
+              } else if (event.logicalKey.keyLabel == "/") {
+                showSystemShortcutsAlert();
+                return;
               }
-              return;
-            } else if (event.logicalKey.keyLabel == "F3") {
-              showDriverInfoAlert();
-              return;
-            } else if (event.logicalKey.keyLabel == "F4") {
-              showDriverEarningsAlert();
-              return;
-            } else if (event.logicalKey.keyLabel == "/") {
-              showSystemShortcutsAlert();
-              return;
-            }
-            else if (event.logicalKey.keyLabel == "F9") {
-              if (controller.pickupController.text.isNotEmpty &&
-                  controller.dropOffController.text.isNotEmpty) {
-                DashboardF9Alert.show();
+              else if (event.logicalKey.keyLabel == "F9") {
+                if (controller.pickupController.text.isNotEmpty &&
+                    controller.dropOffController.text.isNotEmpty) {
+                  DashboardF9Alert.show();
+                }
+                return;
               }
-              return;
             }
-          }
-        },
-        child: Column(
-        children: [
-          Container(
-            decoration: BoxDecoration(
-                color: DynamicColors.secondaryClr),
+          },
+          child: Column(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                    color: DynamicColors.secondaryClr),
 
-            child: Row(
-              // mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                ShortcutKeyWidget(),
-                ShortcutKeyWidget(
-                    keyss: "F2",
-                    valuess: "BOOKING FORM"),
-                ShortcutKeyWidget(
-                    keyss: "F3",
-                    valuess: "DRIVER VEHICLE"),
-                ShortcutKeyWidget(
-                    keyss: "F4",
-                    valuess: "DRIVER EARNING"),
-                ShortcutKeyWidget(
-                    keyss: "F6", valuess: "QUOTATION"),
-                ShortcutKeyWidget(
-                    keyss: "/", valuess: "SHORTCUTS"),
-                // width >= 1900
-                //     ? Spacer()
-                //     : SizedBox.shrink(),
-                const Spacer(),
-                Padding(
-                  padding:
-                  const EdgeInsets.only(right: 6.0),
-                  child: Focus(
-                    // Key handling only: the CustomButton owns the Tab stop.
-                    canRequestFocus: false,
-                    onKeyEvent: (node, event) {
-                      if (event is! KeyDownEvent) {
-                        return KeyEventResult.ignored;
-                      }
-                      final key = event.logicalKey;
-                      if (key == LogicalKeyboardKey.space) {
-                        setState(() {
-                          controller.hideDashBoard.value =
-                          !controller.hideDashBoard.value;
-                        });
-                        return KeyEventResult.handled;
-                      }
-                      if (key != LogicalKeyboardKey.tab) {
-                        return KeyEventResult.ignored;
-                      }
-                      if (HardwareKeyboard.instance.isShiftPressed) {
-                        // Back to the last map button of the driver panel.
-                        if (controller.driverPanelFocusNode.context == null) {
-                          return KeyEventResult.ignored;
-                        }
-                        controller.selectedMapButtonIndex = 3;
-                        controller.driverPanelFocusNode.requestFocus();
-                        controller.update();
-                        return KeyEventResult.handled;
-                      }
-                      // Forward: into the booking table, else back to the form.
-                      final moved =
-                          controller.focusFirstTableRow?.call() ?? false;
-                      if (!moved) {
-                        controller.focusBookingFormFirstField?.call();
-                      }
-                      return KeyEventResult.handled;
-                    },
-                    child: CustomButton(
-                    focusNode: controller.hideDashboardFocusNode,
-                    width: 135,
-                    height: 35,
-                    borderRadius: 6,
-                    verticalPadding: 0,
-                    style: mozillaTextSemiBoldText(
-                        fontSize: 11,
-                        color: DynamicColors.whiteClr),
-                    onTap: () {
-                    setState(() {
-                      controller.hideDashBoard.value =
-                      !controller.hideDashBoard.value;
-                    });
-                    },
-                    btnText:
-                    controller.hideDashBoard.value
-                        ? "HIDE DASHBOARD[F12]"
-                        : "SHOW DASHBOARD[F12]",
-                  ),
-                  ),
+                child: Row(
+                  // mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    ShortcutKeyWidget(),
+                    ShortcutKeyWidget(
+                        keyss: "F2",
+                        valuess: "BOOKING FORM"),
+                    ShortcutKeyWidget(
+                        keyss: "F3",
+                        valuess: "DRIVER VEHICLE"),
+                    ShortcutKeyWidget(
+                        keyss: "F4",
+                        valuess: "DRIVER EARNING"),
+                    ShortcutKeyWidget(
+                        keyss: "F6", valuess: "QUOTATION"),
+                    ShortcutKeyWidget(
+                        keyss: "/", valuess: "SHORTCUTS"),
+                    // width >= 1900
+                    //     ? Spacer()
+                    //     : SizedBox.shrink(),
+                    const Spacer(),
+                    Padding(
+                      padding:
+                      const EdgeInsets.only(right: 6.0),
+                      child: Focus(
+                        // Key handling only: the CustomButton owns the Tab stop.
+                        canRequestFocus: false,
+                        onKeyEvent: (node, event) {
+                          if (event is! KeyDownEvent) {
+                            return KeyEventResult.ignored;
+                          }
+                          final key = event.logicalKey;
+                          if (key == LogicalKeyboardKey.space) {
+                            setState(() {
+                              controller.hideDashBoard.value =
+                              !controller.hideDashBoard.value;
+                            });
+                            return KeyEventResult.handled;
+                          }
+                          if (key != LogicalKeyboardKey.tab) {
+                            return KeyEventResult.ignored;
+                          }
+                          if (HardwareKeyboard.instance.isShiftPressed) {
+                            // Back to the last map button of the driver panel.
+                            if (controller.driverPanelFocusNode.context == null) {
+                              return KeyEventResult.ignored;
+                            }
+                            controller.selectedMapButtonIndex = 3;
+                            controller.driverPanelFocusNode.requestFocus();
+                            controller.update();
+                            return KeyEventResult.handled;
+                          }
+                          // Forward: into the booking table, else back to the form.
+                          final moved =
+                              controller.focusFirstTableRow?.call() ?? false;
+                          if (!moved) {
+                            controller.focusBookingFormFirstField?.call();
+                          }
+                          return KeyEventResult.handled;
+                        },
+                        child: CustomButton(
+                          focusNode: controller.hideDashboardFocusNode,
+                          focusBorderColor: DynamicColors.primaryClr,
+                          focusBorderWidth: 2.5,
+                          width: 135,
+                          height: 35,
+                          borderRadius: 6,
+                          verticalPadding: 0,
+                          style: mozillaTextSemiBoldText(
+                              fontSize: 11,
+                              color: DynamicColors.whiteClr),
+                          onTap: () {
+                            setState(() {
+                              controller.hideDashBoard.value =
+                              !controller.hideDashBoard.value;
+                            });
+                          },
+                          btnText:
+                          controller.hideDashBoard.value
+                              ? "HIDE DASHBOARD[F12]"
+                              : "SHOW DASHBOARD[F12]",
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              SafeArea(
+                child: controller.hideDashBoard.value
+                    ? (isDesktop ? body : SingleChildScrollView(child: body))
+                    : bookingTable,
+              ),
+            ],
           ),
-          SafeArea(
-            child: controller.hideDashBoard.value
-                ? (isDesktop ? body : SingleChildScrollView(child: body))
-                : bookingTable,
-          ),
-        ],
-        ),
-      );
-    }),
+        );
+      }),
     );
   }
 

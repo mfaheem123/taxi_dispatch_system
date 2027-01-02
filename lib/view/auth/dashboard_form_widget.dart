@@ -414,7 +414,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                   },
                                   (addr) =>
                                       setState(() => _selectedPickup = addr),
-                                  1,
+                                  10,
                                   zoneLabel: (z) => z.name!,
                                   searchFieldName: "PICKUP LOCATION",
                                   onPickIndex: (index) {
@@ -471,13 +471,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                                 CrossAxisAlignment.stretch,
                                             children: [
                                               _field('FL',
-                                                  tab: 4.3,
+                                                  tab: 14,
                                                   controller: controller
                                                       .selectAirportController),
                                               const SizedBox(height: 4),
 
                                               _field('ARP',
-                                                  tab: 4.6,
+                                                  tab: 15,
                                                   controller: controller
                                                       .arrivalTimeController),
                                               // _timeField('ARP',
@@ -517,7 +517,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                               Expanded(
                                                 flex: 5,
                                                 child: _field('FL',
-                                                    tab: 4.3,
+                                                    tab: 14,
                                                     controller: controller
                                                         .selectAirportController),
                                               ),
@@ -525,7 +525,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                               SizedBox(
                                                 width: _sz(200),
                                                 child: _field('ARP',
-                                                    tab: 4.6,
+                                                    tab: 15,
                                                     controller: controller
                                                         .arrivalTimeController),
                                               ),
@@ -572,7 +572,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                   },
                                   (addr) =>
                                       setState(() => _selectedDrop = addr),
-                                  4,
+                                  20,
                                   zoneLabel: (z) => z.name!,
                                   searchFieldName: "DROP LOCATION",
                                   onPickIndex: (index) =>
@@ -654,14 +654,14 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                 const SizedBox(height: 4),
                                 _grid(isMobile ? 1 : (isTablet ? 3 : 5), [
                                   _field('Name',
-                                      tab: 8,
+                                      tab: 30,
                                       controller: controller.nameController),
                                   _field('Email',
-                                      tab: 9,
+                                      tab: 31,
                                       controller: controller.emailController),
                                   _customerAutocompleteField(
                                     'Mobile',
-                                    tab: 10,
+                                    tab: 32,
                                     controller: controller.mobileController,
                                     customers: controller.customerPhoneNumber
                                             ?.customerInfo ??
@@ -687,47 +687,50 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     },
                                   ),
                                   _field('Tel.',
-                                      tab: 11,
+                                      tab: 33,
                                       controller: controller.telController),
                                   FocusTraversalOrder(
-                                    order: const NumericFocusOrder(11.5),
-                                    child: SizedBox(
-                                      height: _sz(32),
-                                      width: double.infinity,
-                                      child: ElevatedButton.icon(
-                                        onPressed: () {
-                                          // print("PICK BOOKING COMMIT");
-                                          _showPickBookingAlert();
-                                        },
-                                        icon: const Icon(Icons.search,
-                                            size: 16, color: Colors.white),
-                                        label: const Text(
-                                          'Pick Booking',
-                                          style: TextStyle(
-                                              fontSize: _fsField,
-                                              color: Colors.white),
-                                        ),
-                                        style: ButtonStyle(
-                                          backgroundColor:
-                                              WidgetStateProperty.all(_purple),
-                                          padding: WidgetStateProperty.all(
-                                              EdgeInsets.zero),
-                                          shape: WidgetStateProperty.all(
-                                            RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                            ),
+                                    order: const NumericFocusOrder(34),
+                                    child: GlowFocus(
+                                      radius: 6,
+                                      child: SizedBox(
+                                        height: _sz(32),
+                                        width: double.infinity,
+                                        child: ElevatedButton.icon(
+                                          onPressed: () {
+                                            // print("PICK BOOKING COMMIT");
+                                            _showPickBookingAlert();
+                                          },
+                                          icon: const Icon(Icons.search,
+                                              size: 16, color: Colors.white),
+                                          label: const Text(
+                                            'Pick Booking',
+                                            style: TextStyle(
+                                                fontSize: _fsField,
+                                                color: Colors.white),
                                           ),
-                                          side: WidgetStateProperty.resolveWith(
-                                              (states) {
-                                            if (states.contains(
-                                                WidgetState.focused)) {
-                                              return const BorderSide(
-                                                  color: Colors.white,
-                                                  width: 2);
-                                            }
-                                            return BorderSide.none;
-                                          }),
+                                          style: ButtonStyle(
+                                            backgroundColor:
+                                                WidgetStateProperty.all(_purple),
+                                            padding: WidgetStateProperty.all(
+                                                EdgeInsets.zero),
+                                            shape: WidgetStateProperty.all(
+                                              RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                            ),
+                                            side: WidgetStateProperty.resolveWith(
+                                                (states) {
+                                              if (states.contains(
+                                                  WidgetState.focused)) {
+                                                return const BorderSide(
+                                                    color: Colors.white,
+                                                    width: 2);
+                                              }
+                                              return BorderSide.none;
+                                            }),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -735,7 +738,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                 ]),
                                 _grid(cols, [
                                   WebDateField('Date',
-                                      tab: 12,
+                                      tab: 35,
                                       // The calendar is an overlay off the
                                       // root Overlay, so _withFormFont at the
                                       // top of this screen never reaches it.
@@ -764,7 +767,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                             controller.pickUpDatePicked = true;
                                           })),
                                   _timeField('Time',
-                                      tab: 13,
+                                      tab: 36,
                                       controller:
                                           controller.pickUpTimeController,
                                       onPicked: () =>
@@ -824,18 +827,18 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                           text:
                                               "Please select pickup and drop location first");
                                     }
-                                  }, 14,
+                                  }, 37,
                                       itemLabel: (p) => p.journeyType!,
                                       allowUnselect: false),
                                   _field('Lead Time',
-                                      tab: 15,
+                                      tab: 38,
                                       controller: controller.minController),
                                 ]),
                                 _grid(isMobile ? 1 : 4, [
                                   Obx(
                                     () => _field(
                                       'No. of Passengers',
-                                      tab: 16,
+                                      tab: 39,
                                       prefix: Icons.person_outline,
                                       controller: controller.passController,
                                       isError:
@@ -852,13 +855,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     'luggage'.toUpperCase(),
                                     Icons.luggage,
                                     controller.luggController,
-                                    _isReturnJourney ? 17 : 17,
+                                    40,
                                   ),
                                   luggageField(
                                     'small luggage'.toUpperCase(),
                                     Icons.luggage,
                                     controller.sluggController,
-                                    _isReturnJourney ? 18 : 18,
+                                    41,
                                   ),
                                   _dropdown<DashboardAccountObject>(
                                     'SELECT ACCOUNT',
@@ -885,7 +888,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                         );
                                       }
                                     },
-                                    19,
+                                    42,
                                     itemLabel: (p) => p.name!,
                                   ),
                                 ]),
@@ -913,7 +916,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                         controller.selectDepartmentData = v;
                                         controller.update();
                                       }),
-                                      _isReturnJourney ? 34 : 20,
+                                      80,
                                       itemLabel: (p) => p.name ?? "",
                                     ),
                                   if (controller.selectAccountValue != null &&
@@ -926,7 +929,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                       controller.escortList,
                                       (v) => setState(() =>
                                           controller.selectEscortValue = v),
-                                      _isReturnJourney ? 35 : 21,
+                                      81,
                                       itemLabel: (e) =>
                                           (e.name ?? '').toUpperCase(),
                                     ),
@@ -947,7 +950,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                           [],
                                       (v) => setState(() =>
                                           controller.selectOrderValue = v),
-                                      _isReturnJourney ? 35.5 : 22,
+                                      82,
                                       itemLabel: (p) => p is Map
                                           ? (p['order_number']?.toString() ??
                                               '')
@@ -959,7 +962,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                           true)
                                     _field(
                                       'BY',
-                                      tab: _isReturnJourney ? 35.8 : 23,
+                                      tab: 83,
                                       prefix: Icons.perm_identity,
                                       controller: controller.bookedByController,
                                     ),
@@ -981,7 +984,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                           controller.passController.text);
                                       controller.getFaresCalculation();
                                     }),
-                                    _isReturnJourney ? 36 : 24,
+                                    84,
                                     itemLabel: (p) => p.name!,
                                     allowUnselect: false,
                                   ),
@@ -993,11 +996,11 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                           const [],
                                       (v) => setState(() =>
                                           controller.onPaymentTypeChanged(v)),
-                                      _isReturnJourney ? 37 : 25,
+                                      85,
                                       itemLabel: (p) => p.name!,
                                       allowUnselect: false),
                                   _field('FARE',
-                                      tab: _isReturnJourney ? 38 : 26,
+                                      tab: 86,
                                       prefix: Icons.currency_pound,
                                       controller: controller.slugController),
                                 ]),
@@ -1151,7 +1154,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             (addr) {
               setState(() => _selectedDrop = addr);
             },
-            20,
+            50,
             zoneLabel: (z) => z.name!,
             searchFieldName: "PICKUP TWO WAY LOCATION",
             onPickIndex: (index) => controller.tapSelect(index),
@@ -1182,18 +1185,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 controller.markers.removeWhere(
                     (marker) => marker.type == "PICKUP TWO WAY LOCATION");
               }
-              // controller.tempStoreReturnMils = null;
-              // controller.fixedFare.value = "0";
-              // controller.returnFareValue = "";
-              // controller.slugControllerReturn.clear();
-              // // controller.slugController.clear();
               controller.dropDownShow.value = false;
-              // controller.tempStoreMils = null;
               controller.fetchRouteFromOSRM();
               controller.update();
-              // FocusScope.of(Get.context!)
-              //     .requestFocus(controller.pickupTwoTextFieldFocusNode);
-              // _clearTwoWayData(controller);
             },
             addressFocusNode: controller.pickupTwoTextFieldFocusNode,
             onCurrentLocation: () async {
@@ -1209,19 +1203,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _field('FL',
-                          tab: 23.3,
+                          tab: 54,
                           controller: controller.selectAirportControllerReturn),
                       const SizedBox(height: 4),
 
                       _field('ARP',
-                          tab: 23.6,
+                          tab: 55,
                           controller: controller.arrivalReturnTimeController),
-                      // _timeField('ARP',
-                      //     tab: 22.6,
-                      //     controller: controller
-                      //         .arrivalReturnTimeController,
-                      //     onPicked: () =>
-                      //         controller.arrivalReturnTimePicked = true),
                     ],
                   )
                 : Row(
@@ -1241,7 +1229,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                       Expanded(
                         flex: 5,
                         child: _field('FL',
-                            tab: 23.3,
+                            tab: 54,
                             controller:
                                 controller.selectAirportControllerReturn),
                       ),
@@ -1249,14 +1237,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                       SizedBox(
                         width: _sz(200),
                         child: _field('ARP',
-                            tab: 23.6,
+                            tab: 55,
                             controller: controller.arrivalReturnTimeController),
                       ),
                       const SizedBox(width: _kFieldGap),
-                      // SizedBox(
-                      //   width: _sz(90),
-                      //   child: const SizedBox(),
-                      // ),
                     ],
                   ),
           ),
@@ -1284,7 +1268,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             (addr) {
               setState(() => _selectedDrop = addr);
             },
-            24,
+            60,
             zoneLabel: (z) => z.name!,
             searchFieldName: "DROP TWO WAY LOCATION",
             onPickIndex: (index) => controller.tapSelect(index),
@@ -1292,7 +1276,6 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               FocusScope.of(Get.context!)
                   .requestFocus(controller.dropOffTwoWayTextFieldFocusNode);
 
-              ///-------------///
               final dropPolylineIndex = controller.polyLineMarkerInfo
                   .indexWhere((e) => e.markerType == "DROP TWO WAY LOCATION");
 
@@ -1307,41 +1290,19 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               }
               controller.markers
                   .removeWhere((marker) => marker.type == "via with return");
-              // 1. Only Two-Way controllers clear karein
               controller.dropOffTwoWayController.clear();
               controller.clearReturnViaIfNoPickupAndDrop();
-              // 3. Fares aur temporaries reset
-              // controller.tempStoreMils = null;
-              // // controller.fixedFare.value = "0";
-              // controller.returnFareValue = "";
-              // controller.tempStoreReturnMils = null;
-              // controller.slugControllerReturn.clear();
-              // // controller.slugController.clear();
-              // // controller.totalDistance.value = "0";
-              // // controller.totalTimeDuration.value = "0";
               controller.dropDownShow.value = false;
-              //  Route API
               controller.fetchRouteFromOSRM();
               controller.update();
-              // FocusScope.of(Get.context!)
-              //     .requestFocus(controller.dropOffTwoWayTextFieldFocusNode);
-              // _clearTwoWayData(controller, recalcRoute: true);
             },
             addressFocusNode: controller.dropOffTwoWayTextFieldFocusNode,
-            // The return row's route button opens the same via dialog the
-            // outbound DROP does. R/PICK keeps the swap arrows and
-            // swapeToChangeReturnLocation().
             onCurrentLocation: () {
               if (controller.pickupTwoWayController.text.isEmpty) {
                 BotToast.showText(
                     text: "Please write return pickup and dropoff location");
                 return;
               }
-              // ViaLocation takes no outbound/return argument — it reads
-              // viaSelectionOneWay, the toggle inside the dialog, to decide
-              // whether a point is added as 'via' or 'via with return'. Opened
-              // off the RETURN row it should land on the return side, so set it
-              // first; the user can still flip it in the dialog.
               controller.viaSelectionOneWay.value = false;
               showDialog(
                 context: context,
@@ -1354,7 +1315,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         const SizedBox(height: 8),
         _grid(cols, [
           WebDateField('R/Date',
-              tab: 28,
+              tab: 64,
               baseTextStyle: const TextStyle(fontFamily: _kFontFamily),
               textStyle: _kValueTextStyle,
               style: WebDatePickerStyle.of(context)
@@ -1366,12 +1327,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     controller.pickUpDateReturnPicked = true;
                   })),
           _timeField('R/Time',
-              tab: 29,
+              tab: 65,
               controller: controller.pickUpTimeControllerReturn,
               onPicked: () => controller.pickUpTimeReturnPicked = true),
-          _field('R/Lead', tab: 30, controller: controller.minControllerReturn),
+          _field('R/Lead', tab: 66, controller: controller.minControllerReturn),
           _field('R/Fare',
-              tab: 31,
+              tab: 67,
               prefix: Icons.currency_pound,
               controller: controller.slugControllerReturn),
         ]),
@@ -1385,39 +1346,15 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   controller.selectVehicleValueReturn,
                   controller.dashboardAllData!.vehicleTypes!,
                   (v) {
-                    print('tap 01');
                     setState(() async {
-                      print('tap 02');
-                      // controller.selectVehicleValueReturn = v;
                       if (v == null) return;
-
-                      print('tap 03');
                       controller.selectVehicleValueReturn = v;
                       controller.dropDownShow.value = false;
                       controller.getFaresCalculation();
-
-                      // // Jab user khud badlega tab naye wale ki ID direct jayegi
-                      // final fare = await getActiveFareForVehicle(
-                      //   controller.dashboardAllData!.fareConfigurations!,
-                      //   v.id!,
-                      // );
-                      // print('tap 04');
-                      // if (fare != null) {
-                      //   print('Vehicle: ${fare.vehicleTypeName} → Fare: ${fare.minimumFares}');
-                      //   controller.getFaresCalculation();
-                      //   print('tap 05');
-                      //   double inttt = (double.parse(controller.totalDistance.value) - double.parse(fare.minimumMiles.toString()));
-                      //   controller.fixedFare.value = (inttt * double.parse(fare.minimumFares.toString())).toString();
-                      //   print('tap 06');
-                      // } else {
-                      //   print('tap 07');
-                      //   print('No active fare found for this vehicle');
-                      // }
-                      print('tap 08');
                       controller.update();
                     });
                   },
-                  32,
+                  69,
                   itemLabel: (p) => p.name!,
                   allowUnselect: false,
                 ),
@@ -1427,10 +1364,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   controller.selectDriverValueReturn,
                   controller.dashboardAllData?.drivers ?? const [],
                   (v) {
-                    // Direct call karein, setState ke andar wraps na karein
                     controller.checkDriverSinBinStatus(v, isReturn: true);
                   },
-                  33,
+                  70,
                   itemLabel: (p) => p.name ?? '',
                 ),
               ])
@@ -1443,40 +1379,14 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     controller.selectVehicleValueReturn,
                     controller.dashboardAllData!.vehicleTypes!,
                     (v) {
-                      print('tap 01');
                       setState(() async {
-                        print('tap 02');
-                        // controller.selectVehicleValueReturn = v;
                         if (v == null) return;
-
-                        print('tap 03');
                         controller.selectVehicleValueReturn = v;
                         controller.getFaresCalculation();
-
                         controller.dropDownShow.value = false;
-                        //
-                        //   // Jab user khud badlega tab naye wale ki ID direct jayegi
-                        //   final fare = await getActiveFareForVehicle(
-                        //     controller.dashboardAllData!.fareConfigurations!,
-                        //     v.id!,
-                        //   );
-                        //   print('tap 04');
-                        //   if (fare != null) {
-                        //     print('Vehicle: ${fare.vehicleTypeName} → Fare: ${fare.minimumFares}');
-                        //     controller.getFaresCalculation();
-                        //     print('tap 05');
-                        //     double inttt = (double.parse(controller.totalDistance.value) - double.parse(fare.minimumMiles.toString()));
-                        //     controller.fixedFare.value = (inttt * double.parse(fare.minimumFares.toString())).toString();
-                        //     print('tap 06');
-                        //   } else {
-                        //     print('tap 07');
-                        //     print('No active fare found for this vehicle');
-                        //   }
-                        //   print('tap 08');
-                        //   controller.update();
                       });
                     },
-                    32,
+                    69,
                     itemLabel: (p) => p.name!,
                     allowUnselect: false,
                   ),
@@ -1490,12 +1400,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           !availableReturnDrivers.any((d) => d.id == controller.selectDriverValueReturn!.id)) {
                         availableReturnDrivers.insert(0, controller.selectDriverValueReturn!);
                       }
-                      return     _dropdown<DashboardDriverObject>(
+                      return _dropdown<DashboardDriverObject>(
                         'Select R/DRV',
                         controller.selectDriverValueReturn,
-                        availableReturnDrivers, // <--- Sirf online/available drivers
-                            (v) => controller.checkDriverSinBinStatus(v, isReturn: true),
-                        33,
+                        availableReturnDrivers,
+                        (v) => controller.checkDriverSinBinStatus(v, isReturn: true),
+                        70,
                         itemLabel: (p) => p.name ?? '',
                       );
                     },
@@ -1508,10 +1418,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   Widget _addReturnFareCheckbox() =>
       Row(mainAxisSize: MainAxisSize.min, children: [
-        // Between R/Fare (31) and Select R/VEH (32). Orderless before this, so
-        // Tab reached it only after the whole form had been traversed.
         FocusTraversalOrder(
-          order: const NumericFocusOrder(31.5),
+          order: const NumericFocusOrder(68),
           child: GlowFocus(
             radius: 4,
             child: SizedBox(
@@ -1532,11 +1440,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             style: TextStyle(fontWeight: FontWeight.w600, fontSize: _fsField)),
       ]);
 
-  // ────────── top tabs (Subsidiary dd → tab 1)
+  // ────────── top tabs (BOOKING=1 .. Sub dd=5)
   Widget _topTabs(bool isMobile) {
-    // [order] < 1 so the tab strip is traversed before the Subsidiary dropdown
-    // (order 1). Without an explicit order OrderedTraversalPolicy pushes these
-    // InkWells behind every numbered field, i.e. to the end of the form.
+    // Explicit sequential orders (1..5) so the tab strip is traversed left to
+    // right before the PICKUP row (order 10+).
     Widget tab(String label,
             {required double order,
             bool active = false,
@@ -1587,8 +1494,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  tab('BOOKING', order: 0.1, active: true, onTap: () {}),
-                  tab('+ Multi Reservation (F8)', order: 0.2, onTap: () {
+                  tab('BOOKING', order: 1, active: true, onTap: () {}),
+                  tab('+ Multi Reservation (F8)', order: 2, onTap: () {
                     if (controller.pickupController.text.isEmpty &&
                         controller.dropOffController.text.isEmpty) {
                       BotToast.showText(
@@ -1597,7 +1504,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     }
                     DashboardF8Alert.show();
                   }),
-                  tab('+ Vehicles (F9)', order: 0.3, onTap: () {
+                  tab('+ Vehicles (F9)', order: 3, onTap: () {
                     if (controller.pickupController.text.isEmpty &&
                         controller.dropOffController.text.isEmpty) {
                       BotToast.showText(
@@ -1606,7 +1513,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     }
                     DashboardF9Alert.show();
                   }),
-                  tab('Via (${controller.viaPoints.length})', order: 0.4,
+                  tab('Via (${controller.viaPoints.length})', order: 4,
                       onTap: () {
                     if (controller.pickupController.text.isNotEmpty
                         // &&    controller.dropOffController.text.isNotEmpty
@@ -1642,7 +1549,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         controller.selectSubsidiariesValue = v;
                         controller.getAccountData(subsidiariesId: v.id);
                       });
-                    }, 1, itemLabel: (p) => p.name ?? '', allowUnselect: false),
+                    }, 5, itemLabel: (p) => p.name ?? '', allowUnselect: false),
                   ),
                 ]),
           ),
@@ -2048,22 +1955,20 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               //   controller.sluggController,
               //   _isReturnJourney ? 36 : 25,
               // ),
-              // 21.2 / 21.4 (36.2 / 36.4 in return mode): these previously reused 20
-              // and 21, which are the Vehicle Type and Department dropdowns in the
-              // row above — a duplicate order leaves the relative position of the
-              // colliding pair up to a geometry tie-break instead of to us.
+              // Sequential orders 90..96 across the whole row:
+              // SMS (90) -> EMAIL (91) -> Quotation (92) -> action icons (93..96).
               checkbox(
                   'SMS',
                   controller.smsCheckbox.value,
                   (v) =>
                       setState(() => controller.smsCheckbox.value = v ?? false),
-                  tab: _isReturnJourney ? 38.2 : 26.1),
+                  tab: 90),
               checkbox(
                   'EMAIL',
                   controller.emailCheckbox.value,
                   (v) => setState(
                       () => controller.emailCheckbox.value = v ?? false),
-                  tab: _isReturnJourney ? 38.4 : 26.3),
+                  tab: 91),
               // luggageField(
               //   'luggage'.toUpperCase(),
               //   Icons.luggage,
@@ -2089,7 +1994,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     .contains('CREDIT') ==
                 true)
               iconBtn(Icons.credit_card,
-                  tab: _isReturnJourney ? 38.8 : 26.8,
+                  tab: 93,
                   hasBadge: _creditCardBadgeCount > 0,
 // <<<<<<< HEAD
                   badgeCount: _creditCardBadgeCount,
@@ -2104,7 +2009,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 // >>>>>>> 46cc27dd18ba96db96fd9b66f15f4bf8db8599d7
               }),
             iconBtn(Icons.settings_suggest,
-                tab: _isReturnJourney ? 39 : 27,
+                tab: 94,
                 hasBadge: _settingsBadgeCount > 0,
                 badgeCount: _settingsBadgeCount, onPressed: () {
               showDialog(
@@ -2113,7 +2018,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               );
             }),
             iconBtn(Icons.attach_money,
-                tab: _isReturnJourney ? 40 : 28,
+                tab: 95,
                 hasBadge: _childSeatsBadgeCount > 0,
                 badgeCount: _childSeatsBadgeCount, onPressed: () {
               showDialog(
@@ -2122,7 +2027,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               );
             }),
             iconBtn(Icons.sticky_note_2,
-                tab: _isReturnJourney ? 41 : 29,
+                tab: 96,
                 hasBadge: _extraInfoBadgeCount > 0,
                 badgeCount: _extraInfoBadgeCount, onPressed: () {
               showDialog(
@@ -2230,13 +2135,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       controller.selectDriverValue,
       availableDrivers, // <--- Sirf online/available drivers
       (v) => controller.checkDriverSinBinStatus(v),
-      _isReturnJourney ? 42 : 30,
+      100,
       itemLabel: (p) => p.name ?? '',
       hint: 'Select Driver',
     );
 
     final clear = FocusTraversalOrder(
-      order: NumericFocusOrder((_isReturnJourney ? 43 : 31).toDouble()),
+      order: const NumericFocusOrder(101),
       child: GlowFocus(
         child: ElevatedButton(
           onPressed: () {
@@ -2256,7 +2161,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       ),
     );
     final home = FocusTraversalOrder(
-      order: NumericFocusOrder((_isReturnJourney ? 44 : 32).toDouble()),
+      order: const NumericFocusOrder(102),
       child: GlowFocus(
         child: Focus(
           // Intercept Tab so focus jumps from the Home button directly to the
@@ -2278,13 +2183,16 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 // otherwise requestFocus() is a no-op and returning `handled`
                 // would swallow the keypress, stranding focus on this button.
                 controller.driverPanelFocusNode.context != null) {
-              // Hand off focus to the Driver panel.
+              // Hand off focus to the Driver panel (header / list start).
+              controller.selectedMapButtonIndex = -1;
               controller.driverPanelFocusNode.requestFocus();
+              controller.update();
               return KeyEventResult.handled;
             }
             return KeyEventResult.ignored;
           },
           child: ElevatedButton.icon(
+            focusNode: controller.saveButtonFocusNode,
             onPressed: () async {
               if (!controller.isEditingReturnBooking &&
                   controller.jourValue == 'R/N' &&
@@ -2585,11 +2493,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   Widget _quotationToggle() {
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      // Last cell of the PAY BY / VEHICLE / DEPARTMENT row, so it sits just
-      // after Department (21, or 36 in return mode). Previously orderless,
-      // which parked it behind every numbered field.
+      // After SMS (90) and EMAIL (91), before the action icons (93..96).
       FocusTraversalOrder(
-        order: NumericFocusOrder(_isReturnJourney ? 38.6 : 26.5),
+        order: const NumericFocusOrder(92),
         child: CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.enter): () {

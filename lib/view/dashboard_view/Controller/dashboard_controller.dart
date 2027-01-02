@@ -251,6 +251,8 @@ class DashboardController extends GetxController {
   final String _companyId = Api.singleton.globalCompanyId;
   final Set<String> _playedBookingIds = {};
   final FocusNode driverPanelFocusNode = FocusNode(debugLabel: 'DriverPanel');
+  final FocusNode saveButtonFocusNode =
+      FocusNode(debugLabel: 'SaveBookingButton');
   int selectedMapButtonIndex = -1;
   bool Function()? focusFirstTableRow;
 
